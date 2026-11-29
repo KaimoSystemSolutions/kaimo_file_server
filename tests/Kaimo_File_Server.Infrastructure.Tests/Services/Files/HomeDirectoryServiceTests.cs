@@ -34,6 +34,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
     private readonly List<FileMetadata> _meta = [];
     private readonly List<AccessEntry> _acl = [];
     private readonly List<User> _users = [];
+    private readonly Dictionary<Guid, DeletedUserRecord> _deleted = [];
     private readonly List<ShareLink> _links = [];
     private readonly List<FileChangeLogEntry> _changes = [];
     private readonly List<string> _deletedVersionPaths = [];
@@ -42,6 +43,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
     private readonly HomeDirectoryService _sut;
     private readonly AclService _aclService;
     private readonly Mock<IManagementAuthService> _mgmt = new();
+    private readonly Mock<IUserRepository> _userRepo = new();
 
     public HomeDirectoryServiceTests()
     {
@@ -60,10 +62,14 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
         shares.Setup(r => r.CreateAsync(It.IsAny<ShareDefinition>()))
             .ReturnsAsync((ShareDefinition s) => { _shares.Add(s); return s; });
 
-        var users = new Mock<IUserRepository>();
+        var users = _userRepo;
         users.Setup(r => r.GetAllAsync()).ReturnsAsync(() => _users.ToList());
         users.Setup(r => r.GetByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync((Guid id) => _users.FirstOrDefault(u => u.Id == id));
+        users.Setup(r => r.GetDeletedUsersAsync())
+            .ReturnsAsync(() => new Dictionary<Guid, DeletedUserRecord>(_deleted));
+        users.Setup(r => r.ForgetDeletedUserAsync(It.IsAny<Guid>()))
+            .Returns((Guid id) => { _deleted.Remove(id); return Task.CompletedTask; });
         users.Setup(r => r.UpdateHomeDirectoryEnabledAsync(It.IsAny<Guid>(), It.IsAny<bool>()))
             .Returns((Guid id, bool enabled) => { _users.Single(u => u.Id == id).HomeDirectoryEnabled = enabled; return Task.CompletedTask; });
 
@@ -321,6 +327,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(aliceDir));
         Assert.True(await Can(alice, $"{aliceHome}/new.txt", false, FilePermission.CreateWriteData));
         Assert.True(await Can(bob, HomeDirectoryService.HomePathOf(bob.Id), true, FilePermission.ListReadData));
+        _userRepo.Verify(r => r.ForgetDeletedUserAsync(It.IsAny<Guid>()), Times.Never);
     }
 
     [Fact]
@@ -335,6 +342,8 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
 
         Assert.False(Directory.Exists(Path.Combine(_root, HomeDirectoryService.ShareName, HomeDirectoryService.HomePathOf(ghost.Id))));
         Assert.DoesNotContain(_acl, e => e.PrincipalId == ghost.Id);
+        // Nothing is left to attribute to the former account, so its record goes too.
+        _userRepo.Verify(r => r.ForgetDeletedUserAsync(ghost.Id), Times.Once);
     }
 
     [Fact]

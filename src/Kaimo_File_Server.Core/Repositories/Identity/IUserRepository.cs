@@ -61,9 +61,17 @@ namespace Kaimo_File_Server.Core.Repositories.Identity
 
         /// <summary>
         /// Deletes a user account by its identifier.
-        /// Implementations should cascade-delete related membership and assignment rows.
+        /// Implementations should cascade-delete related membership and assignment rows and
+        /// remember the account as a <see cref="DeletedUserRecord"/>.
         /// </summary>
-        Task DeleteAsync(Guid id);
+        /// <param name="deletedBy">Username of the administrator deleting the account, if known.</param>
+        Task DeleteAsync(Guid id, string? deletedBy = null);
+
+        /// <summary>Former accounts remembered by <see cref="DeleteAsync"/>, keyed by their old id.</summary>
+        Task<IReadOnlyDictionary<Guid, DeletedUserRecord>> GetDeletedUsersAsync();
+
+        /// <summary>Forgets a former account once nothing refers to it any more (e.g. its home folder was deleted).</summary>
+        Task ForgetDeletedUserAsync(Guid id);
 
         // --------------------------------------------
         //  Group / Role membership

@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Department;
+using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Domain.Notifications;
 using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Acl;
@@ -154,7 +156,98 @@ public sealed class UserRepositoryDeleteTests : DatabaseTestBase
         await UserRepo().DeleteAsync(gone.Id);
 
         await using var check = NewContext();
-        Assert.False(await check.ConfigSettings.AnyAsync());
+        Assert.False(await check.ConfigSettings.AnyAsync(s => s.Key != DeletedUserRecord.ConfigKey));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_RemembersFormerAccount()
+    {
+        var gone = SeedUser("gone", "Gone Person");
+        var sales = SeedDepartment("Sales");
+        var admin = SeedDepartment("Admin");
+        await using (var db = NewContext())
+        {
+            db.DepartmentUsers.AddRange(new DepartmentUser(sales.Id, gone.Id), new DepartmentUser(admin.Id, gone.Id));
+            await db.SaveChangesAsync();
+        }
+        var before = DateTime.UtcNow;
+
+        await UserRepo().DeleteAsync(gone.Id, "root");
+
+        var record = (await UserRepo().GetDeletedUsersAsync())[gone.Id];
+        Assert.Equal("gone", record.Username);
+        Assert.Equal("Gone Person", record.Name);
+        Assert.Equal(["Admin", "Sales"], record.Departments);
+        Assert.Equal("root", record.DeletedBy);
+        Assert.InRange(record.DeletedAtUtc, before.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SecondUser_KeepsEarlierRecord()
+    {
+        var first = SeedUser("first");
+        var second = SeedUser("second");
+
+        await UserRepo().DeleteAsync(first.Id);
+        await UserRepo().DeleteAsync(second.Id);
+
+        var records = await UserRepo().GetDeletedUsersAsync();
+        Assert.Equal("first", records[first.Id].Username);
+        Assert.Equal("second", records[second.Id].Username);
+        Assert.Null(records[first.Id].DeletedBy);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_UnknownUser_RemembersNothing()
+    {
+        await UserRepo().DeleteAsync(Guid.NewGuid());
+
+        Assert.Empty(await UserRepo().GetDeletedUsersAsync());
+    }
+
+    [Fact]
+    public async Task ForgetDeletedUserAsync_RemovesOnlyThatRecord()
+    {
+        var first = SeedUser("first");
+        var second = SeedUser("second");
+        await UserRepo().DeleteAsync(first.Id);
+        await UserRepo().DeleteAsync(second.Id);
+
+        await UserRepo().ForgetDeletedUserAsync(first.Id);
+        await UserRepo().ForgetDeletedUserAsync(Guid.NewGuid());   // unknown id: no-op
+
+        var remaining = Assert.Single(await UserRepo().GetDeletedUsersAsync());
+        Assert.Equal(second.Id, remaining.Key);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_UnreadableRecordJson_StillDeletesAndStartsFresh()
+    {
+        var gone = SeedUser("gone");
+        await SeedUnreadableDeletedUsersAsync();
+
+        await UserRepo().DeleteAsync(gone.Id);
+
+        await using var check = NewContext();
+        Assert.False(await check.Users.AnyAsync(u => u.Id == gone.Id));
+        var record = Assert.Single(await UserRepo().GetDeletedUsersAsync());
+        Assert.Equal(gone.Id, record.Key);
+    }
+
+    [Fact]
+    public async Task UnreadableRecordJson_ReadsAsEmptyAndForgetDoesNotThrow()
+    {
+        await SeedUnreadableDeletedUsersAsync();
+
+        Assert.Empty(await UserRepo().GetDeletedUsersAsync());
+        await UserRepo().ForgetDeletedUserAsync(Guid.NewGuid());
+    }
+
+    private async Task SeedUnreadableDeletedUsersAsync()
+    {
+        await using var db = NewContext();
+        db.ConfigSettings.Add(new ConfigSetting { Key = DeletedUserRecord.ConfigKey, Value = "{not json" });
+        await db.SaveChangesAsync();
     }
 
     private static ShareLink Link(Guid creator, string name) => new()

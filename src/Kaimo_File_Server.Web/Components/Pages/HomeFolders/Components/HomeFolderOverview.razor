@@ -76,8 +76,8 @@ else
                             }
                         </span>
                         <span class="homes-name-text">
-                            <strong>@(row.User?.Name ?? T("Web_Homes_DeletedUser", "Deleted user"))</strong>
-                            <small>@(row.User is { } u ? "@" + u.Username : row.UserId.ToString())</small>
+                            <strong>@(row.OwnerName ?? T("Web_Homes_DeletedUser", "Deleted user"))</strong>
+                            <small>@(row.OwnerUsername is { } un ? "@" + un : row.UserId.ToString())</small>
                         </span>
                     </span>
                     <span class="homes-cell-size">@FormatHelper.FormatFileSize(row.SizeBytes)</span>
@@ -91,8 +91,8 @@ else
             @if (VM.Selected is { } sel)
             {
                 var canToggle = sel.User is not null && VM.IsGloballyEnabled;
-                <DetailHeader Title="@(sel.User?.Name ?? T("Web_Homes_DeletedUser", "Deleted user"))"
-                              Subtitle="@(sel.User is { } su ? "@" + su.Username : sel.UserId.ToString())">
+                <DetailHeader Title="@(sel.OwnerName ?? T("Web_Homes_DeletedUser", "Deleted user"))"
+                              Subtitle="@(sel.OwnerUsername is { } sun ? "@" + sun : sel.UserId.ToString())">
                     <Leading>
                         <span class="detail-head-icon detail-head-icon--round" aria-hidden="true">
                             @if (UserAvatar.DataUri(sel.User) is { } avatarUri)
@@ -136,6 +136,30 @@ else
                 <DetailSection Title="@T("Web_Homes_Label_Folder", "Folder")">
                     <PropertyRow Label="@T("Web_Homes_Label_Folder", "Folder")" Value="@($"users/{sel.UserId}")" Mono Copyable />
                 </DetailSection>
+
+                @if (sel.User is null)
+                {
+                    @* What was remembered when the account was deleted, so the files can be attributed. *@
+                    @if (sel.Former is { } former)
+                    {
+                        <DetailSection Title="@T("Web_Homes_FormerAccount", "Former account")">
+                            <PropertyRow Label="@Resources.Web_Admin_Label_Username" Value="@former.Username" Mono Copyable />
+                            <PropertyRow Label="@Resources.Web_Common_Name" Value="@former.Name" />
+                            <PropertyRow Label="@T("Web_Homes_Label_Departments", "Departments")"
+                                         Value="@(former.Departments.Count == 0 ? "–" : string.Join(", ", former.Departments))" />
+                            <PropertyRow Label="@T("Web_Homes_Label_DeletedAt", "Deleted on")" Value="@DateFmt.FormatDateTime(former.DeletedAtUtc)" />
+                            <PropertyRow Label="@T("Web_Homes_Label_DeletedBy", "Deleted by")" Value="@(former.DeletedBy ?? "–")" />
+                        </DetailSection>
+                    }
+                    else
+                    {
+                        <DetailSection Title="@T("Web_Homes_FormerAccount", "Former account")">
+                            <Body>
+                                <span class="property-empty">@T("Web_Homes_FormerAccountUnknown", "No details were recorded for this account. It was deleted before deleted accounts were remembered.")</span>
+                            </Body>
+                        </DetailSection>
+                    }
+                }
 
                 <DetailSection Title="@($"{T("Web_Homes_Col_Links", "Links")} ({sel.Links.Count})")">
                     <Body>
@@ -181,7 +205,7 @@ else
                 <h3 class="modal-title" id="homes-delete-title">@T("Web_Homes_DeleteConfirmTitle", "Delete home folder?")</h3>
                 <p class="modal-text">
                     @string.Format(T("Web_Homes_DeleteConfirmText", "All files in the home folder of {0} ({1}) are permanently deleted, together with its {2} public link(s) and file versions."),
-                        target.User?.Name ?? target.UserId.ToString(), FormatHelper.FormatFileSize(target.SizeBytes), target.Links.Count)
+                        target.OwnerName ?? target.UserId.ToString(), FormatHelper.FormatFileSize(target.SizeBytes), target.Links.Count)
                 </p>
                 @if (target.IsEnabled && VM.IsGloballyEnabled)
                 {

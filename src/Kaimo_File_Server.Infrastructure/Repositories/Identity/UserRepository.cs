@@ -4,6 +4,7 @@ using Kaimo_File_Server.Core.Domain.Notifications;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Security.Authentication;
 using Kaimo_File_Server.Core.Security.Management;
+using Kaimo_File_Server.Infrastructure.Configuration;
 using Kaimo_File_Server.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -111,10 +112,10 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
         }
 
         /// <inheritdoc />
-        public Task DeleteAsync(Guid id)
-            => dbFactory.ExecuteResilientAsync(db => DeleteCoreAsync(db, id));
+        public Task DeleteAsync(Guid id, string? deletedBy = null)
+            => dbFactory.ExecuteResilientAsync(db => DeleteCoreAsync(db, id, deletedBy));
 
-        private static async Task DeleteCoreAsync(ApplicationDbContext db, Guid id)
+        private static async Task DeleteCoreAsync(ApplicationDbContext db, Guid id, string? deletedBy)
         {
             // One transaction: a failure part-way must not leave a user whose
             // memberships are already gone, or orphaned links to a deleted user.
@@ -125,6 +126,15 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
             {
                 return;
             }
+
+            // Remembered before the memberships go, so a leftover home folder can still be
+            // attributed to a person (department names are copied: the departments may go too).
+            var departments = await db.DepartmentUsers.Where(du => du.UserId == id)
+                .Join(db.Departments, du => du.DepartmentId, d => d.Id, (_, d) => d.Name)
+                .OrderBy(n => n)
+                .ToListAsync();
+            await UpdateDeletedUsersAsync(db, all => all[id] = new DeletedUserRecord(
+                user.Username, user.Name, departments, DateTime.UtcNow, deletedBy));
 
             // These link tables reference the user by a plain Guid (PrincipalId is
             // polymorphic user-or-group), so there is no FK cascade to rely on.
@@ -157,6 +167,57 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
             db.Users.Remove(user);
             await db.SaveChangesAsync();
             await tx.CommitAsync();
+        }
+
+        /// <inheritdoc />
+        public async Task<IReadOnlyDictionary<Guid, DeletedUserRecord>> GetDeletedUsersAsync()
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var value = await db.ConfigSettings.AsNoTracking()
+                .Where(s => s.Key == DeletedUserRecord.ConfigKey)
+                .Select(s => s.Value)
+                .FirstOrDefaultAsync();
+            return value is null ? new Dictionary<Guid, DeletedUserRecord>() : DeserializeDeletedUsers(value);
+        }
+
+        /// <inheritdoc />
+        public async Task ForgetDeletedUserAsync(Guid id)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            await UpdateDeletedUsersAsync(db, all => all.Remove(id));
+            await db.SaveChangesAsync();
+        }
+
+        // ponytail: one JSON map in ConfigSettings, read-modify-write; two deletes committing at
+        // the same instant could drop one record. Move to a table if that ever matters.
+        private static async Task UpdateDeletedUsersAsync(
+            ApplicationDbContext db, Action<Dictionary<Guid, DeletedUserRecord>> change)
+        {
+            var setting = await db.ConfigSettings.FirstOrDefaultAsync(s => s.Key == DeletedUserRecord.ConfigKey);
+            var all = setting is null ? [] : DeserializeDeletedUsers(setting.Value);
+            change(all);
+            if (setting is null)
+            {
+                if (all.Count == 0) return;
+                setting = new ConfigSetting { Key = DeletedUserRecord.ConfigKey };
+                db.ConfigSettings.Add(setting);
+            }
+            setting.Value = JsonSerializer.Serialize(all);
+            setting.UpdatedAt = DateTime.UtcNow;
+        }
+
+        // Display-only data: an unreadable blob must never block a user delete or the homes page,
+        // so it reads as empty and the next write replaces it.
+        private static Dictionary<Guid, DeletedUserRecord> DeserializeDeletedUsers(string json)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<Dictionary<Guid, DeletedUserRecord>>(json) ?? [];
+            }
+            catch (JsonException)
+            {
+                return [];
+            }
         }
 
         private static async Task PruneFromMailRulesAsync(ApplicationDbContext db, Guid id)

@@ -4867,6 +4867,21 @@
   <data name="Web_Homes_Label_Folder" xml:space="preserve">
     <value>Folder</value>
   </data>
+  <data name="Web_Homes_FormerAccount" xml:space="preserve">
+    <value>Former account</value>
+  </data>
+  <data name="Web_Homes_FormerAccountUnknown" xml:space="preserve">
+    <value>No details were recorded for this account. It was deleted before deleted accounts were remembered.</value>
+  </data>
+  <data name="Web_Homes_Label_Departments" xml:space="preserve">
+    <value>Departments</value>
+  </data>
+  <data name="Web_Homes_Label_DeletedAt" xml:space="preserve">
+    <value>Deleted on</value>
+  </data>
+  <data name="Web_Homes_Label_DeletedBy" xml:space="preserve">
+    <value>Deleted by</value>
+  </data>
   <data name="Web_Homes_Toggle_Enabled" xml:space="preserve">
     <value>Home folder enabled</value>
   </data>

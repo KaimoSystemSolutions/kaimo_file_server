@@ -11,10 +11,20 @@ using Kaimo_File_Server.Infrastructure.Services.Files;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
-/// <summary>One home folder in the metadata overview. <see cref="User"/> is null for an orphaned folder.</summary>
-public sealed record HomeFolderRow(Guid UserId, User? User, long SizeBytes, IReadOnlyList<ShareLink> Links)
+/// <summary>
+/// One home folder in the metadata overview. <see cref="User"/> is null for an orphaned folder;
+/// <see cref="Former"/> then holds what was remembered about the deleted account, if anything.
+/// </summary>
+public sealed record HomeFolderRow(
+    Guid UserId, User? User, long SizeBytes, IReadOnlyList<ShareLink> Links, DeletedUserRecord? Former = null)
 {
     public bool IsEnabled => User?.HomeDirectoryEnabled == true;
+
+    /// <summary>Display name of the owner, current or former; null when nothing is known.</summary>
+    public string? OwnerName => User?.Name ?? Former?.Name;
+
+    /// <summary>Username of the owner, current or former; null when nothing is known.</summary>
+    public string? OwnerUsername => User?.Username ?? Former?.Username;
 }
 
 /// <summary>
@@ -68,6 +78,7 @@ public sealed class HomesAdminViewModel(
             }
 
             var usersById = (await users.GetAllAsync()).ToDictionary(u => u.Id);
+            var formerById = await users.GetDeletedUsersAsync();
             var linksByHome = (await shareLinks.ListForSharesAsync([share.Id]))
                 .GroupBy(l => ShareRelativePath.Normalize(l.RootRelativePath).Split('/')[0], StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<ShareLink>)g.ToList(), StringComparer.OrdinalIgnoreCase);
@@ -81,9 +92,10 @@ public sealed class HomesAdminViewModel(
                     x.Item1,
                     usersById.GetValueOrDefault(x.Item1),
                     SizeOf(x.dir),
-                    linksByHome.GetValueOrDefault(HomeDirectoryService.HomePathOf(x.Item1)) ?? []))
+                    linksByHome.GetValueOrDefault(HomeDirectoryService.HomePathOf(x.Item1)) ?? [],
+                    formerById.GetValueOrDefault(x.Item1)))
                 .OrderBy(r => r.User is null)
-                .ThenBy(r => r.User?.Name ?? r.UserId.ToString(), StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(r => r.OwnerName ?? r.UserId.ToString(), StringComparer.CurrentCultureIgnoreCase)
                 .ToList());
         }
         catch (Exception ex)

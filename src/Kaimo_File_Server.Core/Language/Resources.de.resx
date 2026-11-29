@@ -4867,6 +4867,21 @@
   <data name="Web_Homes_Label_Folder" xml:space="preserve">
     <value>Ordner</value>
   </data>
+  <data name="Web_Homes_FormerAccount" xml:space="preserve">
+    <value>Ehemaliges Konto</value>
+  </data>
+  <data name="Web_Homes_FormerAccountUnknown" xml:space="preserve">
+    <value>Zu diesem Konto wurden keine Angaben gespeichert. Es wurde gelöscht, bevor gelöschte Konten vermerkt wurden.</value>
+  </data>
+  <data name="Web_Homes_Label_Departments" xml:space="preserve">
+    <value>Abteilungen</value>
+  </data>
+  <data name="Web_Homes_Label_DeletedAt" xml:space="preserve">
+    <value>Gelöscht am</value>
+  </data>
+  <data name="Web_Homes_Label_DeletedBy" xml:space="preserve">
+    <value>Gelöscht von</value>
+  </data>
   <data name="Web_Homes_Toggle_Enabled" xml:space="preserve">
     <value>Home-Ordner aktiviert</value>
   </data>

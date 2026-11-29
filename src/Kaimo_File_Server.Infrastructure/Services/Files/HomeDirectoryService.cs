@@ -55,6 +55,10 @@ public sealed class HomeDirectoryService(
     /// <summary>Name of the home-folder share, identical on every transport.</summary>
     public const string ShareName = "users";
 
+    /// <summary>Whether a path lies on the root filesystem, i.e. its pool volume is missing (test seam).</summary>
+    internal Func<string, bool> IsOnRootFileSystem { get; set; }
+        = path => SystemInfoService.IsOnRootFileSystem(path, SystemInfoService.ReadMountInfo());
+
     private const FilePermission OwnerPermissions = FilePermission.ReadAll | FilePermission.WriteAll;
     private const FilePermission HomeFolderPermissions = OwnerPermissions & ~FilePermission.Delete;
     private const AclInheritance BelowHomeFolder =
@@ -298,6 +302,8 @@ public sealed class HomeDirectoryService(
 
         if (await users.GetByIdAsync(userId) is { } user)
             await EnsureHomeAsync(user);
+        else
+            await users.ForgetDeletedUserAsync(userId);   // the leftover was the last trace of the account
         return true;
     }
 
@@ -317,6 +323,8 @@ public sealed class HomeDirectoryService(
             await shares.UpdateAsync(share);
         }
 
+        await ForgetFormerAccountsWithoutHomeAsync(share);
+
         foreach (var user in await users.GetAllAsync())
         {
             try
@@ -327,6 +335,28 @@ public sealed class HomeDirectoryService(
             {
                 logger.LogWarning(ex, "Could not provision the home folder of user {UserId}", user.Id);
             }
+        }
+    }
+
+    /// <summary>
+    /// A former account is only remembered to attribute its leftover home folder. Accounts that
+    /// never had one, or whose folder was removed outside <see cref="DeleteHomeAsync"/>, are
+    /// forgotten here. Skipped while the pool volume is missing: the share folder is then absent,
+    /// or was recreated on the root filesystem by <see cref="EnsureHomeAsync"/> without the real homes.
+    /// </summary>
+    private async Task ForgetFormerAccountsWithoutHomeAsync(ShareDefinition share)
+    {
+        if (!Directory.Exists(share.Path) || IsOnRootFileSystem(share.Path))
+            return;
+        try
+        {
+            foreach (var id in (await users.GetDeletedUsersAsync()).Keys)
+                if (!Directory.Exists(Path.Combine(share.Path, HomePathOf(id))))
+                    await users.ForgetDeletedUserAsync(id);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not prune records of deleted accounts");
         }
     }
 

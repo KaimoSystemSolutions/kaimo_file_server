@@ -32,7 +32,7 @@ public partial class UserListViewModel
         try
         {
             IsSaving = true;
-            await _userRepo.DeleteAsync(SelectedUser.Id);
+            await _userRepo.DeleteAsync(SelectedUser.Id, _actorContext.User.Username);
             InvalidateCachedWebDavLogins(SelectedUser.Id);
             SelectedUser = null; IsConfirmingDelete = false;
             await LoadTabDataAsync();
