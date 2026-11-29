@@ -220,6 +220,7 @@ public partial class SettingsViewModel
                 AppEnabled = await _config.GetBoolAsync(ServiceAccessGate.GlobalKey(UserServiceAccess.App), true);
                 WebEnabled = await _config.GetBoolAsync(ServiceAccessGate.GlobalKey(UserServiceAccess.Web), true);
                 WebDavRequireHttps = await _config.GetBoolAsync(WebDavOptions.RequireHttpsKey, true);
+                MarkFileServicesSaved();
 
                 // Statuses and the Host heartbeat are written by other processes → read fresh.
                 await RefreshDataServiceStatusAsync();

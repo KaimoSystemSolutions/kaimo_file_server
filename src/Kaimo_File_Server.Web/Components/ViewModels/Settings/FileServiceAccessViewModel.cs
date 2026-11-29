@@ -7,6 +7,7 @@ using Kaimo_File_Server.Core.Services.Management;
 using Kaimo_File_Server.Infrastructure.Configuration;
 using Kaimo_File_Server.Web.Controllers.WebDav;
 using Kaimo_File_Server.Web.Services.Security;
+using Kaimo_File_Server.Web.Services.Ui;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -15,7 +16,7 @@ namespace Kaimo_File_Server.Web.Components.ViewModels;
 /// <summary>
 /// Backs the per-user file-service matrix on the "File services" settings tab: which user
 /// may use the client app, the web login, SMB and WebDAV, plus the default applied to newly
-/// created users. Every change is saved at once. The web cell of administrators and of the
+/// created users. Every change is saved at once and reported as a toast. The web cell of administrators and of the
 /// actor's own row is not editable (see <see cref="ServiceAccessGate.IsLocked"/>).
 /// Requires global <see cref="ManagementPermission.EnableDisableUsers"/>.
 /// </summary>
@@ -27,7 +28,8 @@ public sealed class FileServiceAccessViewModel(
     IGroupRepository groups,
     IConfigRepository config,
     ILogger<FileServiceAccessViewModel> logger,
-    IMemoryCache? cache = null)
+    IMemoryCache? cache = null,
+    ToastService? toasts = null)
 {
     /// <summary>The switchable services in display order.</summary>
     public static readonly UserServiceAccess[] Services =
@@ -123,12 +125,14 @@ public sealed class FileServiceAccessViewModel(
             if (cache is not null)
                 WebDavBasicAuthenticationHandler.Invalidate(cache, row.Id);
             logger.LogInformation("File service {Service} set to {Allowed} for user {User}", service, allowed, row.Username);
+            toasts?.Show(string.Format(allowed ? Resources.Web_FileServices_Saved_Allowed : Resources.Web_FileServices_Saved_Revoked,
+                row.Name, ServiceName(service)), ToastType.Success);
         }
         catch (Exception ex)
         {
             row.Access = previous;
             logger.LogError(ex, "Saving file service {Service} for user {User} failed", service, row.Username);
-            ErrorMessage = Resources.ResourceManager.GetString("Web_FileServices_SaveFailed");
+            ReportFailure();
         }
     }
 
@@ -143,14 +147,24 @@ public sealed class FileServiceAccessViewModel(
         try
         {
             await config.SetAsync(ServiceAccessGate.DefaultAccessKey, (int)DefaultAccess);
+            toasts?.Show(string.Format(Resources.Web_FileServices_DefaultSaved, ServiceName(service)), ToastType.Success);
         }
         catch (Exception ex)
         {
             DefaultAccess = previous;
             logger.LogError(ex, "Saving the default file services failed");
-            ErrorMessage = Resources.ResourceManager.GetString("Web_FileServices_SaveFailed");
+            ReportFailure();
         }
     }
+
+    private void ReportFailure()
+    {
+        ErrorMessage = Resources.ResourceManager.GetString("Web_FileServices_SaveFailed");
+        if (ErrorMessage is not null) toasts?.Show(ErrorMessage, ToastType.Error);
+    }
+
+    private static string ServiceName(UserServiceAccess service)
+        => Resources.ResourceManager.GetString($"Web_FileServices_Service_{service}") ?? service.ToString();
 
     private async Task<UserContext?> GetCurrentUserAsync()
     {

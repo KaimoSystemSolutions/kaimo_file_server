@@ -7,6 +7,8 @@ using Kaimo_File_Server.Core.Services.Management;
 using Kaimo_File_Server.Infrastructure.Configuration;
 using Kaimo_File_Server.Web.Components.ViewModels;
 using Kaimo_File_Server.Web.Services.Security;
+using Kaimo_File_Server.Web.Services.Ui;
+using Kaimo_File_Server.Core.Language;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -22,6 +24,7 @@ public sealed class FileServiceAccessViewModelTests
     private readonly Mock<IUserRepository> _users = new();
     private readonly Mock<IConfigRepository> _config = new();
     private readonly Mock<IManagementAuthService> _mgmtAuth = new();
+    private readonly ToastService _toasts = new();
 
     private FileServiceAccessViewModel Create(bool canManage = true, bool actorIsAdmin = true)
     {
@@ -41,7 +44,7 @@ public sealed class FileServiceAccessViewModelTests
             .ReturnsAsync((int)(UserServiceAccess.App | UserServiceAccess.Web));
 
         return new FileServiceAccessViewModel(authState.Object, contexts.Object, _mgmtAuth.Object,
-            _users.Object, groups.Object, _config.Object, NullLogger<FileServiceAccessViewModel>.Instance);
+            _users.Object, groups.Object, _config.Object, NullLogger<FileServiceAccessViewModel>.Instance, toasts: _toasts);
     }
 
     [Fact]
@@ -147,5 +150,59 @@ public sealed class FileServiceAccessViewModelTests
         _config.Verify(c => c.SetAsync(ServiceAccessGate.DefaultAccessKey,
             (int)(UserServiceAccess.App | UserServiceAccess.Web | UserServiceAccess.Smb)));
         _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
+    }
+    // Save feedback is a toast (DESIGN_SPEC §10.3): every cell saves at once.
+    [Fact]
+    public async Task Set_Success_ShowsSuccessToast()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+        var alice = vm.Rows.Single(r => r.Username == "alice");
+
+        await vm.SetAsync(alice, UserServiceAccess.Smb, false);
+
+        var toast = Assert.Single(_toasts.Toasts);
+        Assert.Equal(ToastType.Success, toast.Type);
+        Assert.Equal(string.Format(Resources.Web_FileServices_Saved_Revoked, "Alice", Resources.Web_FileServices_Service_Smb), toast.Text);
+    }
+
+    [Fact]
+    public async Task Set_FailedSave_ShowsErrorToast()
+    {
+        _users.Setup(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()))
+            .ThrowsAsync(new InvalidOperationException("db down"));
+        var vm = Create();
+        await vm.LoadAsync();
+        var alice = vm.Rows.Single(r => r.Username == "alice");
+
+        await vm.SetAsync(alice, UserServiceAccess.App, false);
+
+        var toast = Assert.Single(_toasts.Toasts);
+        Assert.Equal(ToastType.Error, toast.Type);
+    }
+
+    [Fact]
+    public async Task SetDefault_Failed_RevertsAndShowsErrorToast()
+    {
+        _config.Setup(c => c.SetAsync(ServiceAccessGate.DefaultAccessKey, It.IsAny<int>()))
+            .ThrowsAsync(new InvalidOperationException("db down"));
+        var vm = Create();
+        await vm.LoadAsync();
+
+        await vm.SetDefaultAsync(UserServiceAccess.Smb, true);
+
+        Assert.False(vm.DefaultAccess.HasFlag(UserServiceAccess.Smb));
+        Assert.Equal(ToastType.Error, Assert.Single(_toasts.Toasts).Type);
+    }
+
+    [Fact]
+    public async Task SetDefault_Success_ShowsSuccessToast()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+
+        await vm.SetDefaultAsync(UserServiceAccess.Smb, true);
+
+        Assert.Equal(ToastType.Success, Assert.Single(_toasts.Toasts).Type);
     }
 }

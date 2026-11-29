@@ -1,0 +1,12 @@
+@using Kaimo_File_Server.Web.Components.ViewModels
+@inject FileServiceAccessViewModel Access
+
+@* "Service access" tab: who may use which file service. Every checkbox saves at once (toast). *@
+
+<UserServiceMatrix Access="Access" VM="VM" />
+
+@code {
+    [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+
+    protected override Task OnInitializedAsync() => Access.LoadAsync();
+}

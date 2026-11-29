@@ -1,0 +1,59 @@
+.fs-tab__head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.fs-tab__intro {
+    flex: 1;
+    min-width: 0;
+}
+
+/* One save bar for the whole tab; it stays in view while the cards scroll. */
+.fs-savebar {
+    position: sticky;
+    bottom: var(--space-4);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-lg);
+}
+
+.fs-savebar--dirty {
+    border-color: var(--border-strong);
+}
+
+.fs-savebar--invalid {
+    border-color: var(--danger);
+}
+
+.fs-savebar__state {
+    display: inline-flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 200px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.fs-savebar__ok {
+    display: inline-flex;
+    color: var(--success);
+}
+
+.fs-savebar__muted {
+    color: var(--text-tertiary);
+}
+
+.fs-savebar__error {
+    font-weight: 500;
+    color: var(--danger);
+}

@@ -1,57 +1,207 @@
-.fs-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: var(--space-3);
-    margin: var(--space-3) 0;
+/* Three cards side by side; a container query (not the viewport) drops to two and one column,
+   because the settings pane's width depends on the side navigation, not only on the screen. */
+.fs-cards-wrap {
+    container-type: inline-size;
+    margin: var(--space-3) 0 var(--space-4);
 }
 
-.fs-card {
+.fs-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: start;
+}
+
+@container (max-width: 820px) {
+    .fs-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 540px) {
+    .fs-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.fs-cards ::deep .fs-card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-3);
+    padding: var(--space-4);
     border: 1px solid var(--border);
     border-radius: var(--radius-surface);
     background: var(--bg-tertiary);
 }
 
-.fs-card__head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.fs-card__icon {
-    display: inline-flex;
-    color: var(--text-secondary);
-}
-
-.fs-card__name {
-    flex: 1;
-    min-width: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.fs-card__hint,
-.fs-card__count,
-.fs-card__note {
-    font-size: 12px;
-    color: var(--text-tertiary);
-}
-
-.fs-card__meta {
+.fs-cards ::deep .fs-card__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    min-height: 22px;
-    margin-top: var(--space-1);
 }
 
-.fs-card--off .fs-card__icon,
-.fs-card--off .fs-card__name {
+.fs-cards ::deep .fs-card__head .toggle-switch {
+    margin-left: auto;
+}
+
+.fs-cards ::deep .fs-card__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.fs-cards ::deep .fs-card__name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.fs-cards ::deep .fs-card__hint {
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
+
+.fs-cards ::deep .fs-card--off > .fs-card__head .fs-card__icon,
+.fs-cards ::deep .fs-card--off > .fs-card__head .fs-card__name {
+    color: var(--text-tertiary);
+}
+
+/* Settings inside a card: separated from the head, dimmed and inert while the service is off. */
+.fs-cards ::deep .fs-card__settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-3) 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+.fs-cards ::deep .fs-card__settings:disabled {
+    opacity: 0.55;
+}
+
+.fs-cards ::deep .fs-card__settings:disabled .pw-rule {
+    cursor: not-allowed;
+}
+
+.fs-cards ::deep .fs-card__group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+}
+
+.fs-cards ::deep .fs-card__group:first-child {
+    margin-top: 0;
+}
+
+.fs-cards ::deep .fs-versions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.fs-cards ::deep .fs-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.fs-cards ::deep .fs-field__label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.fs-cards ::deep .fs-input--error {
+    border-color: var(--danger);
+}
+
+.fs-cards ::deep .fs-field-error {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--danger);
+}
+
+.fs-cards ::deep .fs-toggle {
+    align-items: flex-start;
+    margin: 0;
+}
+
+.fs-cards ::deep .fs-toggle__text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+.fs-cards ::deep .fs-url {
+    display: block;
+    overflow: hidden;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--bg-sunken);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* "Web & client app": one row per service, divided by a hairline. */
+.fs-card__rows {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--border);
+}
+
+.fs-svc {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+}
+
+.fs-svc + .fs-svc {
+    border-top: 1px solid var(--border);
+}
+
+.fs-svc:last-child {
+    padding-bottom: 0;
+}
+
+.fs-svc__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.fs-svc__title {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.fs-svc__name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.fs-svc--off .fs-card__icon,
+.fs-svc--off .fs-svc__name {
     color: var(--text-tertiary);
 }

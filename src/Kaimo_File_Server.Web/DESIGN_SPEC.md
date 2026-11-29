@@ -272,7 +272,7 @@ Reuse these before writing anything new. New patterns that will be needed more t
 | Create forms | `.create-form-card`, `.create-form-fields`, `.create-form-toggles`, `.create-form-actions` |
 | Dialogs | `.modal-backdrop` (45 % black), `.modal-dialog` (`--bg-secondary`, border, `--radius-modal`, 24 px padding, `--shadow-lg`), `.modal-title`, `.modal-text`, `.modal-input`, `.modal-error`, `.modal-warning`, `.modal-actions` (right-aligned, cancel then primary) |
 | Menus | `.context-menu` (surface, border, `--shadow-lg`, 4 px padding, 13 px items, danger items tinted red), `.multi-select*` |
-| Feedback | `.error-banner`, `.warning-banner`, `.success-banner` (tinted, bordered, 13 px); toasts (`ToastContainer`: success/error/info/progress with progress bar, bottom-right); running-jobs menu in the top bar |
+| Feedback | `.error-banner`, `.warning-banner`, `.success-banner` (tinted, bordered, 13 px); toasts (`ToastContainer` via `ToastService`: success/error/info/progress with progress bar, bottom-right; the default for save feedback, §10.3); running-jobs menu in the top bar |
 | States | `.loading-state` + `.spinner`, skeleton loaders for slow share loads, `.empty-state` / `.empty-hint`, `.detail-empty`, themed Blazor reconnect dialog |
 | Settings | stat hero, grouped read-only rows, usage bars |
 
@@ -285,6 +285,7 @@ Reuse these before writing anything new. New patterns that will be needed more t
 - **Dialogs** have a clear title, structured content and a stable action zone. Long settings are split into tabs or sections instead of one huge form. Frequently consulted properties belong in the detail panel; rare, focused tasks may be dialogs.
 - **Toggles vs. checkboxes:** boolean settings that take effect as a setting use the toggle switch; checkboxes are for selection in lists and permission grids.
 - **System states:** loading, empty, error, disabled, permission denied, partial success, read-only demo mode (`demo-banner`) and background activity MUST be designed as their own states. Toasts must not replace persistent information; long uploads, downloads and syncs need visible progress that can be found again (running-jobs menu).
+- **Save feedback (default):** the outcome of saving a setting — success **and** failure — is reported as a toast through `ToastService` (`ToastType.Success` / `ToastType.Error`), never as a success or error banner on the page. The toast names what was saved (e.g. "Settings saved · SMB, WebDAV"); a failure says what was not saved, that the user's input is still there, and why, if known. This holds for forms with a Save button and for controls that save at once (e.g. permission grids); a cell that could not be saved returns to its stored value. What stays on the page: validation errors next to the field that causes them (they block saving), and persistent states that outlive the save (e.g. host unreachable, permission denied) as banners. New save paths MUST use this pattern; existing tabs that still show save banners are migrated when touched.
 
 ### 10.4 StatusBadge
 

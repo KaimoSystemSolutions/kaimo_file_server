@@ -5,14 +5,16 @@
 @inherits AppComponentBase
 
 @*
-    File services → per-user matrix. The first row below the header is the default for newly
-    created users; then one row per user. Every checkbox saves at once. A column whose service
-    is off globally is dimmed but stays editable; an administrator's web cell is locked on.
+    "Service access" tab → per-user matrix. The first row below the header is the default for
+    newly created users; then one row per user. Every checkbox saves at once and reports the
+    outcome as a toast. A column whose service is off globally (stored state) is dimmed but
+    stays editable; an administrator's web cell is locked on.
 *@
 
 <div class="detail-section">
-    <span class="detail-label">@R("Web_FileServices_MatrixTitle")</span>
+    <span class="detail-label">@R("Web_Settings_Tab_ServiceAccess")</span>
     <p class="settings-description">@R("Web_FileServices_MatrixDescription")</p>
+    <div class="detail-info fs-instant-hint" role="note">@R("Web_FileServices_InstantSaveHint")</div>
 
     @if (Access.IsLoading)
     {
@@ -28,10 +30,6 @@
     }
     else
     {
-        @if (Access.ErrorMessage is not null)
-        {
-            <div class="error-banner" role="alert">@Access.ErrorMessage</div>
-        }
         <input class="edit-input fs-matrix-search" type="search" @bind="_filter" @bind:event="oninput"
                placeholder="@R("Web_FileServices_Search")" aria-label="@R("Web_FileServices_Search")" />
 
@@ -40,7 +38,7 @@
                 <span role="columnheader">@R("Web_FileServices_Column_User")</span>
                 @foreach (var service in FileServiceAccessViewModel.Services)
                 {
-                    <span role="columnheader" class="fs-cell @(VM.IsServiceEnabled(service) ? "" : "fs-cell--off")">@R($"Web_FileServices_Service_{service}")</span>
+                    <span role="columnheader" class="fs-cell @(VM.IsServiceSavedOn(service) ? "" : "fs-cell--off")">@R($"Web_FileServices_Service_{service}")</span>
                 }
             </div>
 
@@ -52,7 +50,7 @@
                 @foreach (var service in FileServiceAccessViewModel.Services)
                 {
                     var name = R($"Web_FileServices_Service_{service}");
-                    <span role="cell" class="fs-cell @(VM.IsServiceEnabled(service) ? "" : "fs-cell--off")">
+                    <span role="cell" class="fs-cell @(VM.IsServiceSavedOn(service) ? "" : "fs-cell--off")">
                         <input type="checkbox" checked="@Access.DefaultAccess.HasFlag(service)"
                                aria-label="@string.Format(R("Web_FileServices_DefaultCellLabel"), name)"
                                @onchange="e => Access.SetDefaultAsync(service, e.Value is true)" />
@@ -80,7 +78,7 @@
                     @foreach (var service in FileServiceAccessViewModel.Services)
                     {
                         var label = string.Format(R("Web_FileServices_CellLabel"), row.Name, R($"Web_FileServices_Service_{service}"));
-                        <span role="cell" class="fs-cell @(VM.IsServiceEnabled(service) ? "" : "fs-cell--off")">
+                        <span role="cell" class="fs-cell @(VM.IsServiceSavedOn(service) ? "" : "fs-cell--off")">
                             @if (row.IsLocked(service))
                             {
                                 var reason = R(row.LockReasonKey);

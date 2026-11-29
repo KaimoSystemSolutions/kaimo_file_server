@@ -75,6 +75,7 @@ else
                 @if (VM.CanManageDataServices)
                 {
                     <Tab Active="@(_activeTab == SettingsTab.DataServices)" Icon="archive.svg" Label="@Resources.Web_Settings_Tab_Fileservices" OnClick="() => SwitchTab(SettingsTab.DataServices)" />
+                    <Tab Active="@(_activeTab == SettingsTab.ServiceAccess)" Icon="users.svg" Label="@Resources.Web_Settings_Tab_ServiceAccess" OnClick="() => SwitchTab(SettingsTab.ServiceAccess)" />
                 }
                 @if (VM.CanManageClientDevices)
                 {
@@ -100,7 +101,8 @@ else
             </Tabs>
 
             <div class="settings-content">
-                @if (VM.ErrorMessage is not null) { <div class="error-banner">@VM.ErrorMessage</div> }
+                @* The file service tabs report save outcomes as toasts only (DESIGN_SPEC §10.3). *@
+                @if (VM.ErrorMessage is not null && _activeTab is not (SettingsTab.DataServices or SettingsTab.ServiceAccess)) { <div class="error-banner">@VM.ErrorMessage</div> }
 
                 @switch (_activeTab)
                 {
@@ -119,12 +121,33 @@ else
                     case SettingsTab.LoginProtection when VM.CanManageSettings: <LoginProtectionSettingsTab /> break;
                     case SettingsTab.SecondFactor when VM.CanManageSettings: <SecondFactorSettingsTab /> break;
                     case SettingsTab.Logging when VM.CanManageSettings || VM.CanViewLogs: <LoggingSettings VM="VM" /> break;
-                    case SettingsTab.DataServices when VM.CanManageDataServices: <DataServiceSettings VM="VM" /> break;
+                    case SettingsTab.DataServices when VM.CanManageDataServices: <DataServiceSettings VM="VM" OnOpenServiceAccess="() => SwitchTab(SettingsTab.ServiceAccess)" /> break;
+                    case SettingsTab.ServiceAccess when VM.CanManageDataServices: <ServiceAccessSettings VM="VM" /> break;
                     case SettingsTab.Certificate when VM.CanManageCertificates: <CertificateSettings VM="VM" /> break;
                     case SettingsTab.Backup when VM.CanManageBackups: <DatabaseBackupSettings VM="VM" /> break;
                     case SettingsTab.ClientDevices when VM.CanManageClientDevices: <ClientDeviceSettings /> break;
                     case SettingsTab.MailServer when VM.CanManageMailServer: <MailServerSettings /> break;
                 }
+            </div>
+        </div>
+    </div>
+}
+
+@* Unsaved "File services" changes: tab switches and in-app navigation ask here
+   (browser close/reload is guarded inside DataServiceSettings, which re-renders on every edit). *@
+<NavigationLock OnBeforeInternalNavigation="OnBeforeInternalNavigation" />
+
+@if (_leavePending)
+{
+    <div class="modal-backdrop" @onclick="StayOnTab">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="fs-leave-title" @onclick:stopPropagation="true">
+            <h3 class="modal-title" id="fs-leave-title">@Resources.Web_FileServices_LeaveTitle</h3>
+            <p class="modal-text">@string.Format(Resources.Web_FileServices_LeaveText,
+                string.Join(", ", VM.ChangedFileServiceCards.Select(SettingsViewModel.FileServiceCardName)))</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" @onclick="StayOnTab">@Resources.Web_FileServices_LeaveStay</button>
+                <button type="button" class="btn-secondary" @onclick="DiscardAndLeave">@Resources.Web_FileServices_Discard</button>
+                <button type="button" class="btn-primary" disabled="@VM.IsSmbVersionRangeInvalid" @onclick="SaveAndLeave">@Resources.Web_FileServices_LeaveSave</button>
             </div>
         </div>
     </div>

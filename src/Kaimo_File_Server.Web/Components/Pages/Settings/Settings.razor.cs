@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 
 namespace Kaimo_File_Server.Web.Components.Pages.Settings;
 
@@ -16,8 +17,15 @@ public partial class Settings
     [SupplyParameterFromQuery(Name = "tab")]
     public string? Tab { get; set; }
 
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
     private SettingsTab _activeTab = SettingsTab.Language;
     private bool _initialLoadComplete;
+
+    // Where the user wanted to go while the "File services" tab had unsaved changes.
+    private bool _leavePending;
+    private SettingsTab? _pendingTab;
+    private string? _pendingUrl;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -85,7 +93,7 @@ public partial class Settings
     private bool IsTabPermitted(SettingsTab tab) => tab switch
     {
         SettingsTab.Logging => VM.CanManageSettings || VM.CanViewLogs,
-        SettingsTab.DataServices => VM.CanManageDataServices,
+        SettingsTab.DataServices or SettingsTab.ServiceAccess => VM.CanManageDataServices,
         SettingsTab.Certificate => VM.CanManageCertificates,
         SettingsTab.Backup => VM.CanManageBackups,
         SettingsTab.ClientDevices => VM.CanManageClientDevices,
@@ -93,7 +101,53 @@ public partial class Settings
         _ => VM.CanManageSettings,
     };
 
+    private bool HasUnsavedFileServices =>
+        _initialLoadComplete && _activeTab == SettingsTab.DataServices && VM.HasUnsavedFileServiceChanges;
+
     private async Task SwitchTab(SettingsTab tab)
+    {
+        if (tab != _activeTab && HasUnsavedFileServices)
+        {
+            (_leavePending, _pendingTab, _pendingUrl) = (true, tab, null);
+            return;
+        }
+        await ActivateTabAsync(tab);
+    }
+
+    private void OnBeforeInternalNavigation(LocationChangingContext context)
+    {
+        if (!HasUnsavedFileServices) return;
+        context.PreventNavigation();
+        (_leavePending, _pendingTab, _pendingUrl) = (true, null, context.TargetLocation);
+        StateHasChanged();
+    }
+
+    private void StayOnTab() => (_leavePending, _pendingTab, _pendingUrl) = (false, null, null);
+
+    private async Task DiscardAndLeave()
+    {
+        VM.DiscardFileServiceChanges();
+        await ContinueLeavingAsync();
+    }
+
+    // A failed save keeps the user here with the error toast and the changes intact.
+    private async Task SaveAndLeave()
+    {
+        if ((await VM.SaveFileServicesAsync()).Saved)
+            await ContinueLeavingAsync();
+        else
+            StayOnTab();
+    }
+
+    private async Task ContinueLeavingAsync()
+    {
+        var (tab, url) = (_pendingTab, _pendingUrl);
+        StayOnTab();
+        if (tab is { } target) await ActivateTabAsync(target);
+        else if (url is not null) Nav.NavigateTo(url);
+    }
+
+    private async Task ActivateTabAsync(SettingsTab tab)
     {
         _activeTab = tab;
         VM.ClearMessages();
@@ -134,5 +188,6 @@ internal enum SettingsTab
     HomeFolders,
     Versioning,
     LoginProtection,
-    SecondFactor
+    SecondFactor,
+    ServiceAccess
 }

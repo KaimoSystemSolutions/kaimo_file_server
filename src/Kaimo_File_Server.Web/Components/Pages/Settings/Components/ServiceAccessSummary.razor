@@ -1,0 +1,43 @@
+@using Kaimo_File_Server.Core.Domain.Identity
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.Components.Shared
+@using Kaimo_File_Server.Web.Components.ViewModels
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@*
+    Below a service: how many users may use it (a link to the "Service access" tab), or that
+    it is switched off for everyone in the working copy.
+*@
+
+<span class="fs-summary">
+    @if (!VM.IsServiceEnabled(Service))
+    {
+        <StatusBadge Tone="StatusTone.Warning" Label="@Resources.Web_FileServices_GloballyOff" />
+        @if (OffNote is { } note)
+        {
+            <span class="fs-summary__note">@note</span>
+        }
+    }
+    else if (Access is { CanManage: true, IsLoading: false })
+    {
+        <button type="button" class="fs-summary__link" @onclick="OnOpenServiceAccess">
+            @string.Format(Resources.Web_FileServices_UsersCount, Access.CountAllowed(Service), Access.Rows.Count)
+            @Assets.SVG("arrow_right.svg", new SvgOptions(Width: 13, Height: 13, StrokeWidth: 2, Color: "currentColor"))
+        </button>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+    [Parameter] public FileServiceAccessViewModel? Access { get; set; }
+    [Parameter, EditorRequired] public UserServiceAccess Service { get; set; }
+    [Parameter] public EventCallback OnOpenServiceAccess { get; set; }
+
+    private string? OffNote => Service switch
+    {
+        UserServiceAccess.Web => Resources.Web_FileServices_AdminsOnly,
+        UserServiceAccess.Smb or UserServiceAccess.WebDav => Resources.Web_FileServices_SettingsKept,
+        _ => null,
+    };
+}

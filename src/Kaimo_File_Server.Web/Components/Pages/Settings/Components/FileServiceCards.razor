@@ -1,82 +1,72 @@
 @using Kaimo_File_Server.Core.Domain.Identity
 @using Kaimo_File_Server.Core.Language
-@using Kaimo_File_Server.Web.Components.Shared
 @using Kaimo_File_Server.Web.Components.ViewModels
 @using Kaimo_File_Server.Web.DynamicHelpers
 @inherits AppComponentBase
-@inject DateFormatService DateFmt
 
 @*
-    File services → one card per service with its global on/off switch (saved with the tab's
-    Save button, like before), the SMB/WebDAV run status and how many users may use it.
+    File services → three cards side by side (two, then one on narrow panes via a container
+    query): "Web & client app" (two switches without own settings), SMB and WebDAV with their
+    settings inside the card. Everything is a working copy saved by the tab's Save button.
 *@
 
-@if (VM.HostUnreachable)
-{
-    <div class="warning-banner" role="status">@(VM.HostLastSeenUtc is null
-        ? R("Web_Settings_Data_HostNeverReportedHint")
-        : string.Format(R("Web_Settings_Data_HostUnreachableHint"), DateFmt.FormatDateTime(VM.HostLastSeenUtc)))</div>
-}
-<div class="fs-cards">
-    @foreach (var service in FileServiceAccessViewModel.Services)
-    {
-        var on = VM.IsServiceEnabled(service);
-        var name = R($"Web_FileServices_Service_{service}");
-        <div class="fs-card @(on ? "" : "fs-card--off")">
-            <div class="fs-card__head">
-                <span class="fs-card__icon" aria-hidden="true">@Assets.SVG(Icon(service), new SvgOptions(Width: 18, Height: 18, Color: "currentColor"))</span>
-                <span class="fs-card__name">@name</span>
-                <label class="toggle-switch" title="@string.Format(R("Web_FileServices_GlobalToggle"), name)">
-                    <input type="checkbox" checked="@on" aria-label="@string.Format(R("Web_FileServices_GlobalToggle"), name)"
-                           @onchange="e => VM.SetServiceEnabled(service, e.Value is true)" />
-                    <span class="toggle-slider"></span>
-                </label>
-            </div>
-            <span class="fs-card__hint">@R($"Web_FileServices_Service_{service}_Hint")</span>
-            <div class="fs-card__meta">
-                @if (!on)
+<div class="fs-cards-wrap">
+    <div class="fs-cards">
+        <section class="fs-card fs-card--combo" aria-label="@Resources.Web_FileServices_Card_WebAndApp">
+            <span class="fs-card__name">@Resources.Web_FileServices_Card_WebAndApp</span>
+            <span class="fs-card__hint">@Resources.Web_FileServices_Card_WebAndApp_Hint</span>
+            <div class="fs-card__rows">
+                @foreach (var (service, field, icon) in ComboRows)
                 {
-                    <StatusBadge Tone="StatusTone.Warning" Label="@R("Web_FileServices_GloballyOff")" />
-                    @if (service == UserServiceAccess.Web)
-                    {
-                        <span class="fs-card__note">@R("Web_FileServices_AdminsOnly")</span>
-                    }
-                }
-                else if (Access is { CanManage: true, IsLoading: false })
-                {
-                    <span class="fs-card__count">@string.Format(R("Web_FileServices_UsersCount"), Access.CountAllowed(service), Access.Rows.Count)</span>
-                }
-                @if (Status(service) is { } status)
-                {
-                    <span class="service-status service-status--@status.Css">@status.Label</span>
+                    <div class="fs-svc @(VM.IsServiceEnabled(service) ? "" : "fs-svc--off")">
+                        <span class="fs-card__icon" aria-hidden="true">@Assets.SVG(icon, new SvgOptions(Width: 18, Height: 18, Color: "currentColor"))</span>
+                        <div class="fs-svc__body">
+                            <span class="fs-svc__title">
+                                <span class="fs-svc__name">@R($"Web_FileServices_Service_{service}")</span>
+                                <UnsavedMark Show="@VM.IsFileServiceFieldChanged(field)" />
+                            </span>
+                            <span class="fs-card__hint">@R($"Web_FileServices_Service_{service}_Hint")</span>
+                            <ServiceAccessSummary VM="VM" Access="Access" Service="service" OnOpenServiceAccess="OnOpenServiceAccess" />
+                        </div>
+                        <ServiceSwitch VM="VM" Service="service" OnToggle="OnToggle" />
+                    </div>
                 }
             </div>
-        </div>
-    }
+        </section>
+
+        <SmbServiceCard VM="VM" Access="Access" OnToggle="OnToggle" OnOpenServiceAccess="OnOpenServiceAccess" OnChanged="OnChanged" />
+        <WebDavServiceCard VM="VM" Access="Access" OnToggle="OnToggle" OnOpenServiceAccess="OnOpenServiceAccess" OnChanged="OnChanged" />
+    </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
     [Parameter] public FileServiceAccessViewModel? Access { get; set; }
+    [Parameter] public EventCallback<ServiceToggle> OnToggle { get; set; }
+    [Parameter] public EventCallback OnOpenServiceAccess { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private static readonly (UserServiceAccess Service, FileServiceField Field, string Icon)[] ComboRows =
+    [
+        (UserServiceAccess.Web, FileServiceField.Web, "globe.svg"),
+        (UserServiceAccess.App, FileServiceField.App, "devices.svg"),
+    ];
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
 
-    private static string Icon(UserServiceAccess service) => service switch
+    /// <summary>Reported run status of SMB (from the Host) and WebDAV (in-process), as badge CSS and label.</summary>
+    internal static (string Css, string Label) StatusOf(string status, bool hostUnreachable = false)
     {
-        UserServiceAccess.App => "devices.svg",
-        UserServiceAccess.Web => "globe.svg",
-        UserServiceAccess.Smb => "connection_smb.svg",
-        _ => "connection_webdav.svg",
-    };
-
-    /// <summary>Reported run status of the services that have one (SMB from the Host, WebDAV in-process).</summary>
-    private (string Css, string Label)? Status(UserServiceAccess service) => service switch
-    {
-        UserServiceAccess.Smb when VM.HostUnreachable => ("unreachable", R("Web_Settings_Data_StatusHostUnreachable")),
-        UserServiceAccess.Smb => (VM.SmbStatus.ToLowerInvariant(), StatusLabel(VM.SmbStatus)),
-        UserServiceAccess.WebDav => (VM.WebDavStatus.ToLowerInvariant(), StatusLabel(VM.WebDavStatus)),
-        _ => null,
-    };
-
-    private static string StatusLabel(string status) => status switch { "Running" => R("Web_Settings_Data_StatusRunning"), "Stopped" => R("Web_Settings_Data_StatusStopped"), "Starting" => R("Web_Settings_Data_StatusStarting"), "Stopping" => R("Web_Settings_Data_StatusStopping"), "Faulted" => R("Web_Settings_Data_StatusFaulted"), _ => R("Web_Settings_Data_StatusUnknown") };
+        if (hostUnreachable) return ("unreachable", R("Web_Settings_Data_StatusHostUnreachable"));
+        var label = status switch
+        {
+            "Running" => R("Web_Settings_Data_StatusRunning"),
+            "Stopped" => R("Web_Settings_Data_StatusStopped"),
+            "Starting" => R("Web_Settings_Data_StatusStarting"),
+            "Stopping" => R("Web_Settings_Data_StatusStopping"),
+            "Faulted" => R("Web_Settings_Data_StatusFaulted"),
+            _ => R("Web_Settings_Data_StatusUnknown"),
+        };
+        return (status.ToLowerInvariant(), label);
+    }
 }

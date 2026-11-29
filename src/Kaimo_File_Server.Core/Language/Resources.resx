@@ -8285,4 +8285,88 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Backup_Changes_Retry" xml:space="preserve">
     <value>Compare again</value>
   </data>
+  <data name="Web_Settings_FileServicesSaved" xml:space="preserve">
+    <value>Settings saved: {0}</value>
+  </data>
+  <data name="Web_Settings_FileServicesSaveFailed" xml:space="preserve">
+    <value>The settings could not be saved. Your changes are still here – please try again.</value>
+  </data>
+  <data name="Web_FileServices_Card_WebAndApp" xml:space="preserve">
+    <value>Web &amp; client app</value>
+  </data>
+  <data name="Web_FileServices_Card_WebAndApp_Hint" xml:space="preserve">
+    <value>Access without a network drive: in the browser or with the app.</value>
+  </data>
+  <data name="Web_FileServices_Unsaved" xml:space="preserve">
+    <value>Not saved</value>
+  </data>
+  <data name="Web_FileServices_UnsavedHint" xml:space="preserve">
+    <value>This change is not saved yet. Use “Save” at the bottom to apply it.</value>
+  </data>
+  <data name="Web_FileServices_UnsavedCount" xml:space="preserve">
+    <value>{0} changes not saved yet · {1}</value>
+  </data>
+  <data name="Web_FileServices_UnsavedCountOne" xml:space="preserve">
+    <value>1 change not saved yet · {0}</value>
+  </data>
+  <data name="Web_FileServices_AllSaved" xml:space="preserve">
+    <value>All changes saved</value>
+  </data>
+  <data name="Web_FileServices_Discard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Web_FileServices_RangeInvalid" xml:space="preserve">
+    <value>The minimum version is newer than the maximum version.</value>
+  </data>
+  <data name="Web_FileServices_DisableTitle" xml:space="preserve">
+    <value>Switch off {0} for everyone?</value>
+  </data>
+  <data name="Web_FileServices_DisableText" xml:space="preserve">
+    <value>{0} of {1} users lose access to {2}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save.</value>
+  </data>
+  <data name="Web_FileServices_DisableConfirm" xml:space="preserve">
+    <value>Switch off</value>
+  </data>
+  <data name="Web_FileServices_LeaveTitle" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="Web_FileServices_LeaveText" xml:space="preserve">
+    <value>The file services have unsaved changes in {0}. What should happen to them?</value>
+  </data>
+  <data name="Web_FileServices_LeaveStay" xml:space="preserve">
+    <value>Stay here</value>
+  </data>
+  <data name="Web_FileServices_LeaveSave" xml:space="preserve">
+    <value>Save and continue</value>
+  </data>
+  <data name="Web_FileServices_InstantSaveHint" xml:space="preserve">
+    <value>Every checkbox is saved at once. Dimmed columns are switched off globally; their checkmarks are kept and apply again once the service is switched on under “File services”.</value>
+  </data>
+  <data name="Web_FileServices_Saved_Allowed" xml:space="preserve">
+    <value>Saved: {0} may use {1}</value>
+  </data>
+  <data name="Web_FileServices_Saved_Revoked" xml:space="preserve">
+    <value>Saved: {0} may no longer use {1}</value>
+  </data>
+  <data name="Web_FileServices_DefaultSaved" xml:space="preserve">
+    <value>Saved: default for new users ({0})</value>
+  </data>
+  <data name="Web_FileServices_Description" xml:space="preserve">
+    <value>Which services the server offers and how they are set up. Who may use which service is set under “Service access”.</value>
+  </data>
+  <data name="Web_FileServices_SmbSecurity" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="Web_FileServices_SmbNetwork" xml:space="preserve">
+    <value>Network &amp; logging</value>
+  </data>
+  <data name="Web_FileServices_SettingsKept" xml:space="preserve">
+    <value>The settings below are kept.</value>
+  </data>
+  <data name="Web_Settings_Tab_ServiceAccess" xml:space="preserve">
+    <value>Service access</value>
+  </data>
+  <data name="Web_FileServices_DisableTextNoCount" xml:space="preserve">
+    <value>Users lose access to {0}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save.</value>
+  </data>
 </root>

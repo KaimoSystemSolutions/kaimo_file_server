@@ -96,21 +96,7 @@ public partial class SettingsViewModel
 
         try
         {
-            await _config.SetAsync(DataServiceKeys.EnabledKey("smb"), SmbEnabled);
-            await _config.SetAsync(ServiceAccessGate.GlobalKey(UserServiceAccess.App), AppEnabled);
-            await _config.SetAsync(ServiceAccessGate.GlobalKey(UserServiceAccess.Web), WebEnabled);
-
-            await _config.SetAsync(WebDavOptions.EnabledKey, WebDavEnabled);
-            await _config.SetAsync(WebDavOptions.RequireHttpsKey, WebDavRequireHttps);
-            // In-process service: no reconciler writes the status, so reflect the
-            // desired state directly (mirrors the SMB status the host reports back).
-            WebDavStatus = (WebDavEnabled ? DataServiceStatus.Running : DataServiceStatus.Stopped).ToString();
-            await _config.SetAsync(WebDavOptions.StatusKey, WebDavStatus);
-
-            _logger.LogInformation(
-                "SMB service desired state set to {SmbEnabled}; WebDAV set to {WebDavEnabled}; " +
-                "client app set to {AppEnabled}; web login set to {WebEnabled}",
-                SmbEnabled, WebDavEnabled, AppEnabled, WebEnabled);
+            await WriteServiceSwitchesAsync();
             SuccessMessage = SmbEnabled
                 ? Resources.Web_Settings_SmbEnabled
                 : Resources.Web_Settings_SmbDisabled;
@@ -188,14 +174,7 @@ public partial class SettingsViewModel
 
         try
         {
-            await _config.SetAsync(SmbProtocolSettings.ConfigKey, SmbProtocol);
-
-            _logger.LogInformation(
-                "SMB protocol settings saved (Min={Min}, Max={Max}, Signing={Signing}, " +
-                "Encryption={Encryption}, WsDiscovery={WsDiscovery}, Audit={Audit})",
-                SmbProtocol.MinVersion, SmbProtocol.MaxVersion,
-                SmbProtocol.RequireSigning, SmbProtocol.RequireEncryption,
-                SmbProtocol.EnableWsDiscovery, SmbProtocol.EnableAuditLog);
+            await WriteSmbProtocolAsync();
             SuccessMessage = Resources.Web_Settings_SmbProtocolSaved;
             return true;
         }
@@ -205,5 +184,38 @@ public partial class SettingsViewModel
             ErrorMessage = Resources.Web_Settings_DataServiceSaveFailed;
             return false;
         }
+    }
+
+    /// <summary>Writes the global service switches and the WebDAV options.</summary>
+    private async Task WriteServiceSwitchesAsync()
+    {
+        await _config.SetAsync(DataServiceKeys.EnabledKey("smb"), SmbEnabled);
+        await _config.SetAsync(ServiceAccessGate.GlobalKey(UserServiceAccess.App), AppEnabled);
+        await _config.SetAsync(ServiceAccessGate.GlobalKey(UserServiceAccess.Web), WebEnabled);
+
+        await _config.SetAsync(WebDavOptions.EnabledKey, WebDavEnabled);
+        await _config.SetAsync(WebDavOptions.RequireHttpsKey, WebDavRequireHttps);
+        // In-process service: no reconciler writes the status, so reflect the
+        // desired state directly (mirrors the SMB status the host reports back).
+        WebDavStatus = (WebDavEnabled ? DataServiceStatus.Running : DataServiceStatus.Stopped).ToString();
+        await _config.SetAsync(WebDavOptions.StatusKey, WebDavStatus);
+
+        _logger.LogInformation(
+            "SMB service desired state set to {SmbEnabled}; WebDAV set to {WebDavEnabled}; " +
+            "client app set to {AppEnabled}; web login set to {WebEnabled}",
+            SmbEnabled, WebDavEnabled, AppEnabled, WebEnabled);
+    }
+
+    /// <summary>Writes the SMB protocol/security options; Samba picks them up within seconds.</summary>
+    private async Task WriteSmbProtocolAsync()
+    {
+        await _config.SetAsync(SmbProtocolSettings.ConfigKey, SmbProtocol);
+
+        _logger.LogInformation(
+            "SMB protocol settings saved (Min={Min}, Max={Max}, Signing={Signing}, " +
+            "Encryption={Encryption}, WsDiscovery={WsDiscovery}, Audit={Audit})",
+            SmbProtocol.MinVersion, SmbProtocol.MaxVersion,
+            SmbProtocol.RequireSigning, SmbProtocol.RequireEncryption,
+            SmbProtocol.EnableWsDiscovery, SmbProtocol.EnableAuditLog);
     }
 }

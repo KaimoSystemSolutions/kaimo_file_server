@@ -23225,5 +23225,257 @@ namespace Kaimo_File_Server.Core.Language {
                 return ResourceManager.GetString("Web_VersioningSettings_WhatTitle", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Settings saved: {0} ähnelt.
+        /// </summary>
+        public static string Web_Settings_FileServicesSaved {
+            get {
+                return ResourceManager.GetString("Web_Settings_FileServicesSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The settings could not be saved. Your changes are still here – please try again. ähnelt.
+        /// </summary>
+        public static string Web_Settings_FileServicesSaveFailed {
+            get {
+                return ResourceManager.GetString("Web_Settings_FileServicesSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Web &amp; client app ähnelt.
+        /// </summary>
+        public static string Web_FileServices_Card_WebAndApp {
+            get {
+                return ResourceManager.GetString("Web_FileServices_Card_WebAndApp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Access without a network drive: in the browser or with the app. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_Card_WebAndApp_Hint {
+            get {
+                return ResourceManager.GetString("Web_FileServices_Card_WebAndApp_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Not saved ähnelt.
+        /// </summary>
+        public static string Web_FileServices_Unsaved {
+            get {
+                return ResourceManager.GetString("Web_FileServices_Unsaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die This change is not saved yet. Use “Save” at the bottom to apply it. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_UnsavedHint {
+            get {
+                return ResourceManager.GetString("Web_FileServices_UnsavedHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die {0} changes not saved yet · {1} ähnelt.
+        /// </summary>
+        public static string Web_FileServices_UnsavedCount {
+            get {
+                return ResourceManager.GetString("Web_FileServices_UnsavedCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die 1 change not saved yet · {0} ähnelt.
+        /// </summary>
+        public static string Web_FileServices_UnsavedCountOne {
+            get {
+                return ResourceManager.GetString("Web_FileServices_UnsavedCountOne", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die All changes saved ähnelt.
+        /// </summary>
+        public static string Web_FileServices_AllSaved {
+            get {
+                return ResourceManager.GetString("Web_FileServices_AllSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Discard ähnelt.
+        /// </summary>
+        public static string Web_FileServices_Discard {
+            get {
+                return ResourceManager.GetString("Web_FileServices_Discard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The minimum version is newer than the maximum version. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_RangeInvalid {
+            get {
+                return ResourceManager.GetString("Web_FileServices_RangeInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Switch off {0} for everyone? ähnelt.
+        /// </summary>
+        public static string Web_FileServices_DisableTitle {
+            get {
+                return ResourceManager.GetString("Web_FileServices_DisableTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die {0} of {1} users lose access to {2}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_DisableText {
+            get {
+                return ResourceManager.GetString("Web_FileServices_DisableText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Switch off ähnelt.
+        /// </summary>
+        public static string Web_FileServices_DisableConfirm {
+            get {
+                return ResourceManager.GetString("Web_FileServices_DisableConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Unsaved changes ähnelt.
+        /// </summary>
+        public static string Web_FileServices_LeaveTitle {
+            get {
+                return ResourceManager.GetString("Web_FileServices_LeaveTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The file services have unsaved changes in {0}. What should happen to them? ähnelt.
+        /// </summary>
+        public static string Web_FileServices_LeaveText {
+            get {
+                return ResourceManager.GetString("Web_FileServices_LeaveText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Stay here ähnelt.
+        /// </summary>
+        public static string Web_FileServices_LeaveStay {
+            get {
+                return ResourceManager.GetString("Web_FileServices_LeaveStay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Save and continue ähnelt.
+        /// </summary>
+        public static string Web_FileServices_LeaveSave {
+            get {
+                return ResourceManager.GetString("Web_FileServices_LeaveSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Every checkbox is saved at once. Dimmed columns are switched off globally; their checkmarks are kept and apply again once the service is switched on under “File services”. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_InstantSaveHint {
+            get {
+                return ResourceManager.GetString("Web_FileServices_InstantSaveHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Saved: {0} may use {1} ähnelt.
+        /// </summary>
+        public static string Web_FileServices_Saved_Allowed {
+            get {
+                return ResourceManager.GetString("Web_FileServices_Saved_Allowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Saved: {0} may no longer use {1} ähnelt.
+        /// </summary>
+        public static string Web_FileServices_Saved_Revoked {
+            get {
+                return ResourceManager.GetString("Web_FileServices_Saved_Revoked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Saved: default for new users ({0}) ähnelt.
+        /// </summary>
+        public static string Web_FileServices_DefaultSaved {
+            get {
+                return ResourceManager.GetString("Web_FileServices_DefaultSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Which services the server offers and how they are set up. Who may use which service is set under “Service access”. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_Description {
+            get {
+                return ResourceManager.GetString("Web_FileServices_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Security ähnelt.
+        /// </summary>
+        public static string Web_FileServices_SmbSecurity {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbSecurity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Network &amp; logging ähnelt.
+        /// </summary>
+        public static string Web_FileServices_SmbNetwork {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbNetwork", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The settings below are kept. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_SettingsKept {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SettingsKept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Service access ähnelt.
+        /// </summary>
+        public static string Web_Settings_Tab_ServiceAccess {
+            get {
+                return ResourceManager.GetString("Web_Settings_Tab_ServiceAccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Users lose access to {0}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save. ähnelt.
+        /// </summary>
+        public static string Web_FileServices_DisableTextNoCount {
+            get {
+                return ResourceManager.GetString("Web_FileServices_DisableTextNoCount", resourceCulture);
+            }
+        }
     }
 }

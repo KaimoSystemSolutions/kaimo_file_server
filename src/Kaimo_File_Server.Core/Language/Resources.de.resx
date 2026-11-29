@@ -8224,4 +8224,88 @@
   <data name="Web_Backup_Changes_Retry" xml:space="preserve">
     <value>Erneut vergleichen</value>
   </data>
+  <data name="Web_Settings_FileServicesSaved" xml:space="preserve">
+    <value>Einstellungen gespeichert: {0}</value>
+  </data>
+  <data name="Web_Settings_FileServicesSaveFailed" xml:space="preserve">
+    <value>Die Einstellungen konnten nicht gespeichert werden. Deine Änderungen sind noch da – versuche es bitte erneut.</value>
+  </data>
+  <data name="Web_FileServices_Card_WebAndApp" xml:space="preserve">
+    <value>Web &amp; Client-App</value>
+  </data>
+  <data name="Web_FileServices_Card_WebAndApp_Hint" xml:space="preserve">
+    <value>Zugriff ohne Netzlaufwerk: im Browser oder mit der App.</value>
+  </data>
+  <data name="Web_FileServices_Unsaved" xml:space="preserve">
+    <value>Nicht gespeichert</value>
+  </data>
+  <data name="Web_FileServices_UnsavedHint" xml:space="preserve">
+    <value>Diese Änderung ist noch nicht gespeichert. Mit „Speichern“ unten übernimmst du sie.</value>
+  </data>
+  <data name="Web_FileServices_UnsavedCount" xml:space="preserve">
+    <value>{0} Änderungen noch nicht gespeichert · {1}</value>
+  </data>
+  <data name="Web_FileServices_UnsavedCountOne" xml:space="preserve">
+    <value>1 Änderung noch nicht gespeichert · {0}</value>
+  </data>
+  <data name="Web_FileServices_AllSaved" xml:space="preserve">
+    <value>Alle Änderungen gespeichert</value>
+  </data>
+  <data name="Web_FileServices_Discard" xml:space="preserve">
+    <value>Verwerfen</value>
+  </data>
+  <data name="Web_FileServices_RangeInvalid" xml:space="preserve">
+    <value>Die Mindestversion ist neuer als die Höchstversion.</value>
+  </data>
+  <data name="Web_FileServices_DisableTitle" xml:space="preserve">
+    <value>{0} für alle abschalten?</value>
+  </data>
+  <data name="Web_FileServices_DisableText" xml:space="preserve">
+    <value>{0} von {1} Benutzern verlieren den Zugriff auf {2}. Ihre Häkchen unter „Dienstzugriff“ bleiben erhalten und gelten wieder, sobald der Dienst eingeschaltet ist. Wirksam nach dem Speichern.</value>
+  </data>
+  <data name="Web_FileServices_DisableConfirm" xml:space="preserve">
+    <value>Abschalten</value>
+  </data>
+  <data name="Web_FileServices_LeaveTitle" xml:space="preserve">
+    <value>Ungespeicherte Änderungen</value>
+  </data>
+  <data name="Web_FileServices_LeaveText" xml:space="preserve">
+    <value>Bei den Dateidiensten gibt es ungespeicherte Änderungen in {0}. Was soll damit passieren?</value>
+  </data>
+  <data name="Web_FileServices_LeaveStay" xml:space="preserve">
+    <value>Hierbleiben</value>
+  </data>
+  <data name="Web_FileServices_LeaveSave" xml:space="preserve">
+    <value>Speichern und wechseln</value>
+  </data>
+  <data name="Web_FileServices_InstantSaveHint" xml:space="preserve">
+    <value>Jedes Häkchen wird sofort gespeichert. Ausgegraute Spalten sind global abgeschaltet; ihre Häkchen bleiben erhalten und gelten wieder, sobald der Dienst unter „Dateidienste“ eingeschaltet ist.</value>
+  </data>
+  <data name="Web_FileServices_Saved_Allowed" xml:space="preserve">
+    <value>Gespeichert: {0} darf {1} nutzen</value>
+  </data>
+  <data name="Web_FileServices_Saved_Revoked" xml:space="preserve">
+    <value>Gespeichert: {0} darf {1} nicht mehr nutzen</value>
+  </data>
+  <data name="Web_FileServices_DefaultSaved" xml:space="preserve">
+    <value>Gespeichert: Standard für neue Benutzer ({0})</value>
+  </data>
+  <data name="Web_FileServices_Description" xml:space="preserve">
+    <value>Welche Dienste der Server anbietet und wie sie eingestellt sind. Wer welchen Dienst nutzen darf, legst du unter „Dienstzugriff“ fest.</value>
+  </data>
+  <data name="Web_FileServices_SmbSecurity" xml:space="preserve">
+    <value>Sicherheit</value>
+  </data>
+  <data name="Web_FileServices_SmbNetwork" xml:space="preserve">
+    <value>Netzwerk &amp; Protokollierung</value>
+  </data>
+  <data name="Web_FileServices_SettingsKept" xml:space="preserve">
+    <value>Die Einstellungen unten bleiben erhalten.</value>
+  </data>
+  <data name="Web_Settings_Tab_ServiceAccess" xml:space="preserve">
+    <value>Dienstzugriff</value>
+  </data>
+  <data name="Web_FileServices_DisableTextNoCount" xml:space="preserve">
+    <value>Benutzer verlieren den Zugriff auf {0}. Ihre Häkchen unter „Dienstzugriff“ bleiben erhalten und gelten wieder, sobald der Dienst eingeschaltet ist. Wirksam nach dem Speichern.</value>
+  </data>
 </root>

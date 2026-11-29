@@ -1,0 +1,20 @@
+@using Kaimo_File_Server.Core.Domain.Identity
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.Components.ViewModels
+
+@* Global on/off switch of one file service (working copy; saved with the tab's Save button). *@
+
+<label class="toggle-switch" title="@Label">
+    <input type="checkbox" checked="@VM.IsServiceEnabled(Service)" aria-label="@Label"
+           @onchange="e => OnToggle.InvokeAsync(new ServiceToggle(Service, e.Value is true))" />
+    <span class="toggle-slider"></span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+    [Parameter, EditorRequired] public UserServiceAccess Service { get; set; }
+    [Parameter] public EventCallback<ServiceToggle> OnToggle { get; set; }
+
+    private string Label => string.Format(Resources.Web_FileServices_GlobalToggle,
+        Resources.ResourceManager.GetString($"Web_FileServices_Service_{Service}") ?? Service.ToString());
+}
