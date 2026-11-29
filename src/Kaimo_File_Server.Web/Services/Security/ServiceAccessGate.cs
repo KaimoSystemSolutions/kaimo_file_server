@@ -42,6 +42,22 @@ public sealed class ServiceAccessGate(IConfigRepository config, IUserRepository 
         return service == UserServiceAccess.Web && await IsAdminAsync(user.Id);
     }
 
+    /// <summary>
+    /// The one lock rule of the admin screens (settings matrix and the user "Services" tab):
+    /// only the web login can lock someone out, so only that switch is locked, for members of
+    /// the Admins group (the gate exempts them anyway) and on one's own account (so an actor
+    /// with EnableDisableUsers cannot lock themselves out). App, SMB and WebDAV stay free.
+    /// </summary>
+    public static bool IsLocked(UserServiceAccess service, bool isAdmin, bool isSelf)
+        => service == UserServiceAccess.Web && (isAdmin || isSelf);
+
+    /// <summary><paramref name="requested"/> with every locked switch reset to its <paramref name="stored"/> value.</summary>
+    public static UserServiceAccess KeepLocked(UserServiceAccess requested, UserServiceAccess stored, bool isAdmin, bool isSelf)
+    {
+        var locked = IsLocked(UserServiceAccess.Web, isAdmin, isSelf) ? UserServiceAccess.Web : UserServiceAccess.None;
+        return (requested & ~locked) | (stored & locked);
+    }
+
     /// <summary>Whether the user belongs to the Admins group (exempt from losing the web login).</summary>
     public async Task<bool> IsAdminAsync(Guid userId)
         => (await users.GetGroupsForUserAsync(userId)).Any(g => g.Id == WellKnownGUIDs.GROUP_ADMINS);

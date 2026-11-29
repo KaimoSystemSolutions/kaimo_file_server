@@ -91,4 +91,28 @@ public sealed class ServiceAccessGateTests
         var user = NewUser(UserServiceAccess.All & ~UserServiceAccess.Web);
         Assert.False(await Gate(user).IsAllowedAsync(user, UserServiceAccess.Web));
     }
+
+    // Lock rule shared by the settings matrix and the user "Services" tab: only the web login
+    // can lock someone out, so only that switch is locked (administrators, one's own account).
+    [Theory]
+    [InlineData(UserServiceAccess.Web, true, false, true)]
+    [InlineData(UserServiceAccess.Web, false, true, true)]
+    [InlineData(UserServiceAccess.Web, true, true, true)]
+    [InlineData(UserServiceAccess.Web, false, false, false)]
+    [InlineData(UserServiceAccess.App, false, true, false)]
+    [InlineData(UserServiceAccess.Smb, false, true, false)]
+    [InlineData(UserServiceAccess.WebDav, true, true, false)]
+    [InlineData(UserServiceAccess.App, true, false, false)]
+    public void IsLocked_OnlyTheWebLogin_OfAdminsOrOneself(UserServiceAccess service, bool isAdmin, bool isSelf, bool expected)
+        => Assert.Equal(expected, ServiceAccessGate.IsLocked(service, isAdmin, isSelf));
+
+    [Fact]
+    public void KeepLocked_CarriesTheStoredValueOfLockedSwitches()
+    {
+        var stored = UserServiceAccess.All & ~UserServiceAccess.Web;
+        var requested = UserServiceAccess.Web | UserServiceAccess.Smb;
+
+        Assert.Equal(UserServiceAccess.Smb, ServiceAccessGate.KeepLocked(requested, stored, isAdmin: false, isSelf: true));
+        Assert.Equal(requested, ServiceAccessGate.KeepLocked(requested, stored, isAdmin: false, isSelf: false));
+    }
 }

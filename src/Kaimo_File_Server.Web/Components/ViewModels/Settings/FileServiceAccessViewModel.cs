@@ -15,8 +15,8 @@ namespace Kaimo_File_Server.Web.Components.ViewModels;
 /// <summary>
 /// Backs the per-user file-service matrix on the "File services" settings tab: which user
 /// may use the client app, the web login, SMB and WebDAV, plus the default applied to newly
-/// created users. Every change is saved at once. Members of the Admins group always keep the
-/// web login (see <see cref="ServiceAccessGate"/>), so their web cell is not editable.
+/// created users. Every change is saved at once. The web cell of administrators and of the
+/// actor's own row is not editable (see <see cref="ServiceAccessGate.IsLocked"/>).
 /// Requires global <see cref="ManagementPermission.EnableDisableUsers"/>.
 /// </summary>
 public sealed class FileServiceAccessViewModel(
@@ -34,19 +34,26 @@ public sealed class FileServiceAccessViewModel(
         [UserServiceAccess.App, UserServiceAccess.Web, UserServiceAccess.Smb, UserServiceAccess.WebDav];
 
     /// <summary>One user row; <see cref="Access"/> reflects what is stored.</summary>
-    public sealed class Row(User user, bool isAdmin)
+    public sealed class Row(User user, bool isAdmin, bool isSelf = false)
     {
         public User User { get; } = user;
         public Guid Id { get; } = user.Id;
         public string Name { get; } = user.Name;
         public string Username { get; } = user.Username;
         public bool IsAdmin { get; } = isAdmin;
+        /// <summary>The row is the signed-in actor's own account.</summary>
+        public bool IsSelf { get; } = isSelf;
         public UserServiceAccess Access { get; set; } = user.ServiceAccess;
 
-        /// <summary>Whether the cell is locked on: the web login of an administrator.</summary>
-        public bool IsLocked(UserServiceAccess service) => IsAdmin && service == UserServiceAccess.Web;
+        /// <summary>Whether the cell is not editable (see <see cref="ServiceAccessGate.IsLocked"/>).</summary>
+        public bool IsLocked(UserServiceAccess service) => ServiceAccessGate.IsLocked(service, IsAdmin, IsSelf);
 
-        public bool Has(UserServiceAccess service) => IsLocked(service) || Access.HasFlag(service);
+        /// <summary>Resource key explaining why the web cell is locked.</summary>
+        public string LockReasonKey => IsAdmin ? "Web_FileServices_AdminLocked" : "Web_FileServices_SelfLocked";
+
+        /// <summary>Effective access: administrators always keep the web login.</summary>
+        public bool Has(UserServiceAccess service)
+            => (IsAdmin && service == UserServiceAccess.Web) || Access.HasFlag(service);
     }
 
     public bool IsLoading { get; private set; } = true;
@@ -76,7 +83,7 @@ public sealed class FileServiceAccessViewModel(
             var adminIds = (await groups.GetMembersAsync(WellKnownGUIDs.GROUP_ADMINS)).Select(u => u.Id).ToHashSet();
             Rows = (await users.GetAllAsync())
                 .OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(u => new Row(u, adminIds.Contains(u.Id)))
+                .Select(u => new Row(u, adminIds.Contains(u.Id), u.Id == actor!.User.Id))
                 .ToList();
             DefaultAccess = (UserServiceAccess)await config.GetIntAsync(
                 ServiceAccessGate.DefaultAccessKey, (int)UserServiceAccess.All) & UserServiceAccess.All;

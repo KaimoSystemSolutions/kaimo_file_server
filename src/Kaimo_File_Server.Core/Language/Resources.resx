@@ -7637,8 +7637,8 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_User_FileServices_GloballyOff" xml:space="preserve">
     <value>Switched off globally</value>
   </data>
-  <data name="Web_User_FileServices_SelfLocked" xml:space="preserve">
-    <value>You cannot change the file services of your own account.</value>
+  <data name="Web_FileServices_SelfLocked" xml:space="preserve">
+    <value>Your own account always keeps the web login.</value>
   </data>
   <data name="Web_ExternalStorage_SshAuthMethod" xml:space="preserve">
     <value>Sign-in method</value>

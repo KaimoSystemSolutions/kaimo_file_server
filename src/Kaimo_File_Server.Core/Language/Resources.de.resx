@@ -7576,8 +7576,8 @@
   <data name="Web_User_FileServices_GloballyOff" xml:space="preserve">
     <value>Global abgeschaltet</value>
   </data>
-  <data name="Web_User_FileServices_SelfLocked" xml:space="preserve">
-    <value>Die Dateidienste des eigenen Kontos lassen sich nicht ändern.</value>
+  <data name="Web_FileServices_SelfLocked" xml:space="preserve">
+    <value>Das eigene Konto behält den Web-Login immer.</value>
   </data>
   <data name="Web_ExternalStorage_SshAuthMethod" xml:space="preserve">
     <value>Anmeldeverfahren</value>

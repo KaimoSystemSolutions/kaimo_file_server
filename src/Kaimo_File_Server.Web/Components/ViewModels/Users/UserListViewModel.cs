@@ -183,9 +183,10 @@ public partial class UserListViewModel
     /// <see cref="ManagementPermission.EnableDisableUsers"/> on the user.</summary>
     public bool CanEditAccountEnabledForSelected => CanEditSecuritySettingsForSelected && _canEnableDisableSelected;
 
-    /// <summary>File services (app, web, SMB, WebDAV) are sign-in switches too: same rule as
-    /// <see cref="CanEditAccountEnabledForSelected"/>.</summary>
-    public bool CanEditServiceAccessForSelected => CanEditAccountEnabledForSelected;
+    /// <summary>File services (app, web, SMB, WebDAV) need <see cref="ManagementPermission.EnableDisableUsers"/>
+    /// too, but stay editable on one's own account: only the web login is locked there
+    /// (<see cref="IsServiceLockedForSelected"/>).</summary>
+    public bool CanEditServiceAccessForSelected => CanEditSelectedUser && _canEnableDisableSelected;
 
     /// <summary>Whether the "may change password" toggle is editable: it belongs to password
     /// management and needs <see cref="ManagementPermission.ResetPasswords"/> on the user.</summary>

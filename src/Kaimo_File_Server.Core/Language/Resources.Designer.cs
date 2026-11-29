@@ -22516,11 +22516,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die You cannot change the file services of your own account. ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die Your own account always keeps the web login. ähnelt.
         /// </summary>
-        public static string Web_User_FileServices_SelfLocked {
+        public static string Web_FileServices_SelfLocked {
             get {
-                return ResourceManager.GetString("Web_User_FileServices_SelfLocked", resourceCulture);
+                return ResourceManager.GetString("Web_FileServices_SelfLocked", resourceCulture);
             }
         }
         

@@ -83,7 +83,8 @@
                         <span role="cell" class="fs-cell @(VM.IsServiceEnabled(service) ? "" : "fs-cell--off")">
                             @if (row.IsLocked(service))
                             {
-                                <span class="fs-lock" title="@R("Web_FileServices_AdminLocked")" role="img" aria-label="@($"{label}: {R("Web_FileServices_AdminLocked")}")">
+                                var reason = R(row.LockReasonKey);
+                                <span class="fs-lock" title="@reason" role="img" aria-label="@($"{label}: {reason}")">
                                     @Assets.SVG("shield.svg", new SvgOptions(Width: 16, Height: 16, Color: "currentColor"))
                                 </span>
                             }

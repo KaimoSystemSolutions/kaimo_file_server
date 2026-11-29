@@ -1,13 +1,15 @@
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Security.Management;
+using Kaimo_File_Server.Web.Services.Security;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
 /// <summary>
 /// User edit → "Services" tab: which file services (client app, web login, SMB, WebDAV) the
-/// selected user may use. Like the sign-in toggles, they are locked on one's own account and
-/// need <c>EnableDisableUsers</c> (see <c>SaveUserAsync</c>), and a member of the Admins group
-/// always keeps the web login (see <c>ServiceAccessGate</c>).
+/// selected user may use. Needs <c>EnableDisableUsers</c> on the user, also on one's own
+/// account. Locked switches follow <see cref="ServiceAccessGate.IsLocked"/> like the settings
+/// matrix: only the web login of administrators and of one's own account.
 /// </summary>
 public partial class UserListViewModel
 {
@@ -18,6 +20,10 @@ public partial class UserListViewModel
 
     /// <summary>The selected user belongs to the Admins group, so the web login cannot be switched off.</summary>
     public bool SelectedUserKeepsWebLogin => UserGroups.Any(g => g.Id == WellKnownGUIDs.GROUP_ADMINS);
+
+    /// <summary>Whether <paramref name="service"/> cannot be switched for the selected user.</summary>
+    public bool IsServiceLockedForSelected(UserServiceAccess service)
+        => ServiceAccessGate.IsLocked(service, SelectedUserKeepsWebLogin, IsViewingSelf);
 
     public bool EditUserHasService(UserServiceAccess service)
         => EditUserServiceAccess.HasFlag(service)
@@ -39,16 +45,18 @@ public partial class UserListViewModel
                 _servicesOffGlobally |= service;
     }
 
-    private async Task SaveEditServicesAsync(User user)
+    /// <summary>Saves the services; <paramref name="mayEnableDisable"/> is false on one's own account, so it is re-checked there.</summary>
+    private async Task SaveEditServicesAsync(User user, bool mayEnableDisable)
     {
-        // Own account: locked like the other sign-in toggles.
-        if (IsViewingSelf) return;
+        if (!mayEnableDisable && !(IsViewingSelf && await _mgmtAuth.CanManageUserAsync(
+                _actorContext!, user.Id, ManagementPermission.EnableDisableUsers)))
+            return;
 
-        var access = EditUserServiceAccess;
-        // An administrator's stored web flag stays as it is; the gate exempts them anyway.
-        if (SelectedUserKeepsWebLogin)
-            access = (access & ~UserServiceAccess.Web) | (user.ServiceAccess & UserServiceAccess.Web);
-        if (access != user.ServiceAccess)
-            await _userRepo.UpdateServiceAccessAsync(user.Id, access);
+        // Locked switches keep their stored value; the gate exempts administrators anyway.
+        var access = ServiceAccessGate.KeepLocked(EditUserServiceAccess, user.ServiceAccess,
+            SelectedUserKeepsWebLogin, IsViewingSelf);
+        if (access == user.ServiceAccess) return;
+        await _userRepo.UpdateServiceAccessAsync(user.Id, access);
+        _logger.LogInformation("File services of user {User} set to {Access}", user.Username, access);
     }
 }

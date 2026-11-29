@@ -269,8 +269,7 @@ public partial class UserListViewModel
 
         await _userRepo.UpdatePersonalNamesAsync(
             user.Id, NullIfBlank(EditUserFirstName), NullIfBlank(EditUserLastName));
-        if (mayEnableDisable)
-            await SaveEditServicesAsync(user);
+        await SaveEditServicesAsync(user, mayEnableDisable);
         if (CanManageHomes && EditUserHomeDirectoryEnabled != user.HomeDirectoryEnabled)
             await _homes!.SetEnabledAsync(user.Id, EditUserHomeDirectoryEnabled);
         if (_photoChanged)

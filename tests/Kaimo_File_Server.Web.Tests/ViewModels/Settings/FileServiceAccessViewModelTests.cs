@@ -23,7 +23,7 @@ public sealed class FileServiceAccessViewModelTests
     private readonly Mock<IConfigRepository> _config = new();
     private readonly Mock<IManagementAuthService> _mgmtAuth = new();
 
-    private FileServiceAccessViewModel Create(bool canManage = true)
+    private FileServiceAccessViewModel Create(bool canManage = true, bool actorIsAdmin = true)
     {
         var authState = new Mock<AuthenticationStateProvider>();
         authState.Setup(a => a.GetAuthenticationStateAsync()).ReturnsAsync(new AuthenticationState(
@@ -36,7 +36,7 @@ public sealed class FileServiceAccessViewModelTests
 
         _users.Setup(u => u.GetAllAsync()).ReturnsAsync([_alice, _actor]);
         var groups = new Mock<IGroupRepository>();
-        groups.Setup(g => g.GetMembersAsync(WellKnownGUIDs.GROUP_ADMINS)).ReturnsAsync([_actor]);
+        groups.Setup(g => g.GetMembersAsync(WellKnownGUIDs.GROUP_ADMINS)).ReturnsAsync(actorIsAdmin ? [_actor] : []);
         _config.Setup(c => c.GetIntAsync(ServiceAccessGate.DefaultAccessKey, It.IsAny<int>()))
             .ReturnsAsync((int)(UserServiceAccess.App | UserServiceAccess.Web));
 
@@ -106,6 +106,34 @@ public sealed class FileServiceAccessViewModelTests
 
         Assert.True(admin.Has(UserServiceAccess.Web));
         _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Set_OwnWebLogin_IsLocked_EvenForNonAdmins()
+    {
+        var vm = Create(actorIsAdmin: false);
+        await vm.LoadAsync();
+        var self = vm.Rows.Single(r => r.Username == "admin");
+        Assert.False(self.IsAdmin);
+        Assert.True(self.IsSelf);
+
+        await vm.SetAsync(self, UserServiceAccess.Web, false);
+
+        Assert.True(self.IsLocked(UserServiceAccess.Web));
+        _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Set_OwnOtherServices_AreFree()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+        var self = vm.Rows.Single(r => r.IsSelf);
+
+        await vm.SetAsync(self, UserServiceAccess.App, false);
+
+        Assert.False(self.IsLocked(UserServiceAccess.App));
+        _users.Verify(u => u.UpdateServiceAccessAsync(_actor.Id, UserServiceAccess.All & ~UserServiceAccess.App));
     }
 
     [Fact]

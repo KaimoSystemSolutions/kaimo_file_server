@@ -224,26 +224,22 @@
                 @if (VM.CanEditSelectedUser)
                 {
                     <div class="user-edit-tabpanel detail-field-grid" hidden="@(_editTab != EditTab.Services)">
-                        @if (!VM.CanEditSecuritySettingsForSelected)
-                        {
-                            <p class="form-hint">@R("Web_User_FileServices_SelfLocked")</p>
-                        }
-                        else if (!VM.CanEditServiceAccessForSelected)
+                        @if (!VM.CanEditServiceAccessForSelected)
                         {
                             <p class="form-hint">@R("Web_User_FileServices_NoPermission")</p>
                         }
                         <div class="create-form-toggles user-edit-toggles">
                             @foreach (var service in FileServiceAccessViewModel.Services)
                             {
-                                var locked = !VM.CanEditServiceAccessForSelected
-                                    || (service == UserServiceAccess.Web && VM.SelectedUserKeepsWebLogin);
+                                var serviceLocked = VM.IsServiceLockedForSelected(service);
+                                var locked = !VM.CanEditServiceAccessForSelected || serviceLocked;
                                 var name = R($"Web_FileServices_Service_{service}");
                                 <div class="toggle-row">
                                     <span class="toggle-label-text user-service-label">
                                         @name
-                                        @if (service == UserServiceAccess.Web && VM.SelectedUserKeepsWebLogin)
+                                        @if (serviceLocked)
                                         {
-                                            <small class="form-hint">@R("Web_FileServices_AdminLocked")</small>
+                                            <small class="form-hint">@R(VM.SelectedUserKeepsWebLogin ? "Web_FileServices_AdminLocked" : "Web_FileServices_SelfLocked")</small>
                                         }
                                         else if (VM.IsServiceOffGlobally(service))
                                         {

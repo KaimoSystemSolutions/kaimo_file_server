@@ -39,16 +39,32 @@ public partial class UserListViewModelDatabaseTests
     }
 
     [Fact]
-    public async Task SaveUserAsync_AdminEditsSelf_ServicesAreIgnored()
+    public async Task SaveUserAsync_EditsSelf_OtherServicesSaved_WebLoginKept()
     {
         var admin = SeedUser("admin");
         var sut = await EditAsync(admin, admin);
+        Assert.True(sut.CanEditServiceAccessForSelected);
+        Assert.True(sut.IsServiceLockedForSelected(UserServiceAccess.Web));
+        Assert.False(sut.IsServiceLockedForSelected(UserServiceAccess.App));
 
         sut.SetEditUserService(UserServiceAccess.App, false);
+        sut.SetEditUserService(UserServiceAccess.Web, false);
         await sut.SaveUserAsync();
 
+        Assert.Null(sut.ErrorMessage);
         await using var db = NewContext();
-        Assert.Equal(UserServiceAccess.All, (await db.Users.FindAsync(admin.Id))!.ServiceAccess);
+        Assert.Equal(UserServiceAccess.All & ~UserServiceAccess.App, (await db.Users.FindAsync(admin.Id))!.ServiceAccess);
+    }
+
+    [Fact]
+    public async Task OtherNonAdminUser_NoServiceIsLocked()
+    {
+        var admin = SeedUser("admin");
+        var bob = SeedUser("bob");
+        var sut = await EditAsync(admin, bob);
+
+        Assert.All(Kaimo_File_Server.Web.Components.ViewModels.FileServiceAccessViewModel.Services,
+            s => Assert.False(sut.IsServiceLockedForSelected(s)));
     }
 
     [Fact]
