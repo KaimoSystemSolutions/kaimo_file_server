@@ -49,7 +49,7 @@
 
 .sharelink-row:last-child { border-bottom: 0; }
 .sharelink-row:hover { background: var(--bg-hover); }
-.sharelink-row--selected { background: var(--accent-subtle); box-shadow: inset 3px 0 0 var(--accent); }
+.sharelink-row--selected { background: var(--accent-subtle); box-shadow: inset 0 0 0 1px var(--accent-border); }
 .sharelink-row--selected:hover { background: var(--accent-selected); }
 
 .sharelink-name { display: flex; align-items: center; gap: 10px; min-width: 0; }

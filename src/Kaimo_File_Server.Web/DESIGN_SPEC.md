@@ -199,7 +199,7 @@ Semantic backgrounds are tinted (`*-subtle`); solid fills are reserved for badge
 ### 9.1 Application shell (`MainLayout`)
 
 - **Sidebar** (248 px, `--bg-tertiary`, right border): brand at the top (links to the start page `/`), vertical `nav-item` list — "Overview" first, then categories (`.nav-group`: Storage, Users & access) under uppercase `ui-label` headings; in the 72 px icon rail a 1 px divider replaces the heading — footer on `--bg-secondary` with user avatar/name (links to own profile), logout, theme toggle and accent picker.
-- **Active nav item:** `--accent-subtle` background, `--accent-border` border, a 3 px accent bar on the left edge and heavier text. Hover: `--bg-hover` + border. Never a solid accent block.
+- **Active nav item:** `--accent-subtle` background, `--accent-border` border and heavier text — no left-edge accent bar. Hover: `--bg-hover` + border. Never a solid accent block.
 - **Main area** (`.main`): scrolls independently, padding `0 32px 24px`. The first child is the sticky global search bar on `--bg-tertiary` (controls share `--topbar-control-h: 40px`, including the scope select and the running-jobs menu).
 - **Page header** (`.page-header`): title (`h1`) + `.subtitle` on the left, page actions on the right, 24 px bottom margin.
 
@@ -218,7 +218,7 @@ Semantic backgrounds are tinted (`*-subtle`); solid fills are reserved for badge
 - Hierarchical data (folders, departments, groups) SHOULD use a real tree view with indentation and expand/collapse state.
 - Multi-selection shows the `.selection-toolbar` (count + contextual `.toolbar-btn` actions) above the list.
 - Search, filters and sorting MUST show their active state.
-- **Selected rows/cards:** `--accent-selected` background + 3 px accent left border, name in `--accent-strong`. Never a strong solid accent fill.
+- **Selected rows/cards:** `--accent-selected` (or `--accent-subtle`) background, name in `--accent-strong`. No left-edge accent bar/stripe on any selected or active state (rows, cards, tree nodes, vertical tabs, nav items). Never a strong solid accent fill.
 
 ### 9.3 Responsive behavior
 
@@ -338,7 +338,7 @@ For more than two outcomes, compute the tone in code-behind (e.g. a `switch` ove
 
 - Target: WCAG 2.2 AA. Text ≥ 4.5:1, large text and essential graphical controls ≥ 3:1 — per theme and per accent.
 - All main functions are keyboard-reachable; focus order, accessible names, error messages and live status are semantically correct.
-- Color is never the only carrier of selection, success, error, warning or permission (`StatusBadge` combines dot + label; selection adds a left bar and weight).
+- Color is never the only carrier of selection, success, error, warning or permission (`StatusBadge` combines dot + label; selection adds a 1 px `--accent-border` frame or name weight/`--accent-strong`, plus `aria-pressed` on row buttons, `aria-selected` with `role="option"`, or `aria-current` on non-interactive rows; guarded by `AriaStateAttributeTests`).
 - Touch targets SHOULD be ≥ 44 × 44 px on touch layouts; dense desktop controls may be smaller with sufficient spacing and keyboard access.
 - Layouts MUST tolerate longer German and English strings without cutting off essential functions. All user-facing text comes from the `.resx` files (both languages).
 
@@ -405,6 +405,7 @@ The implementation largely matches this spec. Undefined tokens, hard-coded fallb
 | 2 | `LogViewer` `.log-exclude-chip`, `ClientDeviceSettings` `.pill`, `MainLayout` `.demo-banner`, `UserList` (2×) | Fully rounded pill shapes (`border-radius: 999px`), which §7.1 reserves for small round indicators. | Optional: `--radius-control`, if they should match the crisp look. |
 | 3 | `wwwroot/lib/bootstrap` | 8.4 MB of unused files. | May be deleted. |
 | 4 | Notification rule editor (`notif-rule-summary`) | Last user of `.workspace-dl`. All read views (Backup, External Storage, Users/Groups/Roles, Departments, Share links, notification log, Homes) were migrated to the detail view skeleton on 2026-10-13 (`plans/detail-view-layout.md`). | Optional: replace the summary with `PropertyRow`s, then remove `.workspace-dl`. |
+| 5 | File browser grid (`FileBrowser.razor`, `.file-row--selected`) | Selected rows are shown visually (background + frame) but expose no selection state to screen readers; the multi-select grid has no ARIA grid roles. | Add `role="grid"`/`row`/`gridcell`/`columnheader` and `aria-selected` on rows, then drop the exemption in `AriaStateAttributeTests`. |
 
 ## 19. Reusable master prompt
 

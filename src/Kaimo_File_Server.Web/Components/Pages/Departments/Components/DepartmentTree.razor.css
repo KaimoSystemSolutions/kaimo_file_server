@@ -23,7 +23,6 @@
     padding-right: 14px;
     padding-left: 10px;
     cursor: pointer;
-    border-left: 3px solid transparent;
     border-radius: 0;
     user-select: none;
 }
@@ -34,7 +33,6 @@
 
 .dept-tree-row--selected {
     background: var(--accent-subtle);
-    border-left-color: var(--accent);
 }
 
     .dept-tree-row--selected:hover {

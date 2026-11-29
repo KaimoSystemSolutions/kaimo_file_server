@@ -72,7 +72,8 @@ else
                 @foreach (var connection in VM.Connections)
                 {
                     var usage = Usage(connection.Id);
-                    <button class="connection-row @(_selected?.Id == connection.Id ? "connection-row--selected" : "")" type="button" @onclick="() => SelectConnection(connection)">
+                    <button class="connection-row @(_selected?.Id == connection.Id ? "connection-row--selected" : "")" type="button"
+                            aria-pressed="@(_selected?.Id == connection.Id ? "true" : "false")" @onclick="() => SelectConnection(connection)">
                         <span class="connection-name">
                             <span class="connection-provider-icon" style="color: @ProviderColor(connection.ProviderId)">@Assets.SVG(ProviderIcon(connection.ProviderId), new SvgOptions(Width: 18, Height: 18))</span>
                             <span class="connection-name-text">

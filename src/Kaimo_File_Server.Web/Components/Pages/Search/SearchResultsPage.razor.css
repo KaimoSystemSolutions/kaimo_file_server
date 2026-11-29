@@ -198,7 +198,6 @@
     gap: var(--space-2);
     min-height: 34px;
     padding: 0 var(--space-4) 0 calc(var(--space-2) + var(--tree-depth, 0) * var(--tree-toggle-size));
-    border-left: 3px solid transparent;
     cursor: pointer;
     user-select: none;
 }
@@ -213,7 +212,6 @@
 
 .search-tree-row--selected {
     background: var(--accent-selected);
-    border-left-color: var(--accent);
 }
 
 .search-tree-row--selected:hover {

@@ -47,7 +47,8 @@
                 </div>
                 @foreach (var device in VM.Devices)
                 {
-                    <button type="button" class="device-row @(device.Id == _selectedId ? "device-row--selected" : "")" @onclick="() => Select(device)">
+                    <button type="button" class="device-row @(device.Id == _selectedId ? "device-row--selected" : "")"
+                            aria-pressed="@(device.Id == _selectedId ? "true" : "false")" @onclick="() => Select(device)">
                         <span class="device-row__name">
                             <strong>@device.DisplayName</strong>
                             <small>@VM.OwnerName(device.UserId)</small>

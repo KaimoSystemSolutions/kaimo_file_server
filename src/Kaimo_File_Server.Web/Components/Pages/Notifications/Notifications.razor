@@ -286,6 +286,7 @@ else
                         {
                             var active = definition.Type == VM.TemplateEventType;
                             <button type="button" class="workspace-row notif-template-row @(active ? "workspace-row--selected" : "")"
+                                    aria-pressed="@(active ? "true" : "false")"
                                     @onclick="() => VM.SelectTemplateAsync(definition.Type, VM.TemplateLanguage)">
                                 <span class="workspace-row-text"><strong>@R(definition.NameKey)</strong></span>
                                 @foreach (var language in DefaultMailTemplates.Languages)
@@ -463,6 +464,7 @@ else
                         {
                             var selected = VM.ViewedDelivery?.Id == delivery.Id;
                             <button type="button" class="workspace-row notif-log-row @(selected ? "workspace-row--selected" : "")"
+                                    aria-pressed="@(selected ? "true" : "false")"
                                     @onclick="() => VM.ViewDeliveryAsync(delivery.Id)">
                                 <span class="workspace-row-icon">@Icons.SVG("mail.svg", new SvgOptions(Width: 16, Height: 16))</span>
                                 <span class="workspace-row-text">

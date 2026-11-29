@@ -150,7 +150,6 @@
 
 .notif-rule--selected {
     background: var(--accent-subtle);
-    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .notif-rule--selected:hover {

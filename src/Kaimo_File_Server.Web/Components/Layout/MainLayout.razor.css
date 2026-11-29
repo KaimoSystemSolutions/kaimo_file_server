@@ -75,7 +75,6 @@
 }
 
 ::deep .nav-item {
-    position: relative;
     min-height: 38px;
     display: flex;
     align-items: center;
@@ -108,15 +107,6 @@
     border-color: var(--accent-border);
     color: var(--text-primary);
     font-weight: 650;
-}
-
-::deep .nav-item.active::before {
-    content: '';
-    position: absolute;
-    inset: 7px auto 7px -1px;
-    width: 3px;
-    border-radius: 0 2px 2px 0;
-    background: var(--accent);
 }
 
 .sidebar-footer {

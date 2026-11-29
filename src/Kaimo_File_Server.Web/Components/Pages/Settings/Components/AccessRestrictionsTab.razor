@@ -120,7 +120,8 @@ else
                 @foreach (var item in VM.Rules)
                 {
                     var current = item;
-                    <div class="file-row access-rule @(VM.Editing?.Id == current.Id ? "admin-row-selected" : "")">
+                    <div class="file-row access-rule @(VM.Editing?.Id == current.Id ? "admin-row-selected" : "")"
+                         aria-current="@(VM.Editing?.Id == current.Id ? "true" : "false")">
                         <div class="access-rule__text">
                             <span class="access-rule__name">@current.Name</span>
                             <span class="access-rule__summary">@AccessSettingsViewModel.Summary(current)</span>

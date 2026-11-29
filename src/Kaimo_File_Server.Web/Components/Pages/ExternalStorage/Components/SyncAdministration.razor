@@ -56,7 +56,8 @@ else
                     </div>
                     @foreach (var item in VM.Syncs)
                     {
-                        <button class="sync-row @(_selectedId == item.Definition.Id ? "sync-row--selected" : "")" type="button" @onclick="() => Select(item)">
+                        <button class="sync-row @(_selectedId == item.Definition.Id ? "sync-row--selected" : "")" type="button"
+                                aria-pressed="@(_selectedId == item.Definition.Id ? "true" : "false")" @onclick="() => Select(item)">
                             <span class="sync-name">
                                 <span class="sync-provider-icon" style="color: @ProviderColor(ProviderIdFor(item))">@Assets.SVG(ProviderIcon(ProviderIdFor(item)), new SvgOptions(Width: 18, Height: 18))</span>
                                 <span class="sync-name-text">

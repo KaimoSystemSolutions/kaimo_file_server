@@ -504,7 +504,6 @@
 .backup-page ::deep .backup-browse-row--selected,
 .backup-page ::deep .backup-browse-row--selected:not(.backup-browse-head):hover {
     background: var(--accent-selected);
-    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .backup-page ::deep .backup-browse-head {

@@ -208,7 +208,6 @@
 
 .admin-row-selected {
     background: var(--accent-selected) !important;
-    border-left: 3px solid var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent-subtle);
 }
 

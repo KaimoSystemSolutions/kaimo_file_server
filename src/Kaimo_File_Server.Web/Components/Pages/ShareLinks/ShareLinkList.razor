@@ -81,6 +81,7 @@ else
                     @foreach (var row in VisibleLinks)
                     {
                         <div class="sharelink-row @(row.Link.Id == _selectedId ? "sharelink-row--selected" : "")"
+                             aria-current="@(row.Link.Id == _selectedId ? "true" : "false")"
                              @onclick="() => Select(row.Link.Id)">
                             <span class="sharelink-name">
                                 <span class="sharelink-item-icon @IconTone(row.Link)">

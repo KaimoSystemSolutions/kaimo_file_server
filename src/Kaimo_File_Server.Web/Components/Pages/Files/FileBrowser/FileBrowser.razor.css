@@ -208,9 +208,13 @@
     background: var(--accent-selected);
 }
 
-    .file-grid-row.file-row--selected > div:first-child {
-        box-shadow: inset 3px 0 0 0 var(--accent);
-    }
+/* The cells paint their own background, so an inset box-shadow on the row
+   would be hidden; the outline is drawn above the cells. The row itself is
+   not focusable, so this does not collide with a focus ring. */
+.file-grid-row.file-row--selected {
+    outline: 1px solid var(--accent-border);
+    outline-offset: -1px;
+}
 
 .file-grid-row.file-row--selected:hover > div {
     background: var(--accent-selected);
@@ -227,10 +231,6 @@
    Blazor selection replaces this preview on pointer release. */
 .file-grid-row.file-marquee-preview > div {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.file-grid-row.file-marquee-preview > div:first-child {
-    box-shadow: inset 3px 0 0 0 var(--accent);
 }
 
 /* This is deliberately separate from the bordered table. It provides the

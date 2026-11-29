@@ -152,7 +152,6 @@
         border-bottom-color: var(--accent-border);
         background: var(--accent-subtle);
         color: var(--text-primary);
-        box-shadow: inset 3px 0 0 var(--accent);
     }
 
         .detail-tabs--vertical ::deep .detail-tab--active svg {

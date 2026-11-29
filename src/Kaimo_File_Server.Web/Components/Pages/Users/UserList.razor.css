@@ -53,8 +53,6 @@
 
 ::deep .user-list-selected {
     background: var(--accent-selected) !important;
-    border-left: 3px solid var(--accent);
-    padding-left: 13px;
 }
 
     ::deep .user-list-selected:hover {

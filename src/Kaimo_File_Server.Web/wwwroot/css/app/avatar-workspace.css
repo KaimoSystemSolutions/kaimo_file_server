@@ -94,7 +94,6 @@
 
 .workspace-row--selected {
     background: var(--accent-subtle);
-    box-shadow: inset 3px 0 0 var(--accent);
 }
 
     .workspace-row--selected:hover {

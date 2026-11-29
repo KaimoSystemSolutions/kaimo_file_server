@@ -23,6 +23,7 @@
                         var isCollapsed = VM.IsCollapsed(dept.Id);
 
                         <div class="dept-tree-row @(isSelected ? "dept-tree-row--selected" : "")"
+                             aria-current="@(isSelected ? "true" : "false")"
                              @onclick="() => Select(dept)">
 
                             @* -- Guide lines: sit directly in row for align-items:stretch -- *@
