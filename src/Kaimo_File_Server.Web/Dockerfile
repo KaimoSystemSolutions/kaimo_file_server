@@ -1,23 +1,52 @@
 # Visit https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
 
-# This stage is used when run by VS in quick mode (default for debug configuration).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.13 AS base
-USER root
-# Npgsql probes GSSAPI during startup — keep libgssapi-krb5-2 so password-
-# authenticated deployments do not emit a native-library load error.
-# postgresql-client-17 (pg_dump) lets the Web UI create on-demand backups into
-# the shared backup folder (a read-only dump; the destructive restore stays on
-# the Host). Pulled from the PGDG apt repo so the client matches the server.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libgssapi-krb5-2 openssh-client rsync smbclient ca-certificates curl gnupg \
+# pg_dump/pg_restore of PostgreSQL 17 from the PGDG apt repository, so the client
+# matches the PostgreSQL 17 server (pg_dump must be >= the server version).
+# Installing the postgresql-client-17 package would also pull in
+# postgresql-client-common, whose Perl version wrapper (pg_wrapper) adds ~55 MB
+# of Perl. This stage therefore only downloads the packages: the runtime image
+# installs libpq5 from its .deb and takes the two unmodified binaries out of
+# postgresql-client-17 (see NOTICE, "Operating system packages").
+# Keep this stage identical in the Host Dockerfile.
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.13 AS pgclient
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
     && install -d /usr/share/postgresql-common/pgdg \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
         -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" \
         > /etc/apt/sources.list.d/pgdg.list \
-    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-17 \
-    && apt-get purge -y --auto-remove curl gnupg \
+    && apt-get update \
+    && mkdir -p /pgclient/debs /pgclient/root \
+    && cd /pgclient/debs \
+    && apt-get download libpq5 postgresql-client-17 \
+    && dpkg-deb -x postgresql-client-17_*.deb /pgclient/root \
+    && dpkg-deb -W --showformat='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
+        postgresql-client-17_*.deb > /pgclient/os-package.txt \
+    && test -x /pgclient/root/usr/lib/postgresql/17/bin/pg_dump \
+    && test -x /pgclient/root/usr/lib/postgresql/17/bin/pg_restore
+
+# This stage is used when run by VS in quick mode (default for debug configuration).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.13 AS base
+USER root
+# Npgsql probes GSSAPI during startup — keep libgssapi-krb5-2 so password-
+# authenticated deployments do not emit a native-library load error.
+# pg_dump lets the Web UI create on-demand backups into the shared backup folder
+# (a read-only dump; the destructive restore stays on the Host); see the
+# pgclient stage above. pg_dump and pg_restore keep their Debian paths and are on
+# PATH as /usr/bin/pg_dump and /usr/bin/pg_restore, as with the full package.
+# netbase (/etc/services, /etc/protocols) came in with the full client package
+# before; kept so name-based service lookups behave as they did.
+RUN --mount=type=bind,from=pgclient,source=/pgclient/debs,target=/tmp/pgclient \
+    apt-get update && apt-get install -y --no-install-recommends \
+        libgssapi-krb5-2 openssh-client rsync smbclient ca-certificates netbase \
+        /tmp/pgclient/libpq5_*.deb \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=pgclient /pgclient/root/usr/lib/postgresql/17/bin/pg_dump /pgclient/root/usr/lib/postgresql/17/bin/pg_restore /usr/lib/postgresql/17/bin/
+COPY --from=pgclient /pgclient/root/usr/share/doc/postgresql-client-17/copyright /usr/share/doc/postgresql-client-17/copyright
+RUN ln -s ../lib/postgresql/17/bin/pg_dump /usr/bin/pg_dump \
+    && ln -s ../lib/postgresql/17/bin/pg_restore /usr/bin/pg_restore \
+    && ! ldd /usr/lib/postgresql/17/bin/pg_dump /usr/lib/postgresql/17/bin/pg_restore | grep -F 'not found' \
+    && pg_dump --version && pg_restore --version
 # restic (file backup/restore) — the pinned official release binary, verified
 # against its published SHA-256 before installation. Bump all three ARGs
 # together (checksums from the release's SHA256SUMS file). BSD-2-Clause; the
@@ -83,10 +112,13 @@ RUN chmod 0755 /usr/share/doc/rclone /usr/share/doc/rclone/source \
     || { echo "third-party/rclone/THIRD_PARTY_LICENSES.txt is not for rclone ${KAIMO_RCLONE_VERSION}: run update-licenses.py" >&2; exit 1; }
 # Project license and notices, and the exact list of OS packages in this image
 # with their source packages (see NOTICE, "Operating system packages"). Keep
-# this after the last apt-get install so the list is complete.
+# this after the last apt-get install so the list is complete. The list also
+# names postgresql-client-17, the package pg_dump/pg_restore were taken from.
 COPY --chmod=0644 LICENSE NOTICE /usr/share/doc/kaimo/
-RUN chmod 0755 /usr/share/doc/kaimo \
-    && dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
+RUN --mount=type=bind,from=pgclient,source=/pgclient/os-package.txt,target=/tmp/pgclient-os-package.txt \
+    chmod 0755 /usr/share/doc/kaimo \
+    && { dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n'; \
+         cat /tmp/pgclient-os-package.txt; } \
         | sort > /usr/share/doc/kaimo/os-packages.txt
 USER $APP_UID
 WORKDIR /app

@@ -167,12 +167,19 @@ install additional distribution packages:
     based on Ubuntu 24.04 LTS. The .NET runtime itself is MIT-licensed; its
     license and third-party notices are shipped by Microsoft in
     /usr/share/dotnet/LICENSE.txt and /usr/share/dotnet/ThirdPartyNotices.txt.
-    Added packages: libgssapi-krb5-2 (all three), postgresql-client-17 (Host,
-    Web; from the PostgreSQL Global Development Group (PGDG) apt repository),
-    openssh-client, rsync, smbclient, ca-certificates (Web), openssl (Host).
-  - kaimo_file_server.samba: Ubuntu 24.04 LTS (ubuntu:24.04), plus the shared
-    libraries the self-built Samba and the Kaimo helpers link against, python3,
-    jq, wsdd and a few base utilities.
+    Added packages: libgssapi-krb5-2 (all three), libpq5 (Host, Web; from the
+    PostgreSQL Global Development Group (PGDG) apt repository), netbase (Host,
+    Web), openssh-client, rsync, smbclient, ca-certificates (Web), openssl
+    (Host). Host and Web also contain the pg_dump and pg_restore binaries of
+    the PGDG package postgresql-client-17, copied unmodified out of that package
+    (without the rest of it) to /usr/lib/postgresql/17/bin/; their copyright
+    notice is in /usr/share/doc/postgresql-client-17/copyright and the package
+    version is listed in os-packages.txt like an installed package.
+  - kaimo_file_server.samba: Microsoft's .NET runtime-deps image
+    (mcr.microsoft.com/dotnet/runtime-deps:10.0), which is Ubuntu 24.04 LTS
+    plus ca-certificates, ICU, OpenSSL, libstdc++, tzdata and zlib (no .NET
+    itself), plus the shared libraries the self-built Samba and the Kaimo
+    helpers link against, python3, jq, wsdd and a few base utilities.
   - kaimo_file_server.samba_pki (discontinued; its PKI generator now runs in
     the Host image): Alpine Linux 3.22 (alpine:3.22) plus openssl. Listed so
     the source directions and the written offer below keep covering images
@@ -187,13 +194,12 @@ include, among others:
     diffutils, findutils, grep, sed, tar, util-linux, ... -- GPL-2.0/GPL-3.0;
     the GNU C library and other runtime libraries -- LGPL-2.1+/LGPL-3.0+);
   - Web: rsync (GPL-3.0+), smbclient and the Samba client libraries
-    (GPL-3.0+/LGPL-3.0+), talloc/tdb/tevent (LGPL-3.0+), avahi, dbus and
-    libtirpc client libraries (LGPL-2.1+/GPL-2.0+);
+    (GPL-3.0+/LGPL-3.0+), talloc/tdb/tevent (LGPL-3.0+), GNU readline
+    (GPL-3.0+, used by smbclient), avahi, dbus and libtirpc client libraries
+    (LGPL-2.1+/GPL-2.0+);
   - Samba PKI (Alpine, discontinued): BusyBox and apk-tools (GPL-2.0-only);
-  - Host and Web: GNU readline (GPL-3.0+, used by psql), gdbm (GPL-3.0+), perl
-    (GPL-1.0+ or Artistic), postgresql-client-common (GPL-2.0+);
-  - Samba: acl/libacl (GPL-2.0+/LGPL-2.1+), GNU readline (GPL-3.0+), the Ceph
-    and GlusterFS client libraries (LGPL), keyutils (GPL-2.0+/LGPL-2.0+).
+  - Samba: acl/libacl (GPL-2.0+/LGPL-2.1+), GNU readline (GPL-3.0+), keyutils
+    (GPL-2.0+/LGPL-2.0+).
 
 None of these packages is linked into the AGPL .NET code; they are separate
 programs started as processes or libraries used by such programs.

@@ -131,7 +131,15 @@ CEOF
 #    build-runtime stage inherits a fully configured tree with all object files and
 #    can relink a single module target without reconfiguring. The large build tree
 #    is intentionally excluded from the slim production stage.
-RUN ./configure --without-ad-dc --enable-debug --prefix=/opt/samba \
+#    --disable-cephfs/--disable-glusterfs: build-dep installs the Ceph and
+#    GlusterFS headers, so Samba would otherwise build their VFS modules and the
+#    runtime image would carry the client libraries (librados, libcephfs, Boost,
+#    libgfapi, ...). Kaimo only loads kaimo_bridge and full_audit.
+#    --disable-python (requires --without-ad-dc): no Samba Python bindings or
+#    Python tools (samba-tool, ...); nothing here uses them. The image's own
+#    Python scripts run on the system python3, which stays.
+RUN ./configure --without-ad-dc --disable-python --disable-cephfs --disable-glusterfs \
+        --enable-debug --prefix=/opt/samba \
     && PYTHONHASHSEED=1 make -j"$(nproc)" \
     && PYTHONHASHSEED=1 make install \
     && find /opt/samba -name '*kaimo_bridge*.so' | sed 's/^/installed stub module: /'
@@ -412,8 +420,19 @@ FROM scratch AS coverage-report
 COPY --from=coverage /coverage/ /
 
 # ---------- Stage 4: slim production runtime ----------
-FROM ubuntu:24.04 AS runtime
+# Microsoft's runtime-deps image is plain Ubuntu 24.04 plus ca-certificates,
+# ICU, OpenSSL, libstdc++, tzdata and zlib -- all of which Samba needs anyway.
+# Using it instead of ubuntu:24.04 lets this image share those base layers
+# (~120 MB) with the Host, Web and SMB bridge images. Keep the tag in step with
+# their runtime/aspnet tag. The only other difference to ubuntu:24.04 is the
+# "app" account (UID/GID 1654) for .NET apps: it is removed so that user sync
+# can create an SMB user named "app" and new accounts get the same UIDs as on
+# plain Ubuntu.
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.13 AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
+RUN userdel --remove app \
+    && ! getent group app \
+    && ! getent passwd 1654
 
 COPY --from=build-runtime /runtime/runtime-packages.txt /tmp/runtime-packages.txt
 RUN apt-get update \
