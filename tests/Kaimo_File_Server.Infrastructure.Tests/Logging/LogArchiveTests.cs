@@ -3,6 +3,7 @@ using System.Globalization;
 using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Infrastructure.Logging;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -328,6 +329,34 @@ public sealed class LogArchiveTests : IAsyncLifetime
             Assert.False(string.IsNullOrWhiteSpace(Resources.ResourceManager.GetString(key, CultureInfo.InvariantCulture)), key);
             Assert.False(string.IsNullOrWhiteSpace(Resources.ResourceManager.GetString(key, CultureInfo.GetCultureInfo("de"))), key);
         }
+    }
+
+    [Fact]
+    public void Dispose_CalledRepeatedly_DoesNotThrow()
+    {
+        var provider = new LogArchiveLoggerProvider(Options.Create(new LogArchiveOptions { RootPath = _root }));
+
+        provider.Dispose();
+        Exception? error = Record.Exception(provider.Dispose);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public async Task HostShutdown_WithRealRegistration_DoesNotThrow()
+    {
+        // Regression: AddLogArchive registers the provider as singleton, ILoggerProvider and
+        // hosted service; the container disposes it once per registration on shutdown.
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration[$"{LogArchiveOptions.SectionName}:RootPath"] = _root;
+        builder.AddLogArchive("test");
+        using var host = builder.Build();
+        await host.StartAsync();
+        await host.StopAsync();
+
+        Exception? error = Record.Exception(host.Dispose);
+
+        Assert.Null(error);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

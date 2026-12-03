@@ -10,9 +10,17 @@
          explicitly referenced file instead of docker-compose.override.yml, which a plain
          `docker compose up` would merge automatically. -->
     <AdditionalComposeFilePaths>docker-compose.dev.yml</AdditionalComposeFilePaths>
+    <!-- Same Compose project name as the CLI / VS Code (the folder name). The services use
+         fixed container_name values, so under VS's default generated project name each
+         environment fails with "container name already in use" until the other one's
+         containers are removed. With one shared project, `up` simply recreates them. -->
+    <DockerComposeProjectName>kaimo_file_server</DockerComposeProjectName>
   </PropertyGroup>
   <ItemGroup>
     <None Include="docker-compose.dev.yml">
+      <DependentUpon>docker-compose.yml</DependentUpon>
+    </None>
+    <None Include="docker-compose.vs.debug.yml">
       <DependentUpon>docker-compose.yml</DependentUpon>
     </None>
     <None Include="docker-compose.common.yml">

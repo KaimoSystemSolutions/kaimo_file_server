@@ -111,8 +111,36 @@
 .log-exclude-list {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
     margin-top: 6px;
+}
+
+.log-exclude-list-label {
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
+
+/* Red minus marks exclude as a negative filter (label and every chip). */
+.log-exclude-filter .log-filter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.log-exclude-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--danger-subtle);
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
 }
 
 .log-exclude-chip {
@@ -121,13 +149,17 @@
     gap: 6px;
     max-width: 240px;
     padding: 3px 6px 3px 10px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--danger-subtle);
     border-radius: 999px;
-    background: var(--bg-tertiary);
+    background: var(--danger-subtle);
+    color: var(--text-secondary);
     font-size: 12px;
 }
 
-    .log-exclude-chip > span {
+    /* Struck through: matching messages are hidden from the list. */
+    .log-exclude-text {
+        text-decoration: line-through;
+        text-decoration-color: var(--danger);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -197,7 +229,9 @@
    uniformity is what keeps the live refresh from visibly reflowing. */
 
 .log-table {
-    --log-grid: 150px 84px 108px 150px minmax(0, 1fr) 22px;
+    /* Time column fits "HH:mm:ss.fff yyyy-MM-dd" in the mono font so the date
+       is never clipped; the message column takes whatever is left. */
+    --log-grid: 184px 84px 108px 140px minmax(0, 1fr) 22px;
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border);
@@ -266,7 +300,6 @@
     }
 
 .log-row:hover .log-row-summary { background: var(--bg-hover); }
-.log-row--static .log-row-summary { cursor: default; }
 
 .log-row-summary time {
     color: var(--text-secondary);
@@ -320,6 +353,10 @@
     font-size: 12px;
     white-space: normal;
 }
+
+    .log-row-detail .log-detail-message {
+        color: var(--text-primary);
+    }
 
     .log-row-detail pre {
         margin: 0 0 8px;

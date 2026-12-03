@@ -19148,7 +19148,25 @@ namespace Kaimo_File_Server.Core.Language {
                 return ResourceManager.GetString("Web_Settings_LogViewer_ExcludeRemove", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Hidden: ähnelt.
+        /// </summary>
+        public static string Web_Settings_LogViewer_ExcludeActive {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_ExcludeActive", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Messages starting with &quot;{0}&quot; are hidden ähnelt.
+        /// </summary>
+        public static string Web_Settings_LogViewer_ExcludeChipTitle {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_ExcludeChipTitle", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die More entries match; the display is limited to 1,000 entries. ähnelt.
         /// </summary>

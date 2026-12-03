@@ -1,0 +1,16 @@
+# VISUAL STUDIO DEBUG (fast mode) ONLY. Visual Studio merges this file after its
+# generated obj/Docker/docker-compose.vs.debug.g.yml; the CLI and VS Code never load it.
+#
+# Fast mode builds only the FIRST stage of each Dockerfile. In the Host and Web
+# Dockerfiles that is the "pgclient" download stage (it must come before "base",
+# which copies from it), and it has no .NET runtime: the containers would fail
+# with `exec: "dotnet": executable file not found`. Point fast mode at "base".
+
+services:
+  kaimo_file_server.host:
+    build:
+      target: base
+
+  kaimo_file_server.web:
+    build:
+      target: base

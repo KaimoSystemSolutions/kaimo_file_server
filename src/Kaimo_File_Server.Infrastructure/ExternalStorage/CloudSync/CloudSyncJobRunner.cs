@@ -59,6 +59,7 @@ public sealed class CloudSyncJobRunner(
     // Cancels every in-flight/queued job at host shutdown. Per-job tokens are
     // linked to this so no sync outlives the process.
     private readonly CancellationTokenSource _shutdown = new();
+    private int _disposed;
     private const long ProgressNotifyIntervalMs = 500;
 
     public event Action? OnChanged;
@@ -209,6 +210,11 @@ public sealed class CloudSyncJobRunner(
 
     public override void Dispose()
     {
+        // Registered as singleton and hosted service: the container disposes this
+        // instance once per registration.
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            return;
+
         _shutdown.Cancel();
         _shutdown.Dispose();
         base.Dispose();

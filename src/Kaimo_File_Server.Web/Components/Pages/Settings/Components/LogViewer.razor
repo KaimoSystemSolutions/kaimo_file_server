@@ -86,18 +86,8 @@
                        @onchange="DateChangedAsync" />
             </label>
 
-            <label class="log-filter-block log-search-filter">
-                <span class="log-filter-label">@Resources.Web_Settings_LogViewer_Search</span>
-                <input class="edit-input"
-                       type="search"
-                       value="@Viewer.SearchText"
-                       maxlength="200"
-                       placeholder="@Resources.Web_Settings_LogViewer_SearchPlaceholder"
-                       @oninput="SearchChangedAsync" />
-            </label>
-
             <div class="log-filter-block log-exclude-filter">
-                <span class="log-filter-label">@Resources.Web_Settings_LogViewer_ExcludePrefixes</span>
+                <span class="log-filter-label"><span class="log-exclude-icon" aria-hidden="true">−</span>@Resources.Web_Settings_LogViewer_ExcludePrefixes</span>
                 <div class="log-exclude-controls">
                     <input class="edit-input log-exclude-input"
                            value="@_excludedPrefixDraft"
@@ -117,10 +107,12 @@
                 @if (Viewer.ExcludedMessagePrefixes.Count > 0)
                 {
                     <div class="log-exclude-list">
+                        <span class="log-exclude-list-label">@Resources.Web_Settings_LogViewer_ExcludeActive</span>
                         @foreach (var prefix in Viewer.ExcludedMessagePrefixes)
                         {
-                            <span class="log-exclude-chip">
-                                <span title="@prefix">@prefix</span>
+                            <span class="log-exclude-chip" title="@string.Format(Resources.Web_Settings_LogViewer_ExcludeChipTitle, prefix)">
+                                <span class="log-exclude-icon" aria-hidden="true">−</span>
+                                <span class="log-exclude-text">@prefix…</span>
                                 <button type="button"
                                         title="@Resources.Web_Settings_LogViewer_ExcludeRemove"
                                         @onclick="() => RemoveExcludedPrefixAsync(prefix)">×</button>
@@ -129,6 +121,16 @@
                     </div>
                 }
             </div>
+            <label class="log-filter-block log-search-filter">
+                <span class="log-filter-label">@Resources.Web_Settings_LogViewer_Search</span>
+                <input class="edit-input"
+                       type="search"
+                       value="@Viewer.SearchText"
+                       maxlength="200"
+                       placeholder="@Resources.Web_Settings_LogViewer_SearchPlaceholder"
+                       @oninput="SearchChangedAsync" />
+            </label>
+
         </div>
 
         @if (Viewer.ErrorMessage is not null)
@@ -201,7 +203,7 @@
                 {
                     @foreach (var entry in Viewer.Entries)
                     {
-                        <details @key="LogViewerViewModel.RowKey(entry)" class="log-row @(HasDetails(entry) ? "log-row--expandable" : "log-row--static")" role="row">
+                        <details @key="LogViewerViewModel.RowKey(entry)" class="log-row log-row--expandable" role="row">
                             <summary class="log-row-summary">
                                 <time title="@entry.TimestampUtc.ToString("O")">@entry.TimestampUtc.ToLocalTime().ToString("HH:mm:ss.fff")<span class="log-date">@entry.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd")</span></time>
                                 <span class="log-level log-level-@entry.Level.ToString().ToLowerInvariant()">@LevelLabel(entry.Level)</span>
@@ -210,35 +212,34 @@
                                 <span class="log-message" title="@entry.Message">@entry.Message</span>
                                 <span class="log-caret" aria-hidden="true"></span>
                             </summary>
-                            @if (HasDetails(entry))
-                            {
-                                <div class="log-row-detail">
-                                    @if (!string.IsNullOrEmpty(entry.Exception))
+                            @* The row truncates the message, so every row expands to show it in full. *@
+                            <div class="log-row-detail">
+                                <pre class="log-detail-message">@entry.Message</pre>
+                                @if (!string.IsNullOrEmpty(entry.Exception))
+                                {
+                                    <pre>@entry.Exception</pre>
+                                }
+                                <dl>
+                                    <dt>UTC</dt><dd>@entry.TimestampUtc.ToString("O")</dd>
+                                    <dt>@Resources.Web_Settings_LogViewer_Instance</dt><dd>@entry.Instance</dd>
+                                    <dt>@Resources.Web_Settings_LogViewer_Category</dt><dd>@entry.Category</dd>
+                                    @if (entry.EventId != 0 || entry.EventName is not null)
                                     {
-                                        <pre>@entry.Exception</pre>
+                                        <dt>@Resources.Web_Settings_LogViewer_Event</dt><dd>@entry.EventId @entry.EventName</dd>
                                     }
-                                    <dl>
-                                        <dt>UTC</dt><dd>@entry.TimestampUtc.ToString("O")</dd>
-                                        <dt>@Resources.Web_Settings_LogViewer_Instance</dt><dd>@entry.Instance</dd>
-                                        <dt>@Resources.Web_Settings_LogViewer_Category</dt><dd>@entry.Category</dd>
-                                        @if (entry.EventId != 0 || entry.EventName is not null)
+                                    @if (entry.TraceId is not null)
+                                    {
+                                        <dt>@Resources.Web_Settings_LogViewer_Trace</dt><dd>@entry.TraceId</dd>
+                                    }
+                                    @if (entry.Properties is not null)
+                                    {
+                                        @foreach (var property in entry.Properties)
                                         {
-                                            <dt>@Resources.Web_Settings_LogViewer_Event</dt><dd>@entry.EventId @entry.EventName</dd>
+                                            <dt>@property.Key</dt><dd>@property.Value</dd>
                                         }
-                                        @if (entry.TraceId is not null)
-                                        {
-                                            <dt>@Resources.Web_Settings_LogViewer_Trace</dt><dd>@entry.TraceId</dd>
-                                        }
-                                        @if (entry.Properties is not null)
-                                        {
-                                            @foreach (var property in entry.Properties)
-                                            {
-                                                <dt>@property.Key</dt><dd>@property.Value</dd>
-                                            }
-                                        }
-                                    </dl>
-                                </div>
-                            }
+                                    }
+                                </dl>
+                            </div>
                         </details>
                     }
                 }
@@ -453,9 +454,6 @@
         LogLevel.Critical => Resources.Web_Settings_LogViewer_LevelCritical,
         _ => level.ToString()
     };
-
-    private static bool HasDetails(LogArchiveEntry entry)
-        => entry.Exception is not null || entry.Properties is not null || entry.EventId != 0 || entry.TraceId is not null;
 
     public async ValueTask DisposeAsync()
     {

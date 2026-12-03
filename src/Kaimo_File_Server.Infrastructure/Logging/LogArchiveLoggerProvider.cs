@@ -32,6 +32,7 @@ public sealed class LogArchiveLoggerProvider : ILoggerProvider, ISupportExternal
     private Task? _writerTask;
     private long _sequence;
     private long _dropped;
+    private int _disposed;
 
     public LogArchiveLoggerProvider(IOptions<LogArchiveOptions> options)
     {
@@ -78,6 +79,11 @@ public sealed class LogArchiveLoggerProvider : ILoggerProvider, ISupportExternal
 
     public void Dispose()
     {
+        // Registered as singleton, ILoggerProvider and hosted service: the container
+        // disposes this instance once per registration.
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            return;
+
         _channel.Writer.TryComplete();
         _stop.Cancel();
         _stop.Dispose();

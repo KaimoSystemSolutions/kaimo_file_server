@@ -100,6 +100,52 @@ public class LogViewerComponentTests
         }, Timeout);
     }
 
+    // The row truncates the message, so the expanded detail must repeat it in
+    // full — also for plain entries that carry no exception or properties.
+    [Fact]
+    public void Expanded_row_repeats_the_full_message_for_every_entry()
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ =>
+        [
+            new() { Sequence = 2, Level = LogLevel.Error, Service = "web", Message = "plain-msg" },
+            new() { Sequence = 1, Level = LogLevel.Error, Service = "web", Message = "rich-msg", Exception = "boom" },
+        ]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("details.log-row").Count), Timeout);
+
+        var details = cut.FindAll(".log-row-detail .log-detail-message");
+        Assert.Equal(2, details.Count);
+        Assert.Equal("plain-msg", details[0].TextContent);
+        Assert.Equal("rich-msg", details[1].TextContent);
+        Assert.Empty(cut.FindAll("details.log-row--static"));
+    }
+
+    // Exclude sits before the free-text search and is marked as a negative filter;
+    // added prefixes render as "hidden" chips so their effect is obvious.
+    [Fact]
+    public void Exclude_filter_precedes_search_and_marks_hidden_prefixes()
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => [new() { Sequence = 1, Level = LogLevel.Error, Service = "web", Message = "m" }]);
+        cut.WaitForAssertion(() => cut.Find(".log-viewer-filters"), Timeout);
+
+        var blocks = cut.FindAll(".log-viewer-filters > .log-filter-block").Select(b => b.ClassName).ToList();
+        Assert.True(blocks.FindIndex(c => c!.Contains("log-exclude-filter"))
+                    < blocks.FindIndex(c => c!.Contains("log-search-filter")));
+        Assert.NotNull(cut.Find(".log-exclude-filter .log-filter-label .log-exclude-icon"));
+
+        cut.Find("input.log-exclude-input").Input("Request starting");
+        cut.Find(".log-exclude-controls button").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var chip = cut.Find(".log-exclude-list .log-exclude-chip");
+            Assert.NotNull(chip.QuerySelector(".log-exclude-icon"));
+            Assert.Contains("Request starting", chip.TextContent);
+            Assert.NotNull(cut.Find(".log-exclude-list .log-exclude-list-label"));
+        }, Timeout);
+    }
+
     [Fact]
     public void Row_key_distinguishes_restarts_with_the_same_sequence()
     {

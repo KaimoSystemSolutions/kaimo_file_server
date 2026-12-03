@@ -153,6 +153,22 @@ public sealed class CloudSyncJobRunnerTests
         await StopAsync(runner, provider);
     }
 
+    [Fact]
+    public async Task Dispose_CalledRepeatedly_DoesNotThrow()
+    {
+        // DI disposes the same instance once per registration (singleton + hosted-service
+        // factory forward), so Dispose must be idempotent or shutdown crashes.
+        var (runner, _, provider) = Build();
+        await runner.StartAsync(CancellationToken.None);
+        await runner.StopAsync(CancellationToken.None);
+
+        runner.Dispose();
+        Exception? error = Record.Exception(runner.Dispose);
+
+        Assert.Null(error);
+        await provider.DisposeAsync();
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────
 
     private static (CloudSyncJobRunner runner, Mock<ICloudSyncExecutionService> execution, ServiceProvider provider)

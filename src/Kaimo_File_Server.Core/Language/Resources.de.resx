@@ -1761,6 +1761,12 @@
   <data name="Web_Settings_LogViewer_ExcludeRemove" xml:space="preserve">
     <value>Ausschluss entfernen</value>
   </data>
+  <data name="Web_Settings_LogViewer_ExcludeActive" xml:space="preserve">
+    <value>Ausgeblendet:</value>
+  </data>
+  <data name="Web_Settings_LogViewer_ExcludeChipTitle" xml:space="preserve">
+    <value>Meldungen, die mit „{0}“ beginnen, werden ausgeblendet</value>
+  </data>
   <data name="Web_Settings_LogViewer_ResultCount" xml:space="preserve">
     <value>Treffer: {0}</value>
   </data>
