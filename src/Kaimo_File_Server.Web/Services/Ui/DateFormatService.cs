@@ -1,5 +1,6 @@
 using System.Globalization;
 using Kaimo_File_Server.Infrastructure.Configuration;
+using Kaimo_File_Server.Infrastructure.Time;
 
 namespace Kaimo_File_Server.Web.Services.Ui;
 
@@ -10,6 +11,9 @@ namespace Kaimo_File_Server.Web.Services.Ui;
 /// <see cref="ThemeService"/>. Replaces the previously duplicated inline formatting.
 /// The date-format setting controls the date part; a separate time-format setting
 /// (<see cref="TimeConfigKey"/>) selects 24-hour or 12-hour (AM/PM) time.
+/// All stored times are UTC; they are shown in the browser's time zone (sent by
+/// <c>themeInit.js</c> as a cookie and handed in through <see cref="UseClientZone"/>),
+/// falling back to the server time zone while the browser zone is unknown.
 /// </summary>
 public class DateFormatService
 {
@@ -19,11 +23,42 @@ public class DateFormatService
     public const string DefaultTimeFormat = "24h";
 
     private readonly IConfigRepository _config;
+    private readonly TimeProvider? _time;
+    private TimeZoneInfo? _clientZone;
     private string _format = DefaultFormat;
     private string _timeFormat = DefaultTimeFormat;
     private bool _loaded;
 
-    public DateFormatService(IConfigRepository config) => _config = config;
+    public DateFormatService(IConfigRepository config, TimeProvider? time = null)
+    {
+        _config = config;
+        _time = time;
+    }
+
+    /// <summary>The zone times are shown in: the browser's, else the server time zone.</summary>
+    public TimeZoneInfo Zone => _clientZone ?? _time?.LocalTimeZone ?? TimeZoneInfo.Utc;
+
+    /// <summary>Uses the browser's IANA zone for this circuit; unknown ids are ignored.</summary>
+    public void UseClientZone(string? zoneId)
+    {
+        if (!string.IsNullOrWhiteSpace(zoneId) && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId.Trim(), out var zone))
+            _clientZone = zone;
+    }
+
+    /// <summary>A UTC instant as wall-clock time in <see cref="Zone"/> (Unspecified kind, for inputs).</summary>
+    public DateTime ToLocal(DateTime utc)
+    {
+        var instant = utc.Kind switch
+        {
+            DateTimeKind.Local => utc.ToUniversalTime(),
+            DateTimeKind.Utc => utc,
+            _ => DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+        };
+        return DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(instant, Zone), DateTimeKind.Unspecified);
+    }
+
+    /// <summary>A wall-clock time entered in the browser's zone as UTC (gap times move past the gap).</summary>
+    public DateTime ToUtc(DateTime local) => WallClock.ToUtc(local, Zone);
 
     public string Current => _format;
 
@@ -69,17 +104,28 @@ public class DateFormatService
     /// <summary>Formats a UTC timestamp as local date + time, or <paramref name="nullText"/> when unknown.</summary>
     public string FormatDateTime(DateTime? utc, string nullText = "–")
         => IsKnown(utc)
-            ? utc!.Value.ToLocalTime().ToString(DateTimePattern, CultureInfo.InvariantCulture)
+            ? ToLocal(utc!.Value).ToString(DateTimePattern, CultureInfo.InvariantCulture)
             : nullText;
+
+    /// <summary>Formats an instant as local date + time, or <paramref name="nullText"/> when unknown.</summary>
+    public string FormatDateTime(DateTimeOffset? value, string nullText = "–")
+        => FormatDateTime(value?.UtcDateTime, nullText);
 
     /// <summary>Formats a UTC timestamp as a local date (no time), or <paramref name="nullText"/> when unknown.</summary>
     public string FormatDate(DateTime? utc, string nullText = "–")
         => IsKnown(utc)
-            ? utc!.Value.ToLocalTime().ToString(DatePattern, CultureInfo.InvariantCulture)
+            ? ToLocal(utc!.Value).ToString(DatePattern, CultureInfo.InvariantCulture)
             : nullText;
 
     /// <summary>Remote backends without timestamps report <see cref="DateTime.UnixEpoch"/> as a placeholder.</summary>
     private static bool IsKnown(DateTime? utc) => utc.HasValue && utc != DateTime.UnixEpoch;
+
+    /// <summary>Formats a UTC timestamp as a local time (no date) in the active time format.</summary>
+    public string FormatTimeOfDay(DateTime utc)
+        => ToLocal(utc).ToString(TimePattern, CultureInfo.InvariantCulture);
+
+    /// <summary>Formats an instant as a local time (no date) in the active time format.</summary>
+    public string FormatTimeOfDay(DateTimeOffset value) => FormatTimeOfDay(value.UtcDateTime);
 
     /// <summary>Formats an already-local value as date + time, without re-converting the time zone.</summary>
     public string FormatDateTimeLocal(DateTime local)

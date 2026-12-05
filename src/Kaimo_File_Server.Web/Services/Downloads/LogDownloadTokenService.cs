@@ -55,7 +55,8 @@ public sealed class LogDownloadTokenService
             1000,
             utcDate,
             excludedPrefixes,
-            query.Levels?.Distinct().ToArray());
+            query.Levels?.Distinct().ToArray(),
+            query.DateZoneId is { Length: <= 64 } zone ? zone : null);
         var expiresAt = now + Lifetime;
         var payload = new Payload(
             safeQuery, userId, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)), expiresAt);

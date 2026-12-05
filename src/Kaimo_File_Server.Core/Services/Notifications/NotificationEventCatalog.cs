@@ -37,7 +37,7 @@ public static class NotificationEventCatalog
         new("recipient.email", "erika@example.com"),
         new("server.name", "Kaimo File Server"),
         new("server.url", "https://files.example.com"),
-        new("event.time", "2026-09-28 14:05"),
+        new("event.time", "2026-09-28 14:05 (Europe/Berlin)"),
     ];
 
     private static RecipientSpec Role(string role) => new(RecipientKind.ContextRole, role);

@@ -1,10 +1,11 @@
 using Kaimo_File_Server.Core.Language;
+using Kaimo_File_Server.Infrastructure.Time;
 using Kaimo_File_Server.Web.Middleware;
 using Kaimo_File_Server.Web.Services.Ui;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
-/// <summary>Language and date/time display-format settings.</summary>
+/// <summary>Language, date/time display-format and server time zone settings.</summary>
 public partial class SettingsViewModel
 {
     // ── Language ──
@@ -40,11 +41,68 @@ public partial class SettingsViewModel
         ["12h"] = "Web_Settings_TimeFormat_12h",
     };
 
-    // ── Save Region (single save button for language + date/time format) ──
+    // ── Server time zone ──
 
-    /// <summary>Saves language, then date/time format; stops at the first failure so its error stays visible.</summary>
+    /// <summary>
+    /// Zone of wall-clock schedules and mail times (config key <see cref="ServerTimeProvider.ConfigKey"/>).
+    /// The containers run in UTC; the browser shows times in its own zone.
+    /// </summary>
+    public string SelectedTimeZone { get; set; } = ServerTimeProvider.DefaultZoneId;
+
+    private static readonly Lazy<IReadOnlyList<TimeZoneInfo>> SystemZones = new(() =>
+        TimeZoneInfo.GetSystemTimeZones()
+            .Where(z => z.Id.Contains('/') && !z.Id.StartsWith("Etc/", StringComparison.Ordinal))
+            .OrderBy(z => z.Id, StringComparer.Ordinal)
+            .ToList());
+
+    /// <summary>UTC first, then the IANA region zones; <paramref name="selected"/> is always included.</summary>
+    public static IReadOnlyList<TimeZoneInfo> TimeZoneOptions(string? selected)
+    {
+        var zones = new List<TimeZoneInfo> { TimeZoneInfo.Utc };
+        zones.AddRange(SystemZones.Value);
+        var current = ServerTimeProvider.Resolve(selected);
+        if (!zones.Any(z => z.Id == current.Id))
+            zones.Insert(1, current);
+        return zones;
+    }
+
+    public async Task<bool> SaveTimeZoneAsync()
+    {
+        ErrorMessage = null;
+        SuccessMessage = null;
+
+        if (!CanManageSettings)
+        {
+            ErrorMessage = Resources.Web_Settings_NoPermissionChange;
+            return false;
+        }
+
+        var id = SelectedTimeZone?.Trim() ?? "";
+        if (!ServerTimeProvider.IsUtcAlias(id) && !TimeZoneInfo.TryFindSystemTimeZoneById(id, out _))
+        {
+            ErrorMessage = R("Web_Settings_TimeZone_SaveFailed");
+            return false;
+        }
+
+        try
+        {
+            await _config.SetAsync(ServerTimeProvider.ConfigKey, id);
+            _logger.LogInformation("Server time zone changed to '{Zone}'", id);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save the server time zone");
+            ErrorMessage = R("Web_Settings_TimeZone_SaveFailed");
+            return false;
+        }
+    }
+
+    // ── Save Region (single save button for language, date/time format and time zone) ──
+
+    /// <summary>Saves language, date/time format, then the time zone; stops at the first failure so its error stays visible.</summary>
     public async Task<bool> SaveRegionAsync()
-        => await SaveLanguageAsync() && await SaveDateFormatAsync();
+        => await SaveLanguageAsync() && await SaveDateFormatAsync() && await SaveTimeZoneAsync();
 
     // ── Save Language ──
 

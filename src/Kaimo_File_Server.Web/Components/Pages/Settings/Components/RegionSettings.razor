@@ -1,8 +1,10 @@
-@* Groups the two regional preferences — interface language and date display
-   format — into a single settings category, each shown as its own section. *@
+@* Groups the regional preferences — interface language, server time zone and date
+   display format — into a single settings category, each shown as its own section. *@
 
 <div class="region-settings">
     <LanguageSettings VM="VM" />
+    <div class="region-section-divider"></div>
+    <TimeZoneSettings VM="VM" />
     <div class="region-section-divider"></div>
     <DateFormatSettings VM="VM" />
 </div>

@@ -128,14 +128,17 @@ public enum SearchRefineMode { Name, Content }
 /// Narrows the hits shown on the results page; the main search is not repeated.
 /// <paramref name="Text"/> matches names and paths of the loaded hits. <paramref name="ContentHits"/>
 /// (ids from a full-text search of the refine term over the same scope) keeps only hits that
-/// search found. <paramref name="From"/>/<paramref name="To"/> (inclusive, UTC days) apply to
-/// <see cref="SearchDateFilter.Custom"/>.
+/// search found. <paramref name="From"/>/<paramref name="To"/> (inclusive days in <see cref="Zone"/>,
+/// the browser's time zone; UTC when unset) apply to <see cref="SearchDateFilter.Custom"/>.
 /// </summary>
 public sealed record SearchResultsFilter(
     string Text, SearchTypeFilter Type, SearchDateFilter Modified,
     DateOnly? From = null, DateOnly? To = null, IReadOnlySet<string>? ContentHits = null,
     HomeLabels? Labels = null)
 {
+    /// <summary>Time zone whose days <see cref="From"/>/<see cref="To"/> mean.</summary>
+    public TimeZoneInfo? Zone { get; init; }
+
     private static readonly HashSet<string> DocumentIcons =
         ["file_pdf.svg", "file_word.svg", "file_excel.svg", "file_powerpoint.svg", "file_text.svg"];
 
@@ -178,7 +181,7 @@ public sealed record SearchResultsFilter(
     {
         if (Modified == SearchDateFilter.Custom)
         {
-            var day = DateOnly.FromDateTime(hit.Modified.ToUniversalTime());
+            var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(hit.Modified.ToUniversalTime(), Zone ?? TimeZoneInfo.Utc));
             return (From is null || day >= From) && (To is null || day <= To);
         }
 

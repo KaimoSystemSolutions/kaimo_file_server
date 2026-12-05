@@ -1,0 +1,31 @@
+@using Kaimo_File_Server.Core.Language
+@inject DateFormatService DateFmt
+
+@* Server time zone: schedules and mail times follow it; the UI itself shows the browser's zone.
+   Saved together with language and date/time format by the button in DateFormatSettings. *@
+<div class="detail-section">
+    <span class="detail-label">@R("Web_Settings_TimeZone_Detail")</span>
+    <div class="settings-row">
+        <select class="edit-input settings-select" aria-label="@R("Web_Settings_TimeZone_Detail")" @bind="VM.SelectedTimeZone">
+            @foreach (var zone in SettingsViewModel.TimeZoneOptions(VM.SelectedTimeZone))
+            {
+                <option value="@zone.Id">@Label(zone)</option>
+            }
+        </select>
+    </div>
+    <p class="form-hint">@string.Format(R("Web_Settings_TimeZone_Hint"), DateFmt.Zone.Id)</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+
+    // "(UTC+01:00) Europe/Berlin" with the offset in force right now.
+    private static string Label(TimeZoneInfo zone)
+    {
+        var offset = zone.GetUtcOffset(DateTime.UtcNow);
+        var sign = offset < TimeSpan.Zero ? "-" : "+";
+        return $"(UTC{sign}{offset.Duration():hh\\:mm}) {zone.Id.Replace('_', ' ')}";
+    }
+}

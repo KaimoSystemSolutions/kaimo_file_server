@@ -1,12 +1,13 @@
 using Kaimo_File_Server.Core.Domain.Backup;
+using Kaimo_File_Server.Infrastructure.Time;
 
 namespace Kaimo_File_Server.Infrastructure.Backup.Restic;
 
 /// <summary>
 /// Pure schedule math for backup jobs: fixed local start times on selected weekdays.
 /// Missed slots (server down) collapse into exactly one catch-up run, bounded by a maximum
-/// age. A start time that does not exist (DST gap) is skipped; one that exists twice (DST
-/// overlap) runs once, at its first occurrence.
+/// age. A start time that does not exist (DST gap) runs right after the gap (02:30 → 03:30);
+/// one that exists twice (DST overlap) runs once, at its first occurrence. See <see cref="WallClock"/>.
 /// </summary>
 public static class BackupScheduleCalculator
 {
@@ -71,17 +72,7 @@ public static class BackupScheduleCalculator
             yield break;
         foreach (var time in schedule.Times.Distinct())
         {
-            var local = DateTime.SpecifyKind(localDate.Add(time.ToTimeSpan()), DateTimeKind.Unspecified);
-            if (zone.IsInvalidTime(local))
-                continue;
-            if (zone.IsAmbiguousTime(local))
-            {
-                // First occurrence = the larger offset (daylight time) = the earlier UTC instant.
-                var offset = zone.GetAmbiguousTimeOffsets(local).Max();
-                yield return DateTime.SpecifyKind(local - offset, DateTimeKind.Utc);
-                continue;
-            }
-            yield return TimeZoneInfo.ConvertTimeToUtc(local, zone);
+            yield return WallClock.ToUtc(localDate.Add(time.ToTimeSpan()), zone);
         }
     }
 

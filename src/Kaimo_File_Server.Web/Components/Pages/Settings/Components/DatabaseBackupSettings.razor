@@ -2,6 +2,7 @@
 @using Kaimo_File_Server.Infrastructure.Backup
 @inject NavigationManager Nav
 @inject DateFormatService DateFmt
+@inject TimeProvider Time
 
 <div class="detail-section">
     <span class="detail-label">@R("Web_Settings_Backup_ScheduleTitle")</span>
@@ -20,8 +21,8 @@
         <label class="settings-field-label" for="backup-window-end">@R("Web_Settings_Backup_WindowEnd")</label>
         <input id="backup-window-end" type="text" class="edit-input settings-number" @bind="VM.BackupSettings.WindowEnd" @bind:format="@DateFmt.TimePattern" @bind:culture="System.Globalization.CultureInfo.InvariantCulture" />
     </div>
-    @* The Host scheduler and this Web container share the same TZ (docker-compose), so the local zone here is the scheduler's zone. *@
-    <p class="form-hint">@string.Format(R("Web_Settings_Backup_TimeZoneHint"), TimeZoneInfo.Local.Id)</p>
+    @* The window is evaluated in the server time zone (Settings → Region), not in the browser's zone. *@
+    <p class="form-hint">@string.Format(R("Web_Settings_Backup_TimeZoneHint"), Time.LocalTimeZone.Id)</p>
 
     <div class="settings-row settings-row-spaced">
         <label class="settings-field-label" for="backup-retention-count">@R("Web_Settings_Backup_RetentionCount")</label>
@@ -73,7 +74,7 @@
                     @foreach (var backup in VM.Backups)
                     {
                         <tr>
-                            <td>@DateFmt.FormatDateTimeLocal(backup.CreatedAtLocal.DateTime)</td>
+                            <td>@DateFmt.FormatDateTime(backup.CreatedAt.UtcDateTime)</td>
                             <td>@TriggerLabel(backup.Trigger)</td>
                             <td class="backup-table__size">@FormatSize(backup.SizeBytes)</td>
                             <td class="backup-table__actions">

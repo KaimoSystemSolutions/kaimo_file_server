@@ -37,7 +37,8 @@ flowchart LR
 ```
 
 1. **Scheduling.** `CloudSyncSchedulerService` evaluates enabled definitions. A schedule selects hours
-   of the day (`ActiveSlots`, local server time) and an evaluation interval (1 s – 24 h, default 60 s).
+   of the day (`ActiveSlots`, in the server time zone; an hour skipped by the spring-forward gap runs in the
+   following hour) and an evaluation interval (1 s – 24 h, default 60 s).
    A successful run becomes eligible again after its interval has elapsed. Saving a definition wakes
    the scheduler immediately.
 2. **Queueing.** Scheduled and manual runs go through the same `CloudSyncJobRunner`, which executes

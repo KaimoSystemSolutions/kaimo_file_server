@@ -8,6 +8,7 @@
 @inject IJSRuntime JS
 @inject ShareLinkService ShareLinks
 @inject NavigationManager Nav
+@inject DateFormatService DateFmt
 
 @*
     "Share as public link" / "Create upload link" dialog. Opened from the file-browser context
@@ -274,8 +275,8 @@
             IsDirectory: _target.IsDirectory,
             DisplayName: _name.Trim(),
             Password: string.IsNullOrWhiteSpace(_password) ? null : _password,
-            StartsAtUtc: _startsAt?.ToUniversalTime(),
-            ExpiresAtUtc: _endsAt?.ToUniversalTime(),
+            StartsAtUtc: _startsAt is { } start ? DateFmt.ToUtc(start) : null,
+            ExpiresAtUtc: _endsAt is { } end ? DateFmt.ToUtc(end) : null,
             MaxAccessCount: _maxAccess is > 0 ? _maxAccess : null,
             MaxBytesPerSecond: maxBps,
             Token: _token,

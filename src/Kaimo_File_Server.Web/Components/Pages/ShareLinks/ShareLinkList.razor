@@ -421,8 +421,8 @@ else
         _showEditPassword = false;
         _editName = link.DisplayName;
         _editEnabled = link.IsEnabled;
-        _editStart = link.StartsAtUtc?.ToLocalTime();
-        _editEnd = link.ExpiresAtUtc?.ToLocalTime();
+        _editStart = link.StartsAtUtc is { } start ? DateFmt.ToLocal(start) : null;
+        _editEnd = link.ExpiresAtUtc is { } end ? DateFmt.ToLocal(end) : null;
         _editMaxAccess = link.MaxAccessCount;
         _editRateKb = link.MaxBytesPerSecond is { } bps ? bps / 1000 : null;
         _editMaxFileSizeMb = link.MaxFileSizeBytes is { } fs ? Math.Max(1, fs / Mb) : null;
@@ -438,8 +438,8 @@ else
         if (string.IsNullOrWhiteSpace(_editName)) { _editError = T("Web_ShareLink_NameRequired", "A link name is required."); return; }
         link.DisplayName = _editName.Trim();
         link.IsEnabled = _editEnabled;
-        link.StartsAtUtc = _editStart?.ToUniversalTime();
-        link.ExpiresAtUtc = _editEnd?.ToUniversalTime();
+        link.StartsAtUtc = _editStart is { } start ? DateFmt.ToUtc(start) : null;
+        link.ExpiresAtUtc = _editEnd is { } end ? DateFmt.ToUtc(end) : null;
         link.MaxAccessCount = _editMaxAccess is > 0 ? _editMaxAccess : null;
         link.MaxBytesPerSecond = _editRateKb is > 0 ? _editRateKb * 1000 : null;
         if (link.Kind == ShareLinkKind.Upload)

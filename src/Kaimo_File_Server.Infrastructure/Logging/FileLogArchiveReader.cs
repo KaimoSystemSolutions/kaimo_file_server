@@ -61,7 +61,7 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
         foreach (var source in sources)
         {
             var sourceEntries = 0;
-            foreach (var path in EnumerateFiles(source, newestFirst: true, query.UtcDate))
+            foreach (var path in EnumerateFiles(source, newestFirst: true, query))
             {
                 try
                 {
@@ -118,7 +118,7 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
 
         foreach (var source in sources)
         {
-            foreach (var path in EnumerateFiles(source, newestFirst: false, query.UtcDate))
+            foreach (var path in EnumerateFiles(source, newestFirst: false, query))
             {
                 try
                 {
@@ -154,7 +154,7 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
         return available.Where(requestedSet.Contains).ToArray();
     }
 
-    private IEnumerable<string> EnumerateFiles(string source, bool newestFirst, DateOnly? utcDate)
+    private IEnumerable<string> EnumerateFiles(string source, bool newestFirst, LogArchiveQuery query)
     {
         var safeSource = LogArchivePath.SafeSegment(source, "");
         if (string.IsNullOrEmpty(safeSource) || !string.Equals(safeSource, source, StringComparison.Ordinal))
@@ -167,15 +167,19 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
             if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
                 return [];
 
-            var directory = utcDate is { } date
-                ? Path.Combine(sourceDirectory, date.Year.ToString("0000"), date.Month.ToString("00"), date.Day.ToString("00"))
-                : sourceDirectory;
-            if (!Directory.Exists(directory))
-                return [];
+            // Folders are per UTC day; a day in another zone spans the neighbouring UTC days.
+            string[] directories = query.UtcDate is not { } date
+                ? [sourceDirectory]
+                : (string.IsNullOrEmpty(query.DateZoneId) ? [date] : new[] { date.AddDays(-1), date, date.AddDays(1) })
+                    .Select(d => Path.Combine(sourceDirectory, d.Year.ToString("0000"), d.Month.ToString("00"), d.Day.ToString("00")))
+                    .ToArray();
 
             // Materialize while inside the exception boundary: lazy enumeration can
             // otherwise throw later if retention removes a directory concurrently.
-            var files = Directory.EnumerateFiles(directory, "*.ndjson", SearchOption.AllDirectories).ToArray();
+            var files = directories
+                .Where(Directory.Exists)
+                .SelectMany(directory => Directory.EnumerateFiles(directory, "*.ndjson", SearchOption.AllDirectories))
+                .ToArray();
             return newestFirst
                 ? files.OrderByDescending(path => path, StringComparer.Ordinal).ToArray()
                 : files.OrderBy(path => path, StringComparer.Ordinal).ToArray();
@@ -297,8 +301,7 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
 
     private static bool Matches(LogArchiveEntry entry, LogArchiveQuery query)
     {
-        if (query.UtcDate is { } utcDate
-            && DateOnly.FromDateTime(entry.TimestampUtc.UtcDateTime) != utcDate)
+        if (!query.IsOnSelectedDay(entry.TimestampUtc))
             return false;
 
         if (entry.Level == LogLevel.None)

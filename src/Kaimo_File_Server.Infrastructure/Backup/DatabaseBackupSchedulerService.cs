@@ -1,3 +1,4 @@
+using Kaimo_File_Server.Infrastructure.Time;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System.Threading.Channels;
@@ -59,9 +60,9 @@ public sealed class DatabaseBackupSchedulerService(
         {
             var settings = await settingsStore.GetAsync();
             var localNow = timeProvider.GetLocalNow();
-            var lastScheduledDate = ListLastScheduledLocalDate();
+            var lastScheduledDate = LastScheduledDate(backupService.ListBackups(), timeProvider.LocalTimeZone);
 
-            if (!IsDue(settings, localNow, lastScheduledDate))
+            if (!IsDue(settings, localNow, lastScheduledDate, timeProvider.LocalTimeZone))
                 return;
 
             await backupService.CreateBackupAsync(BackupTrigger.Scheduled, cancellationToken);
@@ -79,16 +80,20 @@ public sealed class DatabaseBackupSchedulerService(
 
     /// <summary>
     /// Pure decision: is a scheduled backup due right now? Exposed for testing.
+    /// With a <paramref name="zone"/>, window bounds inside the spring-forward gap move
+    /// past it (see <see cref="WallClock"/>), so the backup still runs on that day.
     /// </summary>
-    public static bool IsDue(BackupSettings settings, DateTimeOffset localNow, DateOnly? lastScheduledDate)
+    public static bool IsDue(BackupSettings settings, DateTimeOffset localNow, DateOnly? lastScheduledDate, TimeZoneInfo? zone = null)
     {
         if (!settings.Enabled)
             return false;
 
-        if (!IsWithinWindow(settings.WindowStart, settings.WindowEnd, TimeOnly.FromDateTime(localNow.DateTime)))
+        var today = DateOnly.FromDateTime(localNow.DateTime);
+        var start = zone is null ? settings.WindowStart : WallClock.Effective(today, settings.WindowStart, zone);
+        var end = zone is null ? settings.WindowEnd : WallClock.Effective(today, settings.WindowEnd, zone);
+        if (!IsWithinWindow(start, end, TimeOnly.FromDateTime(localNow.DateTime)))
             return false;
 
-        var today = DateOnly.FromDateTime(localNow.DateTime);
         return lastScheduledDate != today;
     }
 
@@ -101,12 +106,11 @@ public sealed class DatabaseBackupSchedulerService(
             ? now >= start && now <= end
             : now >= start || now <= end;
 
-    private DateOnly? ListLastScheduledLocalDate()
-    {
-        var newest = backupService.ListBackups()
+    /// <summary>Server-zone date of the newest scheduled backup (one scheduled run per day).</summary>
+    public static DateOnly? LastScheduledDate(IEnumerable<BackupFileInfo> backups, TimeZoneInfo zone)
+        => backups
             .Where(b => b.Trigger == BackupTrigger.Scheduled)
-            .Select(b => (DateOnly?)DateOnly.FromDateTime(b.CreatedAtLocal.DateTime))
+            .OrderByDescending(b => b.CreatedAt)
+            .Select(b => (DateOnly?)DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(b.CreatedAt, zone).DateTime))
             .FirstOrDefault();
-        return newest;
-    }
 }

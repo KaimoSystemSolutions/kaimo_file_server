@@ -211,11 +211,9 @@
 
     // Renders a UTC timestamp as local time using the configured time format
     // (24h or 12h AM/PM), so job times match the rest of the UI.
-    private string FormatTime(DateTime utc)
-        => utc.ToLocalTime().ToString(DateFmt.TimePattern, CultureInfo.InvariantCulture);
+    private string FormatTime(DateTime utc) => DateFmt.FormatTimeOfDay(utc);
 
-    private string FormatTime(DateTimeOffset started)
-        => started.ToLocalTime().ToString(DateFmt.TimePattern, CultureInfo.InvariantCulture);
+    private string FormatTime(DateTimeOffset started) => DateFmt.FormatTimeOfDay(started);
 
     // Ensure the configured time format is loaded even if this menu renders before
     // the layout's own initialization; InitializeAsync is idempotent.

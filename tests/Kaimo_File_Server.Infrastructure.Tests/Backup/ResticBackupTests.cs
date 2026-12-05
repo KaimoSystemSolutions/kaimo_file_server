@@ -70,11 +70,49 @@ public partial class ResticBackupTests
     }
 
     [Fact]
-    public void FindDueSlot_SkipsStartTimeInsideTheDstGap()
+    public void FindDueSlot_StartTimeInsideTheDstGap_RunsRightAfterTheGap()
     {
-        // 2026-03-29 02:30 does not exist in Berlin (02:00 → 03:00).
-        Assert.Null(BackupScheduleCalculator.FindDueSlot(Daily((2, 30)), Utc(2026, 3, 29, 10), Berlin,
+        // 2026-03-29 02:30 does not exist in Berlin (02:00 → 03:00). A backup must not be
+        // dropped: it runs as if the clock had not jumped yet, at 03:30 CEST = 01:30 UTC.
+        Assert.Equal(Utc(2026, 3, 29, 1, 30), BackupScheduleCalculator.FindDueSlot(Daily((2, 30)), Utc(2026, 3, 29, 10), Berlin,
             Utc(2026, 3, 28, 12), TimeSpan.FromDays(7)));
+    }
+
+    [Fact]
+    public void FindDueSlot_TwoStartTimesInsideTheDstGap_StayTwoSeparateRuns()
+    {
+        var schedule = Daily((2, 0), (2, 30));
+        var first = BackupScheduleCalculator.FindDueSlot(schedule, Utc(2026, 3, 29, 1, 10), Berlin,
+            Utc(2026, 3, 28, 12), TimeSpan.FromDays(7));
+        Assert.Equal(Utc(2026, 3, 29, 1, 0), first);
+        Assert.Equal(Utc(2026, 3, 29, 1, 30), BackupScheduleCalculator.FindDueSlot(schedule, Utc(2026, 3, 29, 1, 40), Berlin,
+            first!.Value, TimeSpan.FromDays(7)));
+    }
+
+    [Fact]
+    public void FindDueSlot_DstGapDay_NotDueBeforeTheShiftedStart()
+        => Assert.Null(BackupScheduleCalculator.FindDueSlot(Daily((2, 30)), Utc(2026, 3, 29, 1, 15), Berlin,
+            Utc(2026, 3, 28, 12), TimeSpan.FromDays(7)));
+
+    [Fact]
+    public void NextSlot_OnTheDstGapDay_ShowsTheShiftedStart()
+        => Assert.Equal(Utc(2026, 3, 29, 1, 30), BackupScheduleCalculator.NextSlot(Daily((2, 30)), Utc(2026, 3, 28, 22), Berlin));
+
+    [Fact]
+    public void FindDueSlot_DstGapInAnotherZone_RunsRightAfterTheGap()
+    {
+        // New York 2026-03-08: 02:00 EST → 03:00 EDT; 02:30 runs at 03:30 EDT = 07:30 UTC.
+        var newYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        Assert.Equal(Utc(2026, 3, 8, 7, 30), BackupScheduleCalculator.FindDueSlot(Daily((2, 30)), Utc(2026, 3, 8, 12), newYork,
+            Utc(2026, 3, 7, 12), TimeSpan.FromDays(7)));
+    }
+
+    [Fact]
+    public void FindDueSlot_AmbiguousStartTime_DoesNotRunAgainAtTheSecondOccurrence()
+    {
+        // After the first run (00:30 UTC) the repeated 02:30 CET (01:30 UTC) is not a new slot.
+        Assert.Null(BackupScheduleCalculator.FindDueSlot(Daily((2, 30)), Utc(2026, 10, 25, 1, 45), Berlin,
+            Utc(2026, 10, 25, 0, 30), TimeSpan.FromDays(7)));
     }
 
     [Fact]

@@ -88,9 +88,9 @@ public sealed class BackupRestoreExecutor(
             var destinationBase = request.Mode switch
             {
                 BackupRestoreMode.InPlace => folder,
-                BackupRestoreMode.NewFolder => ShareRelativePath.Combine(folder, UniqueRestoredFolderName(destinationRoot, folder, now, request.GetUiCulture())),
+                BackupRestoreMode.NewFolder => ShareRelativePath.Combine(folder, UniqueRestoredFolderName(destinationRoot, folder, now, request.GetUiCulture(), time.LocalTimeZone)),
                 _ => ShareRelativePath.Combine(NormalizeOrThrow(request.TargetFolder, depth),
-                    UniqueRestoredFolderName(destinationRoot, NormalizeOrThrow(request.TargetFolder, depth), now, request.GetUiCulture())),
+                    UniqueRestoredFolderName(destinationRoot, NormalizeOrThrow(request.TargetFolder, depth), now, request.GetUiCulture(), time.LocalTimeZone)),
             };
             if (destinationBase.Length > 0 && (ShareEntryPolicy.IsReservedForUserWrites(destinationBase, depth)
                     || await IsMountAsync(destination.Id, destinationBase, ct)))
@@ -139,7 +139,7 @@ public sealed class BackupRestoreExecutor(
                 // mount created during the restic run or the wait for the lock still counts.
                 var mountPaths = mounts is null ? [] : await mounts.GetMountPathsAsync(destination.Id, ct);
                 merge = new RestoreMerge(destinationRoot, destination.Id, request.Conflict, versions,
-                    run.ActorUserId?.ToString(), RenameSuffix(now, request.GetUiCulture()), outcome, mountPaths);
+                    run.ActorUserId?.ToString(), RenameSuffix(now, request.GetUiCulture(), time.LocalTimeZone), outcome, mountPaths);
                 Directory.CreateDirectory(ShareRelativePath.ToContainedAbsolutePath(destinationRoot, destinationBase, allowInternalNamespace: false));
                 foreach (var entry in Directory.EnumerateFileSystemEntries(data).ToList())
                 {
@@ -233,7 +233,7 @@ public sealed class BackupRestoreExecutor(
 
             CreatePrivateDirectory(ServerRestoreRoot);
             EnsureFreeSpace(ServerRestoreRoot, (long)(snapshot.TotalBytes * RequiredSpaceFactor));
-            var local = TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, TimeZoneInfo.Local);
+            var local = TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, time.LocalTimeZone);
             var name = local.ToString("yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture);
             var final = Path.Combine(ServerRestoreRoot, name);
             for (var n = 2; Path.Exists(final) || Path.Exists(final + PartialSuffix); n++)
@@ -419,9 +419,9 @@ public sealed class BackupRestoreExecutor(
             ? normalized
             : throw new ResticException("path_invalid", "The path is not a valid share path.");
 
-    internal static string UniqueRestoredFolderName(string shareRoot, string parent, DateTime nowUtc, CultureInfo culture)
+    internal static string UniqueRestoredFolderName(string shareRoot, string parent, DateTime nowUtc, CultureInfo culture, TimeZoneInfo? zone = null)
     {
-        var local = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, TimeZoneInfo.Local);
+        var local = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, zone ?? TimeZoneInfo.Utc);
         var template = Resources.ResourceManager.GetString("Web_Backup_Restore_FolderName", culture) ?? "Restored {0}";
         var name = string.Format(CultureInfo.InvariantCulture, template, local.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture));
         var directory = ShareRelativePath.ToContainedAbsolutePath(shareRoot, parent, allowInternalNamespace: false);
@@ -435,9 +435,9 @@ public sealed class BackupRestoreExecutor(
     private Task<bool> IsMountAsync(Guid shareId, string relativePath, CancellationToken ct)
         => mounts is null ? Task.FromResult(false) : mounts.IsReservedAsync(shareId, relativePath, ct);
 
-    private static string RenameSuffix(DateTime nowUtc, CultureInfo culture)
+    private static string RenameSuffix(DateTime nowUtc, CultureInfo culture, TimeZoneInfo zone)
     {
-        var local = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, TimeZoneInfo.Local);
+        var local = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, zone);
         var template = Resources.ResourceManager.GetString("Web_Backup_Restore_RenameSuffix", culture) ?? "restored {0}";
         return " (" + string.Format(CultureInfo.InvariantCulture, template, local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + ")";
     }

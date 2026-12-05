@@ -4,6 +4,7 @@
 @using Kaimo_File_Server.Web.Services.Https
 @using Microsoft.AspNetCore.Components.Forms
 @inject AssetProvider Icons
+@inject DateFormatService DateFmt
 
 <div class="detail-section">
     <span class="detail-label">@R("Web_Settings_Cert_Title")</span>
@@ -13,8 +14,8 @@
         <div class="info-card">
             <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Subject")</span><span class="info-val">@VM.CertSubject</span></div>
             <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Type")</span><span class="info-val">@(VM.CertIsSelfSigned ? R("Web_Settings_Cert_SelfSigned") : R("Web_Settings_Cert_Custom")) · @(VM.CertSettings.Mode == CertificateMode.Auto ? R("Web_Settings_Cert_AutoRenew") : R("Web_Settings_Cert_NoRenew"))</span></div>
-            <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Issued")</span><span class="info-val">@(VM.CertIssuedUtc?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "—")</span></div>
-            <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Expires")</span><span class="info-val @(VM.CertDaysRemaining is <= 21 ? "is-muted" : "")">@(VM.CertExpiresUtc?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "—") @if (VM.CertDaysRemaining is { } d) { <text>(@(d >= 0 ? string.Format(R("Web_Settings_Cert_DaysRemaining"), d) : string.Format(R("Web_Settings_Cert_DaysExpired"), -d)))</text> }</span></div>
+            <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Issued")</span><span class="info-val">@DateFmt.FormatDateTime(VM.CertIssuedUtc, "—")</span></div>
+            <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Expires")</span><span class="info-val @(VM.CertDaysRemaining is <= 21 ? "is-muted" : "")">@DateFmt.FormatDateTime(VM.CertExpiresUtc, "—") @if (VM.CertDaysRemaining is { } d) { <text>(@(d >= 0 ? string.Format(R("Web_Settings_Cert_DaysRemaining"), d) : string.Format(R("Web_Settings_Cert_DaysExpired"), -d)))</text> }</span></div>
             <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Thumbprint")</span><span class="info-val is-muted">@VM.CertThumbprint</span></div>
             @if (VM.CertSans.Count > 0) { <div class="info-row"><span class="info-key">@R("Web_Settings_Cert_Sans")</span><span class="info-val">@string.Join(" · ", VM.CertSans)</span></div> }
         </div>

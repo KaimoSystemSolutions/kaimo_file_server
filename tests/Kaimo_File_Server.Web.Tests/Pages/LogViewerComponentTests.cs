@@ -195,6 +195,7 @@ public class LogViewerComponentTests
 
         var tokens = new LogDownloadTokenService(new EphemeralDataProtectionProvider());
 
+        ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Ui.DateFormatService(Mock.Of<Kaimo_File_Server.Infrastructure.Configuration.IConfigRepository>()));
         ctx.Services.AddScoped(sp => new LogViewerViewModel(
             reader.Object,
             tokens,

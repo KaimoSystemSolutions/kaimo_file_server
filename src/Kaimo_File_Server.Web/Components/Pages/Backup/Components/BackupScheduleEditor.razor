@@ -2,6 +2,7 @@
 @using Kaimo_File_Server.Web.Components.ViewModels.Backup
 @using Kaimo_File_Server.Web.DynamicHelpers
 @inherits AppComponentBase
+@inject TimeProvider Time
 
 @* Fixed start times + weekday chips; shared by the job form and the repository maintenance. *@
 
@@ -34,6 +35,10 @@
 @if (Times.Count == 0 || Days.Count == 0)
 {
     <p class="form-hint">@R("Web_Backup_Schedule_ManualOnly")</p>
+}
+else
+{
+    <p class="form-hint">@string.Format(R("Web_Settings_Backup_TimeZoneHint"), Time.LocalTimeZone.Id)</p>
 }
 
 @code {

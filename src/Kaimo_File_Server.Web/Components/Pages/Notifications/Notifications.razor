@@ -129,7 +129,7 @@ else
                                                     </span>
                                                     <span class="notif-rule__meta">
                                                         @(VM.LastSentByRule.TryGetValue(rule.Id, out var last)
-                                                            ? string.Format(R("Web_Notifications_LastSent"), DateFmt.FormatDateTimeLocal(last.ToLocalTime()))
+                                                            ? string.Format(R("Web_Notifications_LastSent"), DateFmt.FormatDateTime(last))
                                                             : R("Web_Notifications_NeverSent"))
                                                     </span>
                                                     <label class="toggle-switch" title="@(rule.Enabled ? R("Web_Notifications_Enabled") : R("Web_Notifications_Disabled"))"
@@ -469,7 +469,7 @@ else
                                 <span class="workspace-row-icon">@Icons.SVG("mail.svg", new SvgOptions(Width: 16, Height: 16))</span>
                                 <span class="workspace-row-text">
                                     <strong>@EventName(delivery.EventType)</strong>
-                                    <small>@delivery.ToAddress · @DateFmt.FormatDateTimeLocal(delivery.CreatedAtUtc.ToLocalTime())</small>
+                                    <small>@delivery.ToAddress · @DateFmt.FormatDateTime(delivery.CreatedAtUtc)</small>
                                 </span>
                                 <StatusBadge Tone="@ToneOf(delivery.Status)" Label="@R("Web_Notifications_Status_" + delivery.Status)" />
                             </button>
@@ -503,9 +503,9 @@ else
                         }
 
                         <div class="fact-tiles">
-                            <FactTile Label="@R("Web_Notifications_Col_Time")" Value="@DateFmt.FormatDateTimeLocal(viewed.CreatedAtUtc.ToLocalTime())" Compact />
+                            <FactTile Label="@R("Web_Notifications_Col_Time")" Value="@DateFmt.FormatDateTime(viewed.CreatedAtUtc)" Compact />
                             <FactTile Label="@R("Web_Notifications_SentAt")" Compact
-                                      Value="@(viewed.SentAtUtc is { } sentAt ? DateFmt.FormatDateTimeLocal(sentAt.ToLocalTime()) : null)"
+                                      Value="@(viewed.SentAtUtc is { } sentAt ? DateFmt.FormatDateTime(sentAt) : null)"
                                       Tone="@(viewed.SentAtUtc is null ? StatusTone.Neutral : StatusTone.Positive)" />
                             <FactTile Label="@R("Web_Notifications_Col_Attempts")" Value="@viewed.AttemptCount.ToString()" />
                         </div>

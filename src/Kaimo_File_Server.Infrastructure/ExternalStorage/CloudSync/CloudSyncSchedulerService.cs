@@ -184,7 +184,7 @@ public sealed class CloudSyncSchedulerService(
         DateTimeOffset localNow,
         TimeZoneInfo localTimeZone)
     {
-        if (!schedule.IsEnabled || !schedule.IsActive(localNow.DayOfWeek, localNow.Hour))
+        if (!schedule.IsEnabled || !IsActiveHour(schedule, localNow, localTimeZone))
             return false;
 
         if (lastSyncUtc is null)
@@ -199,6 +199,18 @@ public sealed class CloudSyncSchedulerService(
         DateTimeOffset lastSync = new(utc);
         return localNow.ToUniversalTime() - lastSync
                >= TimeSpan.FromSeconds(schedule.GetEffectiveIntervalSeconds());
+    }
+
+    /// <summary>
+    /// The current hour is active, or it directly follows an active hour that the
+    /// spring-forward gap skipped (02:00–03:00 never happens, so it runs 03:00–04:00).
+    /// </summary>
+    private static bool IsActiveHour(CloudSyncSchedule schedule, DateTimeOffset localNow, TimeZoneInfo zone)
+    {
+        if (schedule.IsActive(localNow.DayOfWeek, localNow.Hour))
+            return true;
+        var previous = localNow.DateTime.AddHours(-1);
+        return zone.IsInvalidTime(previous) && schedule.IsActive(previous.DayOfWeek, previous.Hour);
     }
 
     private async Task<TimeSpan> CheckNowSafelyAsync(

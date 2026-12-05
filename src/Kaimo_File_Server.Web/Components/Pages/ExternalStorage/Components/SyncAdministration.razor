@@ -16,6 +16,7 @@
 @inject ICloudSyncJobRunner SyncJobRunner
 @inject IJSRuntime JS
 @inject DateFormatService DateFmt
+@inject TimeProvider Time
 @inject ToastService Toasts
 @inherits AppComponentBase
 
@@ -167,6 +168,7 @@ else
                     }
                     @if (_model.ScheduleEnabled && _scheduleCustomOpen)
                     {
+                        <p class="form-hint">@string.Format(R("Web_Settings_Backup_TimeZoneHint"), Time.LocalTimeZone.Id)</p>
                         <div class="cloud-schedule-paint-toolbar">
                             <span class="cloud-schedule-paint-label cloud-schedule-field-label">@R("Web_CloudSync_Schedule_Paint_Mode")</span>
                             <div class="cloud-schedule-paint-modes" role="group" aria-label="@R("Web_CloudSync_Schedule_Paint_Mode")">

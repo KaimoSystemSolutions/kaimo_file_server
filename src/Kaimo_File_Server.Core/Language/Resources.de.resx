@@ -1567,7 +1567,16 @@
     <value>Fensterende</value>
   </data>
   <data name="Web_Settings_Backup_TimeZoneHint" xml:space="preserve">
-    <value>Zeiten in Serverzeit ({0}).</value>
+    <value>Zeiten in der Server-Zeitzone ({0}).</value>
+  </data>
+  <data name="Web_Settings_TimeZone_Detail" xml:space="preserve">
+    <value>Server-Zeitzone</value>
+  </data>
+  <data name="Web_Settings_TimeZone_Hint" xml:space="preserve">
+    <value>Nach dieser Zeitzone richten sich Zeitpläne (Backup-Jobs, Wartung, Datenbank-Backup, Synchronisation) und die Uhrzeiten in E-Mails. Gespeicherte Zeitpläne behalten beim Wechsel ihre Uhrzeit. Die Oberfläche zeigt Zeiten immer in der Zeitzone deines Geräts (derzeit {0}).</value>
+  </data>
+  <data name="Web_Settings_TimeZone_SaveFailed" xml:space="preserve">
+    <value>Die Zeitzone konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten.</value>
   </data>
   <data name="Web_Settings_Backup_RetentionCount" xml:space="preserve">
     <value>Letzte behalten (Backups)</value>
@@ -2836,7 +2845,7 @@
     <value>{0}, {1}:00–{2}:00: inaktiv</value>
   </data>
   <data name="Web_CloudSync_Schedule_Selected" xml:space="preserve">
-    <value>{0} Stundenblöcke ausgewählt · lokale Serverzeit</value>
+    <value>{0} Stundenblöcke ausgewählt · Server-Zeitzone</value>
   </data>
   <data name="Web_CloudSync_Schedule_Clear" xml:space="preserve">
     <value>Leeren</value>

@@ -74,9 +74,18 @@ public sealed class LogViewerViewModel(
 
     public string SearchText { get; set; } = "";
     public IReadOnlyList<string> ExcludedMessagePrefixes => _excludedMessagePrefixes;
-    // Scopes both the visible list and the download to a single UTC day. Defaults
-    // to today (the common case, and it keeps downloads bounded); null = all days.
+    // Scopes both the visible list and the download to a single day in DateZoneId (the
+    // viewer's time zone; UTC when unset). Defaults to today (the common case, and it
+    // keeps downloads bounded); null = all days.
     public DateOnly? FilterDateUtc { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    public string? DateZoneId { get; private set; }
+
+    /// <summary>Uses the viewer's time zone for the day filter and resets it to that zone's today.</summary>
+    public void UseTimeZone(TimeZoneInfo zone)
+    {
+        DateZoneId = zone.Id;
+        FilterDateUtc = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone));
+    }
     public bool IsLivePaused { get; set; }
     public bool IsLoading { get; private set; }
     public bool IsAuthorized { get; private set; }
@@ -219,7 +228,8 @@ public sealed class LogViewerViewModel(
             Limit: Math.Min(CurrentPage * PageSize, MaxFetch),
             UtcDate: FilterDateUtc,
             ExcludedMessagePrefixes: _excludedMessagePrefixes.ToArray(),
-            Levels: SelectedLevels.ToArray());
+            Levels: SelectedLevels.ToArray(),
+            DateZoneId: DateZoneId);
 
     private async Task<bool> AuthorizeAsync()
     {

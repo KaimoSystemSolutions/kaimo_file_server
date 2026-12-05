@@ -77,6 +77,25 @@ public partial class ResticBackupTests
     }
 
     [Fact]
+    public void RestoredFolderName_UsesTheServerTimeZone()
+    {
+        var root = Directory.CreateTempSubdirectory("kaimo-restore-zone-").FullName;
+        try
+        {
+            var now = new DateTime(2026, 10, 10, 23, 30, 0, DateTimeKind.Utc); // 01:30 next day in Berlin
+            var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+            Assert.EndsWith("2026-10-11 0130", BackupRestoreExecutor.UniqueRestoredFolderName(root, "", now,
+                System.Globalization.CultureInfo.InvariantCulture, berlin));
+            Assert.EndsWith("2026-10-10 2330", BackupRestoreExecutor.UniqueRestoredFolderName(root, "", now,
+                System.Globalization.CultureInfo.InvariantCulture, TimeZoneInfo.Utc));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void RestoredFolderName_IsNumberedWhenTaken()
     {
         var root = Directory.CreateTempSubdirectory("kaimo-restore-name-").FullName;

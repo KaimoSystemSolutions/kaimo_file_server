@@ -35,7 +35,8 @@
     </div>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)"
             ClientAddress="@HttpContext?.Connection.RemoteIpAddress?.ToString()"
-            ClientHost="@HttpContext?.Request.Host.Host" />
+            ClientHost="@HttpContext?.Request.Host.Host"
+            ClientTimeZone="@HttpContext?.Request.Cookies["kaimo_tz"]" />
     <script src="js/core/session.js"></script>
     <script src="js/core/noAutofill.js"></script>
     <script src="js/ui/globalSearch.js"></script>

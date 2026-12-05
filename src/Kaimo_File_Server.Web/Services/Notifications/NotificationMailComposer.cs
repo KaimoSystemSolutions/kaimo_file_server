@@ -15,7 +15,8 @@ public sealed class NotificationMailComposer(
     IServiceScopeFactory scopeFactory,
     INotificationRepository repository,
     ISmtpConfigStore smtp,
-    MailTemplateRenderer renderer)
+    MailTemplateRenderer renderer,
+    TimeProvider? time = null)
 {
     public async Task<MailEnvironment> LoadEnvironmentAsync()
     {
@@ -43,6 +44,12 @@ public sealed class NotificationMailComposer(
             : new MailTemplateSource(custom.SubjectTemplate, custom.HtmlTemplate, custom.TextTemplate);
     }
 
+    /// <summary>A mail has no browser zone: server time zone, named so the reader can place it.</summary>
+    private static string FormatEventTime(DateTime occurredAtUtc, TimeZoneInfo zone)
+        => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(occurredAtUtc, DateTimeKind.Utc), zone)
+               .ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+           + " (" + zone.Id + ")";
+
     /// <summary>
     /// Renders one mail. <paramref name="values"/> are the event's placeholder values; the
     /// common ones (recipient, server, time) are added here. <paramref name="forPreview"/>
@@ -64,7 +71,7 @@ public sealed class NotificationMailComposer(
             ["recipient.email"] = recipientAddress,
             ["server.name"] = environment.ServerName,
             ["server.url"] = environment.ServerUrl,
-            ["event.time"] = occurredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
+            ["event.time"] = FormatEventTime(occurredAtUtc, (time ?? TimeProvider.System).LocalTimeZone),
         };
 
         string? logo = null;

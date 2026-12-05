@@ -115,6 +115,27 @@ public sealed class LogArchiveTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reader_selects_the_day_of_the_viewer_time_zone_across_utc_folders()
+    {
+        // Berlin (CEST) Aug 2 = 2026-08-01T22:00Z .. 2026-08-02T22:00Z.
+        static string Line(string ts, int seq, string msg)
+            => $"{{\"timestampUtc\":\"{ts}\",\"sequence\":{seq},\"level\":\"Warning\",\"service\":\"samba\",\"instance\":\"a\",\"category\":\"Samba\",\"eventId\":0,\"message\":\"{msg}\"}}\n";
+        var firstDay = Path.Combine(_root, "samba", "2026", "08", "01");
+        var secondDay = Path.Combine(_root, "samba", "2026", "08", "02");
+        Directory.CreateDirectory(firstDay);
+        Directory.CreateDirectory(secondDay);
+        await File.WriteAllTextAsync(Path.Combine(firstDay, "samba-test-20260801T000000Z-000.ndjson"),
+            Line("2026-08-01T21:59:00Z", 1, "before") + Line("2026-08-01T22:30:00Z", 2, "early"));
+        await File.WriteAllTextAsync(Path.Combine(secondDay, "samba-test-20260802T000000Z-000.ndjson"),
+            Line("2026-08-02T12:00:00Z", 3, "noon") + Line("2026-08-02T22:00:00Z", 4, "after"));
+
+        var reader = new FileLogArchiveReader(Options.Create(new LogArchiveOptions { RootPath = _root }));
+        var result = await reader.QueryAsync(new LogArchiveQuery(["samba"], UtcDate: new DateOnly(2026, 8, 2), DateZoneId: "Europe/Berlin"));
+
+        Assert.Equal(["noon", "early"], result.Entries.Select(e => e.Message));
+    }
+
+    [Fact]
     public async Task Reader_limits_query_and_download_to_selected_utc_day()
     {
         var firstDay = Path.Combine(_root, "samba", "2026", "08", "01");

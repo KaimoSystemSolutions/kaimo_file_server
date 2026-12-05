@@ -75,7 +75,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
     {
         EnsureBackupDirectoryWritable();
 
-        var createdAt = _time.GetLocalNow();
+        var createdAt = _time.GetUtcNow();
         var fileName = BackupFileNaming.Build(createdAt, trigger);
         var targetPath = Path.Combine(BackupRootPath, fileName);
 
@@ -149,7 +149,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         foreach (var path in Directory.EnumerateFiles(BackupRootPath, "*" + BackupFileNaming.Extension))
         {
             var name = Path.GetFileName(path);
-            var parsed = BackupFileNaming.TryParse(name);
+            var parsed = BackupFileNaming.TryParse(name, _time.LocalTimeZone);
             if (parsed is null)
                 continue;
 
@@ -157,11 +157,11 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
             try { size = new FileInfo(path).Length; }
             catch (FileNotFoundException) { continue; }
 
-            backups.Add(new BackupFileInfo(name, size, parsed.Value.CreatedAtLocal, parsed.Value.Trigger));
+            backups.Add(new BackupFileInfo(name, size, parsed.Value.CreatedAt, parsed.Value.Trigger));
         }
 
         return backups
-            .OrderByDescending(b => b.CreatedAtLocal)
+            .OrderByDescending(b => b.CreatedAt)
             .ToList();
     }
 
@@ -247,7 +247,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         {
             var backup = scheduled[i];
             var tooMany = i >= settings.RetentionCount;
-            var tooOld = (now - backup.CreatedAtLocal).TotalDays > settings.RetentionDays;
+            var tooOld = (now - backup.CreatedAt).TotalDays > settings.RetentionDays;
             if (tooMany || tooOld)
                 toDelete.Add(backup);
         }
@@ -255,7 +255,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         // Pre-migration backups: age-based only, with a longer retention.
         foreach (var backup in backups.Where(b => b.Trigger == BackupTrigger.PreMigration))
         {
-            if ((now - backup.CreatedAtLocal).TotalDays > PreMigrationRetentionDays)
+            if ((now - backup.CreatedAt).TotalDays > PreMigrationRetentionDays)
                 toDelete.Add(backup);
         }
 

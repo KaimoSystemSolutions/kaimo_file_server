@@ -11,6 +11,17 @@
 
     apply();
 
+    // The server runs in UTC and renders times in the browser's zone; App.razor reads
+    // this cookie when the page loads (DateFormatService.UseClientZone).
+    try {
+        var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (zone)
+            document.cookie = 'kaimo_tz=' + encodeURIComponent(zone) + '; path=/; max-age=31536000; samesite=lax'
+                + (location.protocol === 'https:' ? '; secure' : '');
+    } catch {
+        // No Intl time zone support: the server time zone is used.
+    }
+
     // Blazor's enhanced navigation merges the fetched page into the document, <html>
     // attributes included, and strips the two set above (the server markup has none) —
     // e.g. the redirect to /login on a first visit, which runs before the interactive

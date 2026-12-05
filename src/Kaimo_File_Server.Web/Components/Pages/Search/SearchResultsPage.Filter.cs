@@ -28,7 +28,7 @@ public partial class SearchResultsPage
     private SearchResultsFilter Filter => new(
         _refineMode == SearchRefineMode.Name ? _refineText : "",
         _typeFilter, _dateFilter, _from, _to,
-        _refineMode == SearchRefineMode.Content ? _contentHits : null, _homeLabels);
+        _refineMode == SearchRefineMode.Content ? _contentHits : null, _homeLabels) { Zone = DateFmt.Zone };
 
     /// <summary>Rebuilds the tree from the hits that pass the filter; selection and folding stay.</summary>
     private void ApplyFilter()

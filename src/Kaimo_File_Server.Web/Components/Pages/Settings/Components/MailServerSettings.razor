@@ -42,12 +42,12 @@ else
                 @if (VM.Status.LastErrorUtc is { } errorAt && (VM.Status.LastSuccessUtc is null || errorAt > VM.Status.LastSuccessUtc))
                 {
                     <StatusBadge Tone="StatusTone.Negative" Label="@R("Web_MailServer_Status_Error")" />
-                    <span class="mail-server__status-text">@DateFmt.FormatDateTimeLocal(errorAt.ToLocalTime()) · @VM.Status.LastError</span>
+                    <span class="mail-server__status-text">@DateFmt.FormatDateTime(errorAt) · @VM.Status.LastError</span>
                 }
                 else if (VM.Status.LastSuccessUtc is { } okAt)
                 {
                     <StatusBadge Tone="StatusTone.Positive" Label="@R("Web_MailServer_Status_Ok")" />
-                    <span class="mail-server__status-text">@DateFmt.FormatDateTimeLocal(okAt.ToLocalTime())</span>
+                    <span class="mail-server__status-text">@DateFmt.FormatDateTime(okAt)</span>
                 }
                 else
                 {

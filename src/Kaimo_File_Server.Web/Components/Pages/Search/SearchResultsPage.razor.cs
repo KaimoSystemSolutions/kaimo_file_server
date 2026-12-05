@@ -5,6 +5,7 @@ using Kaimo_File_Server.Core.Services.Search;
 using Kaimo_File_Server.Search;
 using Kaimo_File_Server.Web.Components.Search;
 using Kaimo_File_Server.Web.Services.Files;
+using Kaimo_File_Server.Web.Services.Ui;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -21,6 +22,7 @@ namespace Kaimo_File_Server.Web.Components.Pages.Search;
 public partial class SearchResultsPage : IDisposable
 {
     [Inject] private ISearchService SearchService { get; set; } = default!;
+    [Inject] private DateFormatService DateFmt { get; set; } = default!;
     [Inject] private IUserContextFactory UserContextFactory { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;

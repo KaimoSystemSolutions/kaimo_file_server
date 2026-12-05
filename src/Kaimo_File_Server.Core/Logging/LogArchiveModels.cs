@@ -32,7 +32,8 @@ public sealed class LogArchiveEntry
 /// When <paramref name="Levels"/> is provided it is an explicit allow-list (an
 /// empty set matches nothing); otherwise <paramref name="MinimumLevel"/> applies
 /// as a lower bound. This keeps existing minimum-level callers working while the
-/// viewer selects individual levels.
+/// viewer selects individual levels. <paramref name="UtcDate"/> is a day in the
+/// <paramref name="DateZoneId"/> zone when one is given (archive folders stay per UTC day).
 /// </remarks>
 public sealed record LogArchiveQuery(
     IReadOnlyCollection<string> Sources,
@@ -41,7 +42,21 @@ public sealed record LogArchiveQuery(
     int Limit = 1000,
     DateOnly? UtcDate = null,
     IReadOnlyCollection<string>? ExcludedMessagePrefixes = null,
-    IReadOnlyCollection<LogLevel>? Levels = null);
+    IReadOnlyCollection<LogLevel>? Levels = null,
+    string? DateZoneId = null)
+{
+    /// <summary>Whether a timestamp falls on the day <see cref="UtcDate"/> selects, in the
+    /// <see cref="DateZoneId"/> zone (the viewer's) when set and known, else in UTC.</summary>
+    public bool IsOnSelectedDay(DateTimeOffset timestamp)
+    {
+        if (UtcDate is not { } day)
+            return true;
+        var zone = DateZoneId is { Length: > 0 } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found)
+            ? found
+            : TimeZoneInfo.Utc;
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timestamp, zone).DateTime) == day;
+    }
+}
 
 public sealed record LogArchiveQueryResult(
     IReadOnlyList<LogArchiveEntry> Entries,

@@ -6,8 +6,10 @@ namespace Kaimo_File_Server.Infrastructure.Backup.Restic;
 /// <summary>
 /// Typed wrapper around the restic CLI. Secrets travel only through the environment; the
 /// child process never inherits the Web process environment (database connection string).
+/// restic runs in the server time zone (<c>TZ</c>), so <c>--keep-daily</c> and friends group
+/// snapshots by the administrator's days although the container itself runs in UTC.
 /// </summary>
-public sealed partial class ResticClient(IProcessRunner runner, IConfiguration configuration)
+public sealed partial class ResticClient(IProcessRunner runner, IConfiguration configuration, TimeProvider? time = null)
 {
     /// <summary>restic's fixed host name for every Kaimo snapshot: the container host name
     /// changes on every recreate and would break parent-snapshot detection.</summary>
@@ -218,7 +220,7 @@ public sealed partial class ResticClient(IProcessRunner runner, IConfiguration c
         ProcessResult result;
         try
         {
-            result = await runner.RunToStreamAsync(Binary, args, target.Environment, output, clearEnvironment: true, ct);
+            result = await runner.RunToStreamAsync(Binary, args, WithTimeZone(target.Environment), output, clearEnvironment: true, ct);
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
@@ -336,6 +338,9 @@ public sealed partial class ResticClient(IProcessRunner runner, IConfiguration c
         return args;
     }
 
+    private IReadOnlyDictionary<string, string> WithTimeZone(IReadOnlyDictionary<string, string> environment)
+        => new Dictionary<string, string>(environment) { ["TZ"] = (time ?? TimeProvider.System).LocalTimeZone.Id };
+
     private async Task<ProcessResult> RunAsync(
         ResticTarget target, IReadOnlyList<string> command, Action<string>? onLine, CancellationToken ct, string? lockRetry)
     {
@@ -359,7 +364,7 @@ public sealed partial class ResticClient(IProcessRunner runner, IConfiguration c
 
         try
         {
-            var result = await runner.RunStreamingAsync(Binary, args, target.Environment, Handle, clearEnvironment: true, ct);
+            var result = await runner.RunStreamingAsync(Binary, args, WithTimeZone(target.Environment), Handle, clearEnvironment: true, ct);
             return exitErrors.Length == 0 ? result : result with { StandardError = result.StandardError + exitErrors };
         }
         catch (System.ComponentModel.Win32Exception ex)

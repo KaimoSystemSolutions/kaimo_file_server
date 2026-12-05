@@ -56,6 +56,27 @@ public sealed class CloudSyncSchedulerServiceTests
     }
 
     [Fact]
+    public void IsDue_HourSkippedByTheSpringGap_RunsInTheHourAfterIt()
+    {
+        // 2026-03-29 (Sunday): Berlin jumps 02:00 → 03:00, so the active hour 2 never occurs.
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var schedule = new CloudSyncSchedule
+        {
+            IsEnabled = true,
+            IntervalSeconds = 15 * 60,
+            ActiveSlots = [CloudSyncSchedule.ToSlot(DayOfWeek.Sunday, 2)]
+        };
+
+        Assert.True(CloudSyncSchedulerService.IsDue(
+            schedule, null, new DateTimeOffset(2026, 3, 29, 3, 20, 0, TimeSpan.FromHours(2)), berlin));
+        Assert.False(CloudSyncSchedulerService.IsDue(
+            schedule, null, new DateTimeOffset(2026, 3, 29, 4, 20, 0, TimeSpan.FromHours(2)), berlin));
+        // A normal Sunday: hour 3 is not active, hour 2 already happened.
+        Assert.False(CloudSyncSchedulerService.IsDue(
+            schedule, null, new DateTimeOffset(2026, 4, 5, 3, 20, 0, TimeSpan.FromHours(2)), berlin));
+    }
+
+    [Fact]
     public async Task CheckNowAsync_RunsDueMappingWithPersistedExecutionUser()
     {
         var now = new DateTimeOffset(2026, 8, 3, 10, 15, 0, TimeSpan.Zero);

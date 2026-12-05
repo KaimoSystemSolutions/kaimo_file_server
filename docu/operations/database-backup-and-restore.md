@@ -33,7 +33,8 @@ Schedule and retention are stored in the database and edited by administrators w
 `ManageBackups`:
 
 - enable or disable the daily scheduled backup;
-- time window (local server time). If the server was off during the window, the backup runs on the
+- time window (in the server time zone, *Settings → Region*; a bound inside the spring-forward
+  gap moves past it). If the server was off during the window, the backup runs on the
   next start that still falls inside it;
 - retention for scheduled backups (count and age). Pre-migration backups are kept for 90 days and are
   not pruned by count; manual backups are never deleted automatically.
@@ -41,13 +42,17 @@ Schedule and retention are stored in the database and edited by administrators w
 The permission `ManageBackups` is part of the `SystemAdmin` and `FullAdmin` presets; the seeded system
 role **BackupManager** carries only this permission.
 
-File names encode timestamp and trigger:
+File names encode timestamp (UTC, marked with `Z`) and trigger:
 
 ```
-kaimo_20260820-030000_scheduled.dump
-kaimo_20260820-101500_manual.dump
-kaimo_20260819-221000_premigration.dump
+kaimo_20260820-010000Z_scheduled.dump
+kaimo_20260820-081500Z_manual.dump
+kaimo_20260819-201000Z_premigration.dump
 ```
+
+Names without `Z` were written before the switch to UTC containers and carry the server's former local
+time; they are read in the configured server time zone and keep working for listing, retention and
+restore.
 
 ## What else to back up
 

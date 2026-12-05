@@ -1567,7 +1567,16 @@
     <value>Window end</value>
   </data>
   <data name="Web_Settings_Backup_TimeZoneHint" xml:space="preserve">
-    <value>Times are in server time ({0}).</value>
+    <value>Times are in the server time zone ({0}).</value>
+  </data>
+  <data name="Web_Settings_TimeZone_Detail" xml:space="preserve">
+    <value>Server time zone</value>
+  </data>
+  <data name="Web_Settings_TimeZone_Hint" xml:space="preserve">
+    <value>Schedules (backup jobs, maintenance, database backup, sync) and the times in e-mails follow this time zone. Saved schedules keep their clock times when it changes. The interface always shows times in your device's time zone (currently {0}).</value>
+  </data>
+  <data name="Web_Settings_TimeZone_SaveFailed" xml:space="preserve">
+    <value>The time zone could not be saved. Your selection is still there.</value>
   </data>
   <data name="Web_Settings_Backup_RetentionCount" xml:space="preserve">
     <value>Keep last (backups)</value>
@@ -2836,7 +2845,7 @@
     <value>{0}, {1}:00–{2}:00: inactive</value>
   </data>
   <data name="Web_CloudSync_Schedule_Selected" xml:space="preserve">
-    <value>{0} hourly windows selected · server local time</value>
+    <value>{0} hourly windows selected · server time zone</value>
   </data>
   <data name="Web_CloudSync_Schedule_Clear" xml:space="preserve">
     <value>Clear</value>

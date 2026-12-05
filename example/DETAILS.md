@@ -182,10 +182,18 @@ rule is enabled there. Details: [`docu/subsystems/mail-notifications.md`](../doc
 
 ## ⚙️ Configuration
 
-Values shared by multiple services (database settings, time zone, image tag,
-data locations) are set in `.env`. One-off settings such as published ports are
+Values shared by multiple services (database settings, image tag, data
+locations) are set in `.env`. One-off settings such as published ports are
 kept directly in `docker-compose.yml`. A value placed only in `.env` is passed
 to a container only when `docker-compose.yml` references it.
+
+**Time zone:** all containers run in UTC; there is no `TZ` variable anymore (a
+leftover one is ignored and logged as a warning). The web interface shows every
+time in the time zone of the viewer's device. Schedules (backup jobs, maintenance,
+database backup window, sync hours) and the times in notification mails follow the
+server time zone selected under *Settings → Region*. New installations start with
+UTC; an upgrade keeps the zone the installation used before. Container logs
+(`docker logs`, Samba, PostgreSQL) show UTC.
 
 Additional service-specific overrides are documented in
 [`OPTIONAL_ENVIRONMENT_VARIABLES.md`](OPTIONAL_ENVIRONMENT_VARIABLES.md).

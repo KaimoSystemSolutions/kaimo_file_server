@@ -2,6 +2,7 @@
 @using Kaimo_File_Server.Core.Language
 @using Kaimo_File_Server.Web.Services
 @inject NavigationManager Nav
+@inject DateFormatService DateFmt
 
 <div class="detail-section">
     <span class="detail-label">@Resources.Web_Settings_DateFormat_Detail</span>
@@ -69,12 +70,12 @@
     // Live example rendered with the same patterns the display service uses; the
     // date example follows the currently selected time format so the two agree.
     private string Example(string format)
-        => DateTime.Now.ToString(
+        => DateFmt.ToLocal(DateTime.UtcNow).ToString(
             $"{DateFormatService.PatternFor(format).date} {DateFormatService.TimePatternFor(VM.SelectedTimeFormat)}",
             CultureInfo.InvariantCulture);
 
-    private static string TimeExample(string timeFormat)
-        => DateTime.Now.ToString(DateFormatService.TimePatternFor(timeFormat), CultureInfo.InvariantCulture);
+    private string TimeExample(string timeFormat)
+        => DateFmt.ToLocal(DateTime.UtcNow).ToString(DateFormatService.TimePatternFor(timeFormat), CultureInfo.InvariantCulture);
 
     private static string Pattern(string format)
         => DateFormatService.PatternFor(format).date;

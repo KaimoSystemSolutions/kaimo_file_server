@@ -164,6 +164,8 @@ public partial class SettingsViewModel
                     DateFormatService.ConfigKey, DateFormatService.DefaultFormat);
                 var timeFormatTask = _config.GetStringAsync(
                     DateFormatService.TimeConfigKey, DateFormatService.DefaultTimeFormat);
+                var timeZoneTask = _config.GetStringAsync(
+                    Infrastructure.Time.ServerTimeProvider.ConfigKey, Infrastructure.Time.ServerTimeProvider.DefaultZoneId);
                 var contextMenuTask = _config.GetAsync(
                     ContextMenuConfig.ConfigKey, ContextMenuConfig.Default());
                 var passwordPolicyTask = _config.GetAsync(
@@ -187,6 +189,10 @@ public partial class SettingsViewModel
                 SelectedLanguage = await languageTask;
                 SelectedDateFormat = await dateFormatTask;
                 SelectedTimeFormat = await timeFormatTask;
+                var storedZone = await timeZoneTask;
+                SelectedTimeZone = string.IsNullOrWhiteSpace(storedZone)
+                    ? Infrastructure.Time.ServerTimeProvider.DefaultZoneId
+                    : storedZone.Trim();
                 CtxConfig = await contextMenuTask;
                 RebuildContextEditorState();
                 PwPolicy = await passwordPolicyTask;

@@ -4,6 +4,7 @@
 @implements IAsyncDisposable
 @inject LogViewerViewModel Viewer
 @inject NavigationManager Navigation
+@inject DateFormatService DateFmt
 
 <div class="detail-section log-viewer-section">
     <div class="log-viewer-heading">
@@ -205,7 +206,7 @@
                     {
                         <details @key="LogViewerViewModel.RowKey(entry)" class="log-row log-row--expandable" role="row">
                             <summary class="log-row-summary">
-                                <time title="@entry.TimestampUtc.ToString("O")">@entry.TimestampUtc.ToLocalTime().ToString("HH:mm:ss.fff")<span class="log-date">@entry.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd")</span></time>
+                                <time title="@entry.TimestampUtc.ToString("O")">@DateFmt.ToLocal(entry.TimestampUtc.UtcDateTime).ToString("HH:mm:ss.fff")<span class="log-date">@DateFmt.ToLocal(entry.TimestampUtc.UtcDateTime).ToString("yyyy-MM-dd")</span></time>
                                 <span class="log-level log-level-@entry.Level.ToString().ToLowerInvariant()">@LevelLabel(entry.Level)</span>
                                 <span class="log-source" title="@entry.Instance">@entry.Service</span>
                                 <span class="log-category" title="@entry.Category">@ShortCategory(entry.Category)</span>
@@ -278,6 +279,7 @@
         // during InitializeAsync, and reading _lifetime.Token afterwards throws
         // ObjectDisposedException.
         var token = _lifetime.Token;
+        Viewer.UseTimeZone(DateFmt.Zone);
         await Viewer.InitializeAsync(token);
         if (token.IsCancellationRequested)
             return;

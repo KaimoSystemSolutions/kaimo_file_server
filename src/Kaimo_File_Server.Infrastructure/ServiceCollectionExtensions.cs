@@ -136,7 +136,11 @@ namespace Kaimo_File_Server.Infrastructure
 
             // -- Login: brute-force throttle (singleton, in-memory counters) +
             //    credential authentication with enumeration resistance --
-            services.TryAddSingleton(TimeProvider.System);
+            // Clock with the selected server time zone (containers run in UTC). The reloader
+            // loads it before the schedulers registered after AddInfrastructure start.
+            services.TryAddSingleton<Time.ServerTimeProvider>();
+            services.TryAddSingleton<TimeProvider>(sp => sp.GetRequiredService<Time.ServerTimeProvider>());
+            services.AddHostedService<Time.ServerTimeZoneReloader>();
             services.AddSingleton<ILoginThrottle, LoginThrottle>();
             services.AddScoped<AccessRestrictionService>();
             services.AddScoped<ILoginService, CredentialLoginService>();

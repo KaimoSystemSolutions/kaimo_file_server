@@ -3,7 +3,7 @@ namespace Kaimo_File_Server.Infrastructure.Backup;
 /// <summary>
 /// Database-backed backup configuration (stored in <c>ConfigSettings</c> under
 /// <see cref="ConfigKey"/>). Read by the scheduler (Host) and edited through the
-/// Settings UI (Web). Times are interpreted in the server's local time zone.
+/// Settings UI (Web). Times are interpreted in the server time zone (<c>system.timezone</c>).
 /// </summary>
 public sealed record BackupSettings
 {

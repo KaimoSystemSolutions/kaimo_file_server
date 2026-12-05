@@ -37,14 +37,18 @@
 @code {
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private ClientConnectionInfo ClientConnection { get; set; } = default!;
+    [Inject] private Kaimo_File_Server.Web.Services.Ui.DateFormatService DateFmt { get; set; } = default!;
 
     /// <summary>Client address captured by App.razor; see <see cref="ClientConnectionInfo"/>.</summary>
     [Parameter] public string? ClientAddress { get; set; }
     [Parameter] public string? ClientHost { get; set; }
+    /// <summary>Browser IANA time zone (cookie set by themeInit.js); times are shown in it.</summary>
+    [Parameter] public string? ClientTimeZone { get; set; }
 
     protected override void OnInitialized()
     {
         ClientConnection.RemoteAddress = ClientAddress;
         ClientConnection.Host = ClientHost;
+        DateFmt.UseClientZone(ClientTimeZone);
     }
 }

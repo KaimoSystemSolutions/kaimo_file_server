@@ -376,6 +376,21 @@ public sealed class SearchResultsStructureTests
     }
 
     [Fact]
+    public void Filter_CustomRange_UsesTheDaysOfTheGivenZone()
+    {
+        // 23:30 UTC on Nov 10 is already Nov 11 in Berlin, so a range ending Nov 10 excludes it there.
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var hit = Hit("s", "a.txt");
+        hit.Modified = new DateTime(2026, 11, 10, 23, 30, 0, DateTimeKind.Utc);
+        var range = new SearchResultsFilter("", SearchTypeFilter.All, SearchDateFilter.Custom,
+            From: new DateOnly(2026, 11, 1), To: new DateOnly(2026, 11, 10));
+
+        Assert.True(range.Matches(hit, DateTime.UtcNow));
+        Assert.False((range with { Zone = berlin }).Matches(hit, DateTime.UtcNow));
+        Assert.True((range with { Zone = berlin, To = new DateOnly(2026, 11, 11) }).Matches(hit, DateTime.UtcNow));
+    }
+
+    [Fact]
     public void Filter_CustomRange_OpenEndsAndMissingBoundsAreInactive()
     {
         var hit = Hit("s", "a.txt");

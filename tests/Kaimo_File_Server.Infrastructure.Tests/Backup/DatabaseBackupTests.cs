@@ -23,8 +23,52 @@ public sealed class DatabaseBackupTests
 
         Assert.NotNull(parsed);
         Assert.Equal(trigger, parsed!.Value.Trigger);
-        // AssumeLocal reparses in the machine offset; compare the wall-clock only.
-        Assert.Equal(created.DateTime, parsed.Value.CreatedAtLocal.DateTime);
+        Assert.Equal(created, parsed.Value.CreatedAt);
+    }
+
+    [Fact]
+    public void FileName_IsWrittenInUtcWithZ()
+    {
+        var created = new DateTimeOffset(2026, 8, 20, 5, 15, 42, TimeSpan.FromHours(2));
+        Assert.Equal("kaimo_20260820-031542Z_scheduled.dump", BackupFileNaming.Build(created, BackupTrigger.Scheduled));
+    }
+
+    [Fact]
+    public void TryParse_UtcName_IsTheExactInstant_WhateverTheServerZone()
+    {
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var parsed = BackupFileNaming.TryParse("kaimo_20260820-031542Z_manual.dump", berlin);
+        Assert.Equal(new DateTimeOffset(2026, 8, 20, 3, 15, 42, TimeSpan.Zero), parsed!.Value.CreatedAt);
+    }
+
+    [Fact]
+    public void TryParse_LegacyName_IsReadInTheServerZone()
+    {
+        // Written before the UTC switch, in the container's former TZ (Berlin, CEST).
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var parsed = BackupFileNaming.TryParse("kaimo_20260820-051542_scheduled.dump", berlin);
+        Assert.Equal(new DateTimeOffset(2026, 8, 20, 3, 15, 42, TimeSpan.Zero), parsed!.Value.CreatedAt);
+    }
+
+    [Fact]
+    public void TryParse_LegacyName_WithoutZone_IsUtc()
+        => Assert.Equal(new DateTimeOffset(2026, 8, 20, 5, 15, 42, TimeSpan.Zero),
+            BackupFileNaming.TryParse("kaimo_20260820-051542_scheduled.dump")!.Value.CreatedAt);
+
+    [Fact]
+    public void LastScheduledDate_IsTheServerZoneDateOfTheNewestScheduledBackup()
+    {
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        // 23:30 UTC on Aug 20 is already Aug 21 in Berlin.
+        var backups = new[]
+        {
+            new BackupFileInfo("a", 1, new DateTimeOffset(2026, 8, 20, 23, 30, 0, TimeSpan.Zero), BackupTrigger.Manual),
+            new BackupFileInfo("b", 1, new DateTimeOffset(2026, 8, 20, 23, 0, 0, TimeSpan.Zero), BackupTrigger.Scheduled),
+            new BackupFileInfo("c", 1, new DateTimeOffset(2026, 8, 19, 1, 0, 0, TimeSpan.Zero), BackupTrigger.Scheduled),
+        };
+        Assert.Equal(new DateOnly(2026, 8, 21), DatabaseBackupSchedulerService.LastScheduledDate(backups, berlin));
+        Assert.Equal(new DateOnly(2026, 8, 20), DatabaseBackupSchedulerService.LastScheduledDate(backups, TimeZoneInfo.Utc));
+        Assert.Null(DatabaseBackupSchedulerService.LastScheduledDate([], berlin));
     }
 
     [Theory]
@@ -92,6 +136,59 @@ public sealed class DatabaseBackupTests
         var settings = new BackupSettings { Enabled = true, WindowStart = new(2, 0), WindowEnd = new(4, 0) };
         var now = LocalAt(10);
         Assert.False(DatabaseBackupSchedulerService.IsDue(settings, now, lastScheduledDate: null));
+    }
+
+    // ── Daylight saving time ──────────────────────────────────────────
+    // 2026-03-29: Berlin jumps 02:00 → 03:00. 2026-10-25: 02:00–03:00 exists twice.
+
+    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+
+    private static DateTimeOffset BerlinAt(DateTime utc)
+        => TimeZoneInfo.ConvertTime(new DateTimeOffset(utc, TimeSpan.Zero), Berlin);
+
+    [Fact]
+    public void IsDue_WindowInsideTheSpringGap_RunsRightAfterTheGap()
+    {
+        var settings = new BackupSettings { Enabled = true, WindowStart = new(2, 0), WindowEnd = new(2, 30) };
+        // 03:10 CEST: the window 02:00–02:30 never happened on the clock; it moves to 03:00–03:30.
+        var now = BerlinAt(new DateTime(2026, 3, 29, 1, 10, 0, DateTimeKind.Utc));
+        Assert.True(DatabaseBackupSchedulerService.IsDue(settings, now, lastScheduledDate: null, Berlin));
+    }
+
+    [Fact]
+    public void IsDue_WindowInsideTheSpringGap_NotDueAfterTheShiftedWindow()
+    {
+        var settings = new BackupSettings { Enabled = true, WindowStart = new(2, 0), WindowEnd = new(2, 30) };
+        var now = BerlinAt(new DateTime(2026, 3, 29, 1, 40, 0, DateTimeKind.Utc)); // 03:40 CEST
+        Assert.False(DatabaseBackupSchedulerService.IsDue(settings, now, lastScheduledDate: null, Berlin));
+    }
+
+    [Fact]
+    public void IsDue_WindowOverlappingTheSpringGap_StillRuns()
+    {
+        var settings = new BackupSettings { Enabled = true, WindowStart = new(1, 30), WindowEnd = new(2, 30) };
+        var now = BerlinAt(new DateTime(2026, 3, 29, 1, 15, 0, DateTimeKind.Utc)); // 03:15 CEST
+        Assert.True(DatabaseBackupSchedulerService.IsDue(settings, now, lastScheduledDate: null, Berlin));
+    }
+
+    [Fact]
+    public void IsDue_RepeatedAutumnHour_RunsOnlyOncePerDay()
+    {
+        var settings = new BackupSettings { Enabled = true, WindowStart = new(2, 0), WindowEnd = new(3, 0) };
+        var first = BerlinAt(new DateTime(2026, 10, 25, 0, 15, 0, DateTimeKind.Utc));  // 02:15 CEST
+        var second = BerlinAt(new DateTime(2026, 10, 25, 1, 15, 0, DateTimeKind.Utc)); // 02:15 CET
+        Assert.True(DatabaseBackupSchedulerService.IsDue(settings, first, lastScheduledDate: null, Berlin));
+        Assert.False(DatabaseBackupSchedulerService.IsDue(settings, second, DateOnly.FromDateTime(first.DateTime), Berlin));
+    }
+
+    [Fact]
+    public void IsDue_NormalDayInAZone_UsesTheWallClock()
+    {
+        var settings = new BackupSettings { Enabled = true, WindowStart = new(2, 0), WindowEnd = new(4, 0) };
+        Assert.True(DatabaseBackupSchedulerService.IsDue(settings,
+            BerlinAt(new DateTime(2026, 8, 20, 1, 0, 0, DateTimeKind.Utc)), lastScheduledDate: null, Berlin)); // 03:00 CEST
+        Assert.False(DatabaseBackupSchedulerService.IsDue(settings,
+            BerlinAt(new DateTime(2026, 8, 20, 3, 0, 0, DateTimeKind.Utc)), lastScheduledDate: null, Berlin)); // 05:00 CEST
     }
 
     // ── BackupSettings.Normalize ──────────────────────────────────────

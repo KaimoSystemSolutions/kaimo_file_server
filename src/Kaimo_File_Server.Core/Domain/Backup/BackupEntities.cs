@@ -166,7 +166,7 @@ public sealed class BackupRepositoryDepartment
     public Guid DepartmentId { get; set; }
 }
 
-/// <summary>Fixed start times on selected weekdays (server local time).</summary>
+/// <summary>Fixed start times on selected weekdays (server time zone).</summary>
 public sealed class BackupSchedule
 {
     public List<TimeOnly> Times { get; set; } = [];
