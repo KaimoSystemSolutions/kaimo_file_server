@@ -79,13 +79,26 @@
                 </div>
             </div>
 
-            <label class="log-filter-block">
+            <div class="log-filter-block">
                 <span class="log-filter-label">@Resources.Web_Settings_LogViewer_DownloadDateUtc</span>
-                <input class="edit-input log-date-input"
-                       type="date"
-                       value="@(Viewer.FilterDateUtc?.ToString("yyyy-MM-dd"))"
-                       @onchange="DateChangedAsync" />
-            </label>
+                <div class="log-date-range">
+                    <input class="edit-input log-date-input log-date-from"
+                           type="date"
+                           aria-label="@Resources.Web_SearchResults_From"
+                           title="@Resources.Web_SearchResults_From"
+                           value="@(Viewer.FilterDateUtc?.ToString("yyyy-MM-dd"))"
+                           max="@(Viewer.FilterDateToUtc?.ToString("yyyy-MM-dd"))"
+                           @onchange="FromDateChangedAsync" />
+                    <span aria-hidden="true">–</span>
+                    <input class="edit-input log-date-input log-date-to"
+                           type="date"
+                           aria-label="@Resources.Web_SearchResults_To"
+                           title="@Resources.Web_SearchResults_To"
+                           value="@(Viewer.FilterDateToUtc?.ToString("yyyy-MM-dd"))"
+                           min="@(Viewer.FilterDateUtc?.ToString("yyyy-MM-dd"))"
+                           @onchange="ToDateChangedAsync" />
+                </div>
+            </div>
 
             <div class="log-filter-block log-exclude-filter">
                 <span class="log-filter-label"><span class="log-exclude-icon" aria-hidden="true">−</span>@Resources.Web_Settings_LogViewer_ExcludePrefixes</span>
@@ -378,14 +391,23 @@
             await RefreshNowAsync();
     }
 
-    private async Task DateChangedAsync(ChangeEventArgs args)
+    private async Task FromDateChangedAsync(ChangeEventArgs args)
     {
-        // <input type="date"> always posts ISO yyyy-MM-dd regardless of UI culture.
-        Viewer.FilterDateUtc = DateOnly.TryParseExact(args.Value?.ToString(), "yyyy-MM-dd",
-            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
-            ? date : null;
+        Viewer.FilterDateUtc = ParseDate(args);
         await ScheduleRefreshAsync(FilterDebounceMs);
     }
+
+    private async Task ToDateChangedAsync(ChangeEventArgs args)
+    {
+        Viewer.FilterDateToUtc = ParseDate(args);
+        await ScheduleRefreshAsync(FilterDebounceMs);
+    }
+
+    // <input type="date"> always posts ISO yyyy-MM-dd regardless of UI culture; empty = open end.
+    private static DateOnly? ParseDate(ChangeEventArgs args)
+        => DateOnly.TryParseExact(args.Value?.ToString(), "yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
+            ? date : null;
 
     private async Task SearchChangedAsync(ChangeEventArgs args)
     {

@@ -44,10 +44,12 @@ public sealed class LogDownloadTokenService
             .Take(LogArchiveQueryLimits.MaxExcludedMessagePrefixes)
             .ToArray();
         var now = _time.GetUtcNow();
-        // A download is always scoped to a single UTC day (the selected one, or
-        // today when the viewer shows all days) so it never streams the whole
+        // A download is scoped to the selected day range; when the viewer shows all
+        // days it falls back to today so it never implicitly streams the whole
         // retained archive.
-        var utcDate = query.UtcDate ?? DateOnly.FromDateTime(now.UtcDateTime);
+        var utcDate = query.UtcDate is null && query.UtcDateTo is null
+            ? DateOnly.FromDateTime(now.UtcDateTime)
+            : query.UtcDate;
         var safeQuery = new LogArchiveQuery(
             query.Sources.Take(20).ToArray(),
             query.MinimumLevel,
@@ -56,7 +58,8 @@ public sealed class LogDownloadTokenService
             utcDate,
             excludedPrefixes,
             query.Levels?.Distinct().ToArray(),
-            query.DateZoneId is { Length: <= 64 } zone ? zone : null);
+            query.DateZoneId is { Length: <= 64 } zone ? zone : null,
+            query.UtcDateTo);
         var expiresAt = now + Lifetime;
         var payload = new Payload(
             safeQuery, userId, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)), expiresAt);

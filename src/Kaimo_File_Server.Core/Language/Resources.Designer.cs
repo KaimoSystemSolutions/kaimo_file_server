@@ -20464,7 +20464,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Date (UTC).
+        ///   Looks up a localized string similar to Date range.
         /// </summary>
         public static string Web_Settings_LogViewer_DownloadDateUtc {
             get {

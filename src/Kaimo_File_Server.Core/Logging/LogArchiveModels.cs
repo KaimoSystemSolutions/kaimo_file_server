@@ -32,8 +32,11 @@ public sealed class LogArchiveEntry
 /// When <paramref name="Levels"/> is provided it is an explicit allow-list (an
 /// empty set matches nothing); otherwise <paramref name="MinimumLevel"/> applies
 /// as a lower bound. This keeps existing minimum-level callers working while the
-/// viewer selects individual levels. <paramref name="UtcDate"/> is a day in the
-/// <paramref name="DateZoneId"/> zone when one is given (archive folders stay per UTC day).
+/// viewer selects individual levels. <paramref name="UtcDate"/> is the first and
+/// <paramref name="UtcDateTo"/> the last day (inclusive) of the selected range, as days in
+/// the <paramref name="DateZoneId"/> zone when one is given (archive folders stay per UTC
+/// day). Only <paramref name="UtcDate"/> set = that single day; only
+/// <paramref name="UtcDateTo"/> set = everything up to that day; neither = all days.
 /// </remarks>
 public sealed record LogArchiveQuery(
     IReadOnlyCollection<string> Sources,
@@ -43,18 +46,33 @@ public sealed record LogArchiveQuery(
     DateOnly? UtcDate = null,
     IReadOnlyCollection<string>? ExcludedMessagePrefixes = null,
     IReadOnlyCollection<LogLevel>? Levels = null,
-    string? DateZoneId = null)
+    string? DateZoneId = null,
+    DateOnly? UtcDateTo = null)
 {
-    /// <summary>Whether a timestamp falls on the day <see cref="UtcDate"/> selects, in the
+    /// <summary>The selected first and last day (inclusive, either may be open); a
+    /// reversed range is put in order.</summary>
+    public (DateOnly? First, DateOnly? Last) DayRange
+    {
+        get
+        {
+            var first = UtcDate;
+            var last = UtcDateTo ?? UtcDate;
+            return first is { } f && last is { } l && l < f ? (l, f) : (first, last);
+        }
+    }
+
+    /// <summary>Whether a timestamp falls within the selected day range, in the
     /// <see cref="DateZoneId"/> zone (the viewer's) when set and known, else in UTC.</summary>
     public bool IsOnSelectedDay(DateTimeOffset timestamp)
     {
-        if (UtcDate is not { } day)
+        var (first, last) = DayRange;
+        if (first is null && last is null)
             return true;
         var zone = DateZoneId is { Length: > 0 } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found)
             ? found
             : TimeZoneInfo.Utc;
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timestamp, zone).DateTime) == day;
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timestamp, zone).DateTime);
+        return (first is null || day >= first) && (last is null || day <= last);
     }
 }
 

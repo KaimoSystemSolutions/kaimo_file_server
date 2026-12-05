@@ -74,17 +74,23 @@ public sealed class LogViewerViewModel(
 
     public string SearchText { get; set; } = "";
     public IReadOnlyList<string> ExcludedMessagePrefixes => _excludedMessagePrefixes;
-    // Scopes both the visible list and the download to a single day in DateZoneId (the
-    // viewer's time zone; UTC when unset). Defaults to today (the common case, and it
-    // keeps downloads bounded); null = all days.
+    // Scopes both the visible list and the download to a day range (inclusive) in
+    // DateZoneId (the viewer's time zone; UTC when unset). Both default to today (the
+    // common case, and it keeps downloads bounded). An empty end = until today; an
+    // empty start = everything up to the end; both empty = all days.
     public DateOnly? FilterDateUtc { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    public DateOnly? FilterDateToUtc { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
     public string? DateZoneId { get; private set; }
+    private TimeZoneInfo _zone = TimeZoneInfo.Utc;
 
-    /// <summary>Uses the viewer's time zone for the day filter and resets it to that zone's today.</summary>
+    private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _zone));
+
+    /// <summary>Uses the viewer's time zone for the day filter and resets the range to that zone's today.</summary>
     public void UseTimeZone(TimeZoneInfo zone)
     {
+        _zone = zone;
         DateZoneId = zone.Id;
-        FilterDateUtc = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone));
+        FilterDateUtc = FilterDateToUtc = Today;
     }
     public bool IsLivePaused { get; set; }
     public bool IsLoading { get; private set; }
@@ -229,7 +235,8 @@ public sealed class LogViewerViewModel(
             UtcDate: FilterDateUtc,
             ExcludedMessagePrefixes: _excludedMessagePrefixes.ToArray(),
             Levels: SelectedLevels.ToArray(),
-            DateZoneId: DateZoneId);
+            DateZoneId: DateZoneId,
+            UtcDateTo: FilterDateToUtc ?? (FilterDateUtc is null ? null : Today));
 
     private async Task<bool> AuthorizeAsync()
     {

@@ -139,7 +139,39 @@ public sealed class LogDownloadSecurityTests
         Assert.Equal(DateOnly.FromDateTime(_time.Now.UtcDateTime), restored.UtcDate);
     }
 
+    [Fact]
+    public void Token_KeepsTheSelectedDayRange()
+    {
+        var query = new LogArchiveQuery(["web"], UtcDate: new DateOnly(2026, 10, 1), UtcDateTo: new DateOnly(2026, 10, 5));
+
+        Assert.True(_tokens.TryConsume(_tokens.Protect(query, _admin.Id), out var restored, out _));
+        Assert.Equal(new DateOnly(2026, 10, 1), restored.UtcDate);
+        Assert.Equal(new DateOnly(2026, 10, 5), restored.UtcDateTo);
+    }
+
+    [Fact]
+    public void Token_KeepsAnOpenStartRange()
+    {
+        var query = new LogArchiveQuery(["web"], UtcDateTo: new DateOnly(2026, 10, 5));
+
+        Assert.True(_tokens.TryConsume(_tokens.Protect(query, _admin.Id), out var restored, out _));
+        Assert.Null(restored.UtcDate);
+        Assert.Equal(new DateOnly(2026, 10, 5), restored.UtcDateTo);
+    }
+
     // ── Controller ──
+
+    [Fact]
+    public async Task Download_DayRange_NamesTheFileAfterBothDays()
+    {
+        var controller = Controller();
+        var range = new LogArchiveQuery(["web"], UtcDate: new DateOnly(2026, 10, 1), UtcDateTo: new DateOnly(2026, 10, 5));
+
+        await controller.Download(_tokens.Protect(range, _admin.Id), "log", CancellationToken.None);
+
+        Assert.Contains("kaimo-logs-20261001-20261005.log",
+            controller.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.ContentDisposition].ToString());
+    }
 
     [Fact]
     public async Task Download_ValidToken_StreamsLogs()

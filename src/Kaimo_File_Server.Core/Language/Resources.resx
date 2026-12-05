@@ -1714,7 +1714,7 @@
     <value>Refresh</value>
   </data>
   <data name="Web_Settings_LogViewer_DownloadDateUtc" xml:space="preserve">
-    <value>Date (UTC)</value>
+    <value>Date range</value>
   </data>
   <data name="Web_Settings_LogViewer_Download" xml:space="preserve">
     <value>Download</value>

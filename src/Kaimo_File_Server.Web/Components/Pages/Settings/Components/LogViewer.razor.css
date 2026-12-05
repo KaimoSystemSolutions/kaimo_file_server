@@ -47,7 +47,14 @@
 }
 
 .log-date-input {
-    max-width: 190px;
+    max-width: 170px;
+}
+
+.log-date-range {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
 }
 
 /* Native calendar picker icon follows color-scheme; without it the icon stays

@@ -162,6 +162,85 @@ public sealed class LogArchiveTests : IAsyncLifetime
         Assert.DoesNotContain("newer", text);
     }
 
+    private async Task WriteSambaDaysAsync(params int[] days)
+    {
+        foreach (var day in days)
+        {
+            var directory = Path.Combine(_root, "samba", "2026", "08", day.ToString("00"));
+            Directory.CreateDirectory(directory);
+            await File.WriteAllTextAsync(
+                Path.Combine(directory, $"samba-test-202608{day:00}T000000Z-000.ndjson"),
+                $"{{\"timestampUtc\":\"2026-08-{day:00}T12:00:00Z\",\"sequence\":{day},\"level\":\"Warning\",\"service\":\"samba\",\"instance\":\"a\",\"category\":\"Samba\",\"eventId\":0,\"message\":\"day-{day:00}\"}}\n");
+        }
+    }
+
+    [Fact]
+    public async Task Reader_limits_query_and_download_to_selected_day_range()
+    {
+        await WriteSambaDaysAsync(1, 2, 3, 4);
+        var reader = new FileLogArchiveReader(Options.Create(new LogArchiveOptions { RootPath = _root }));
+        var query = new LogArchiveQuery(["samba"], UtcDate: new DateOnly(2026, 8, 2), UtcDateTo: new DateOnly(2026, 8, 3));
+
+        var result = await reader.QueryAsync(query);
+        Assert.Equal(["day-03", "day-02"], result.Entries.Select(e => e.Message));
+
+        await using var download = new MemoryStream();
+        await reader.WriteDownloadAsync(query, download);
+        var text = Encoding.UTF8.GetString(download.ToArray());
+        Assert.Contains("day-02", text);
+        Assert.Contains("day-03", text);
+        Assert.DoesNotContain("day-01", text);
+        Assert.DoesNotContain("day-04", text);
+    }
+
+    [Fact]
+    public async Task Reader_treats_a_reversed_range_like_the_ordered_one()
+    {
+        await WriteSambaDaysAsync(1, 2, 3, 4);
+        var reader = new FileLogArchiveReader(Options.Create(new LogArchiveOptions { RootPath = _root }));
+
+        var result = await reader.QueryAsync(new LogArchiveQuery(
+            ["samba"], UtcDate: new DateOnly(2026, 8, 3), UtcDateTo: new DateOnly(2026, 8, 2)));
+
+        Assert.Equal(["day-03", "day-02"], result.Entries.Select(e => e.Message));
+    }
+
+    [Fact]
+    public async Task Reader_without_start_day_returns_everything_up_to_the_end_day()
+    {
+        await WriteSambaDaysAsync(1, 2, 3, 4);
+        var reader = new FileLogArchiveReader(Options.Create(new LogArchiveOptions { RootPath = _root }));
+
+        var result = await reader.QueryAsync(new LogArchiveQuery(["samba"], UtcDateTo: new DateOnly(2026, 8, 2)));
+
+        Assert.Equal(["day-02", "day-01"], result.Entries.Select(e => e.Message));
+    }
+
+    [Fact]
+    public async Task Reader_range_in_viewer_time_zone_reaches_into_neighbouring_utc_folders()
+    {
+        // Berlin (CEST) Aug 2..3 = 2026-08-01T22:00Z .. 2026-08-03T22:00Z.
+        static string Line(string ts, int seq, string msg)
+            => $"{{\"timestampUtc\":\"{ts}\",\"sequence\":{seq},\"level\":\"Warning\",\"service\":\"samba\",\"instance\":\"a\",\"category\":\"Samba\",\"eventId\":0,\"message\":\"{msg}\"}}\n";
+        foreach (var (day, content) in new[]
+                 {
+                     ("01", Line("2026-08-01T21:59:00Z", 1, "before") + Line("2026-08-01T22:30:00Z", 2, "early")),
+                     ("03", Line("2026-08-03T12:00:00Z", 3, "noon")),
+                     ("04", Line("2026-08-03T22:00:00Z", 4, "after"))
+                 })
+        {
+            var directory = Path.Combine(_root, "samba", "2026", "08", day);
+            Directory.CreateDirectory(directory);
+            await File.WriteAllTextAsync(Path.Combine(directory, $"samba-test-202608{day}T000000Z-000.ndjson"), content);
+        }
+        var reader = new FileLogArchiveReader(Options.Create(new LogArchiveOptions { RootPath = _root }));
+
+        var result = await reader.QueryAsync(new LogArchiveQuery(
+            ["samba"], UtcDate: new DateOnly(2026, 8, 2), UtcDateTo: new DateOnly(2026, 8, 3), DateZoneId: "Europe/Berlin"));
+
+        Assert.Equal(["noon", "early"], result.Entries.Select(e => e.Message));
+    }
+
     [Fact]
     public async Task Reader_writes_human_readable_download_with_indented_exception()
     {

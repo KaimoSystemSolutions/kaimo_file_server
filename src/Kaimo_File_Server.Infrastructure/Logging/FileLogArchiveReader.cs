@@ -168,10 +168,14 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
                 return [];
 
             // Folders are per UTC day; a day in another zone spans the neighbouring UTC days.
-            string[] directories = query.UtcDate is not { } date
+            var (first, last) = query.DayRange;
+            var pad = string.IsNullOrEmpty(query.DateZoneId) ? 0 : 1;
+            string[] directories = first is null && last is null
                 ? [sourceDirectory]
-                : (string.IsNullOrEmpty(query.DateZoneId) ? [date] : new[] { date.AddDays(-1), date, date.AddDays(1) })
-                    .Select(d => Path.Combine(sourceDirectory, d.Year.ToString("0000"), d.Month.ToString("00"), d.Day.ToString("00")))
+                : EnumerateDayDirectories(sourceDirectory)
+                    .Where(d => (first is null || d.Day.DayNumber + pad >= first.Value.DayNumber)
+                                && (last is null || d.Day.DayNumber - pad <= last.Value.DayNumber))
+                    .Select(d => d.Path)
                     .ToArray();
 
             // Materialize while inside the exception boundary: lazy enumeration can
@@ -187,6 +191,20 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
         catch (Exception exception) when (IsUnavailable(exception))
         {
             return [];
+        }
+    }
+
+    // The yyyy/MM/dd day folders of one source; anything else in the tree is ignored.
+    private static IEnumerable<(DateOnly Day, string Path)> EnumerateDayDirectories(string sourceDirectory)
+    {
+        foreach (var year in Directory.EnumerateDirectories(sourceDirectory))
+        foreach (var month in Directory.EnumerateDirectories(year))
+        foreach (var day in Directory.EnumerateDirectories(month))
+        {
+            var name = $"{Path.GetFileName(year)}-{Path.GetFileName(month)}-{Path.GetFileName(day)}";
+            if (DateOnly.TryParseExact(name, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var date))
+                yield return (date, day);
         }
     }
 

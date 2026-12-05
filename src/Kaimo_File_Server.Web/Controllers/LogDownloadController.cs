@@ -48,7 +48,10 @@ public sealed class LogDownloadController(
             ? "text/plain; charset=utf-8"
             : "application/x-ndjson; charset=utf-8";
         var extension = readable ? "log" : "ndjson";
-        var datePart = query.UtcDate?.ToString("yyyyMMdd") ?? DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
+        var (first, last) = query.DayRange;
+        var datePart = first is { } f && last is { } l && f != l
+            ? $"{f:yyyyMMdd}-{l:yyyyMMdd}"
+            : (first ?? last)?.ToString("yyyyMMdd") ?? DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
         Response.Headers[HeaderNames.ContentDisposition] =
             $"attachment; filename=\"kaimo-logs-{datePart}.{extension}\"";
         Response.Headers[HeaderNames.CacheControl] = "no-store";

@@ -1714,7 +1714,7 @@
     <value>Aktualisieren</value>
   </data>
   <data name="Web_Settings_LogViewer_DownloadDateUtc" xml:space="preserve">
-    <value>Datum (UTC)</value>
+    <value>Zeitraum</value>
   </data>
   <data name="Web_Settings_LogViewer_Download" xml:space="preserve">
     <value>Herunterladen</value>

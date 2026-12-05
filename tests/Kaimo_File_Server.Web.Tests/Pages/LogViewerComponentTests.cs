@@ -100,6 +100,50 @@ public class LogViewerComponentTests
         }, Timeout);
     }
 
+    // A from/to range queries every day in between, not only a single day.
+    [Fact]
+    public void Picking_a_date_range_queries_from_and_to_day()
+    {
+        var from = new DateOnly(2026, 9, 18);
+        var to = new DateOnly(2026, 9, 20);
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, query => query.UtcDate == from && query.UtcDateTo == to
+            ? [new() { TimestampUtc = new DateTimeOffset(2026, 9, 19, 7, 0, 0, TimeSpan.Zero), Sequence = 1, Level = LogLevel.Warning, Service = "web", Message = "range-msg" }]
+            : [new() { TimestampUtc = DateTimeOffset.UtcNow, Sequence = 2, Level = LogLevel.Warning, Service = "web", Message = "today-msg" }]);
+        cut.WaitForAssertion(() => Assert.Contains("today-msg", cut.Markup), Timeout);
+
+        cut.Find("input.log-date-from").Change("2026-09-18");
+        cut.Find("input.log-date-to").Change("2026-09-20");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("range-msg", cut.Markup);
+            Assert.DoesNotContain("today-msg", cut.Markup);
+        }, Timeout);
+    }
+
+    // Clearing the end day means "until now"; clearing both means all retained days.
+    [Fact]
+    public void Clearing_range_ends_opens_the_range()
+    {
+        var queries = new List<LogArchiveQuery>();
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, query => { lock (queries) queries.Add(query); return []; });
+        cut.WaitForAssertion(() => Assert.NotEmpty(queries), Timeout);
+        var today = queries[0].UtcDate;
+        Assert.NotNull(today);
+        Assert.Equal(today, queries[0].UtcDateTo);
+
+        cut.Find("input.log-date-from").Change("2026-09-18");
+        cut.Find("input.log-date-to").Change("");
+        cut.WaitForAssertion(() => Assert.Contains(queries.ToArray(),
+            q => q.UtcDate == new DateOnly(2026, 9, 18) && q.UtcDateTo == today), Timeout);
+
+        cut.Find("input.log-date-from").Change("");
+        cut.WaitForAssertion(() => Assert.Contains(queries.ToArray(),
+            q => q.UtcDate is null && q.UtcDateTo is null), Timeout);
+    }
+
     // The row truncates the message, so the expanded detail must repeat it in
     // full — also for plain entries that carry no exception or properties.
     [Fact]
