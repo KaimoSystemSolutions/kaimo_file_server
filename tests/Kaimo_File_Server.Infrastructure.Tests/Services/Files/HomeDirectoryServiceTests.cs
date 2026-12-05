@@ -145,7 +145,12 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
             versions.Object, links.Object, changes.Object,
             NullLogger<HomeDirectoryService>.Instance,
             new SharePoolMoveService(shares.Object, new ShareLockManager(), NullLogger<SharePoolMoveService>.Instance)
-            { DisableGracePeriod = TimeSpan.Zero });
+            { DisableGracePeriod = TimeSpan.Zero })
+        {
+            // The temp folder lies on the root filesystem on Linux CI runners, which the real
+            // check would report as "pool volume missing". Tests opt in to that case explicitly.
+            IsOnRootFileSystem = _ => false,
+        };
     }
 
     public void Dispose()
