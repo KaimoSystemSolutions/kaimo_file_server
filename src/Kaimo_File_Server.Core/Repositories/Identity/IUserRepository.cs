@@ -141,6 +141,15 @@ namespace Kaimo_File_Server.Core.Repositories.Identity
         /// </summary>
         Task UpdatePhotoAsync(Guid userId, byte[]? photo, string? contentType);
 
+        /// <summary>
+        /// Stores the user's own language, date format, time format and time zone;
+        /// <c>null</c> resets the respective value to the default.
+        /// </summary>
+        Task UpdateRegionPreferencesAsync(Guid userId, string? language, string? dateFormat, string? timeFormat, string? timeZone);
+
+        /// <summary>The user's own interface language, or <c>null</c> for the global default (or an unknown user).</summary>
+        Task<string?> GetPreferredLanguageAsync(Guid userId);
+
         /// <summary>Sets whether the user's personal home folder is available.</summary>
         Task UpdateHomeDirectoryEnabledAsync(Guid userId, bool enabled);
 

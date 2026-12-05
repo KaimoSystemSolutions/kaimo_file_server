@@ -20068,6 +20068,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to As in browser.
+        /// </summary>
+        public static string Web_Settings_DateFormat_Browser {
+            get {
+                return ResourceManager.GetString("Web_Settings_DateFormat_Browser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Systemwide date display format.
         /// </summary>
         public static string Web_Settings_DateFormat_Detail {
@@ -21112,6 +21121,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to These are the defaults for all users. Each user can choose their own language, date format, time format and time zone in their profile..
+        /// </summary>
+        public static string Web_Settings_Region_UserOverrideHint {
+            get {
+                return ResourceManager.GetString("Web_Settings_Region_UserOverrideHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Active mode.
         /// </summary>
         public static string Web_Settings_Search_ActiveMode {
@@ -21940,6 +21958,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to As in browser.
+        /// </summary>
+        public static string Web_Settings_TimeFormat_Browser {
+            get {
+                return ResourceManager.GetString("Web_Settings_TimeFormat_Browser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Systemwide time display format.
         /// </summary>
         public static string Web_Settings_TimeFormat_Detail {
@@ -21958,7 +21985,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Schedules (backup jobs, maintenance, database backup, sync) and the times in e-mails follow this time zone. Saved schedules keep their clock times when it changes. The interface always shows times in your device&apos;s time zone (currently {0})..
+        ///   Looks up a localized string similar to Schedules (backup jobs, maintenance, database backup, sync) and the times in e-mails follow this time zone. Saved schedules keep their clock times when it changes. The interface shows times in your device&apos;s time zone (currently {0}) unless a user chose their own in their profile..
         /// </summary>
         public static string Web_Settings_TimeZone_Hint {
             get {
@@ -24051,6 +24078,78 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_User_PasswordsDoNotMatch {
             get {
                 return ResourceManager.GetString("Web_User_PasswordsDoNotMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browser ({0}).
+        /// </summary>
+        public static string Web_User_Region_BrowserZone {
+            get {
+                return ResourceManager.GetString("Web_User_Region_BrowserZone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date format.
+        /// </summary>
+        public static string Web_User_Region_DateFormat {
+            get {
+                return ResourceManager.GetString("Web_User_Region_DateFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default ({0}).
+        /// </summary>
+        public static string Web_User_Region_Default {
+            get {
+                return ResourceManager.GetString("Web_User_Region_Default", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your personal language, date and time display. &quot;Default&quot; uses the server-wide language and date/time format (by default the format of your browser) and the time zone of your browser. Saved with your account, so every device shows the same..
+        /// </summary>
+        public static string Web_User_Region_Info {
+            get {
+                return ResourceManager.GetString("Web_User_Region_Info", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Language.
+        /// </summary>
+        public static string Web_User_Region_Language {
+            get {
+                return ResourceManager.GetString("Web_User_Region_Language", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Time format.
+        /// </summary>
+        public static string Web_User_Region_TimeFormat {
+            get {
+                return ResourceManager.GetString("Web_User_Region_TimeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Time zone.
+        /// </summary>
+        public static string Web_User_Region_TimeZone {
+            get {
+                return ResourceManager.GetString("Web_User_Region_TimeZone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Language &amp; region.
+        /// </summary>
+        public static string Web_User_Region_Title {
+            get {
+                return ResourceManager.GetString("Web_User_Region_Title", resourceCulture);
             }
         }
         

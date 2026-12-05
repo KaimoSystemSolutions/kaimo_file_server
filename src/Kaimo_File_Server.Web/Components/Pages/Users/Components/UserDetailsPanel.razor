@@ -378,6 +378,11 @@
 
         <UserSecondFactor User="user" />
 
+        @if (VM.IsViewingSelf)
+        {
+            <UserRegionPreferences User="user" />
+        }
+
         @* One list for every role assignment; Global (the whole system) is just the topmost
            department. Rows keep their inline removal (plans/detail-view-layout.md §9). *@
         <DetailSection Title="@Resources.Web_Admin_ScopedAssignments">

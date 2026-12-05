@@ -72,11 +72,11 @@ else
                         <input id="smtp-host" class="edit-input mail-server__wide" placeholder="smtp.example.com" @bind="VM.Settings.Host" />
                     </div>
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label" for="smtp-security">
+                        <label class="settings-field-label">
                             @R("Web_MailServer_Security")
                             <InfoButton Text="@R("Web_MailServer_Security_Help")" />
                         </label>
-                        <select id="smtp-security" class="edit-input mail-server__select" @bind="VM.Settings.Security" @bind:after="VM.Settings.ApplySecurityDefaultPort">
+                        <select id="smtp-security" class="edit-input mail-server__select" aria-label="@R("Web_MailServer_Security")" @bind="VM.Settings.Security" @bind:after="VM.Settings.ApplySecurityDefaultPort">
                             <option value="@SmtpSecurity.Auto">@R("Web_MailServer_Security_Auto")</option>
                             <option value="@SmtpSecurity.StartTls">STARTTLS</option>
                             <option value="@SmtpSecurity.SslOnConnect">SSL/TLS</option>
@@ -91,8 +91,8 @@ else
 
                 case MailTab.Auth:
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label" for="smtp-auth">@R("Web_MailServer_AuthMode")</label>
-                        <select id="smtp-auth" class="edit-input mail-server__select" @bind="VM.Settings.AuthMode">
+                        <label class="settings-field-label">@R("Web_MailServer_AuthMode")</label>
+                        <select id="smtp-auth" class="edit-input mail-server__select" aria-label="@R("Web_MailServer_AuthMode")" @bind="VM.Settings.AuthMode">
                             <option value="@SmtpAuthMode.Password">@R("Web_MailServer_Auth_Password")</option>
                             <option value="@SmtpAuthMode.None">@R("Web_MailServer_Auth_None")</option>
                         </select>

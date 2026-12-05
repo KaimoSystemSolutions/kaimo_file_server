@@ -1573,7 +1573,7 @@
     <value>Server-Zeitzone</value>
   </data>
   <data name="Web_Settings_TimeZone_Hint" xml:space="preserve">
-    <value>Nach dieser Zeitzone richten sich Zeitpläne (Backup-Jobs, Wartung, Datenbank-Backup, Synchronisation) und die Uhrzeiten in E-Mails. Gespeicherte Zeitpläne behalten beim Wechsel ihre Uhrzeit. Die Oberfläche zeigt Zeiten immer in der Zeitzone deines Geräts (derzeit {0}).</value>
+    <value>Nach dieser Zeitzone richten sich Zeitpläne (Backup-Jobs, Wartung, Datenbank-Backup, Synchronisation) und die Uhrzeiten in E-Mails. Gespeicherte Zeitpläne behalten beim Wechsel ihre Uhrzeit. Die Oberfläche zeigt Zeiten in der Zeitzone deines Geräts (derzeit {0}), sofern ein Benutzer in seinem Profil keine eigene gewählt hat.</value>
   </data>
   <data name="Web_Settings_TimeZone_SaveFailed" xml:space="preserve">
     <value>Die Zeitzone konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten.</value>
@@ -8322,5 +8322,38 @@
   </data>
   <data name="Web_FileServices_DisableTextNoCount" xml:space="preserve">
     <value>Benutzer verlieren den Zugriff auf {0}. Ihre Häkchen unter „Dienstzugriff“ bleiben erhalten und gelten wieder, sobald der Dienst eingeschaltet ist. Wirksam nach dem Speichern.</value>
+  </data>
+  <data name="Web_User_Region_Title" xml:space="preserve">
+    <value>Sprache &amp; Region</value>
+  </data>
+  <data name="Web_User_Region_Info" xml:space="preserve">
+    <value>Deine persönliche Sprache sowie Datums- und Zeitanzeige. „Standard“ verwendet die serverweite Sprache und das serverweite Datums-/Zeitformat (standardmäßig das Format deines Browsers) und die Zeitzone deines Browsers. Wird mit deinem Konto gespeichert, damit jedes Gerät dasselbe anzeigt.</value>
+  </data>
+  <data name="Web_User_Region_Language" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="Web_User_Region_DateFormat" xml:space="preserve">
+    <value>Datumsformat</value>
+  </data>
+  <data name="Web_User_Region_TimeFormat" xml:space="preserve">
+    <value>Zeitformat</value>
+  </data>
+  <data name="Web_User_Region_TimeZone" xml:space="preserve">
+    <value>Zeitzone</value>
+  </data>
+  <data name="Web_User_Region_Default" xml:space="preserve">
+    <value>Standard ({0})</value>
+  </data>
+  <data name="Web_User_Region_BrowserZone" xml:space="preserve">
+    <value>Browser ({0})</value>
+  </data>
+  <data name="Web_Settings_DateFormat_Browser" xml:space="preserve">
+    <value>Wie im Browser</value>
+  </data>
+  <data name="Web_Settings_TimeFormat_Browser" xml:space="preserve">
+    <value>Wie im Browser</value>
+  </data>
+  <data name="Web_Settings_Region_UserOverrideHint" xml:space="preserve">
+    <value>Dies sind die Standardwerte für alle Benutzer. Jeder Benutzer kann in seinem Profil eine eigene Sprache, ein eigenes Datums- und Zeitformat sowie eine eigene Zeitzone wählen.</value>
   </data>
 </root>

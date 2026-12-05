@@ -57,6 +57,7 @@ internal static class ViewModelSetup
         builder.Services.AddScoped<LoginProtectionSettingsViewModel>();
         builder.Services.AddScoped<SmbLockViewModel>();
         builder.Services.AddScoped<UserSecondFactorViewModel>();
+        builder.Services.AddScoped<UserRegionPreferencesViewModel>();
         builder.Services.AddScoped<SecondFactorSettingsViewModel>();
         builder.Services.AddScoped<NotificationsViewModel>();
         builder.Services.AddScoped<CloudAccessViewModel>();

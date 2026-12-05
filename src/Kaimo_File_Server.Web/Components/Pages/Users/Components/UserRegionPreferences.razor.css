@@ -1,0 +1,11 @@
+.user-region-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 420px;
+    margin-top: var(--space-2);
+}
+
+    .user-region-form > .btn-primary {
+        align-self: flex-start;
+    }

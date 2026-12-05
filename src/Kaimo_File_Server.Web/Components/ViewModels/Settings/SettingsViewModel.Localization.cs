@@ -26,6 +26,7 @@ public partial class SettingsViewModel
     /// <summary>Available date formats: key → resx label key for the option.</summary>
     public static readonly Dictionary<string, string> AvailableDateFormats = new()
     {
+        [DateFormatService.BrowserFormat] = "Web_Settings_DateFormat_Browser",
         ["iso"] = "Web_Settings_DateFormat_Iso",
         ["european"] = "Web_Settings_DateFormat_European",
         ["american"] = "Web_Settings_DateFormat_American",
@@ -37,6 +38,7 @@ public partial class SettingsViewModel
     /// <summary>Available time formats: key → resx label key for the option.</summary>
     public static readonly Dictionary<string, string> AvailableTimeFormats = new()
     {
+        [DateFormatService.BrowserFormat] = "Web_Settings_TimeFormat_Browser",
         ["24h"] = "Web_Settings_TimeFormat_24h",
         ["12h"] = "Web_Settings_TimeFormat_12h",
     };
@@ -64,6 +66,14 @@ public partial class SettingsViewModel
         if (!zones.Any(z => z.Id == current.Id))
             zones.Insert(1, current);
         return zones;
+    }
+
+    /// <summary>"(UTC+01:00) Europe/Berlin" with the offset in force right now.</summary>
+    public static string TimeZoneLabel(TimeZoneInfo zone)
+    {
+        var offset = zone.GetUtcOffset(DateTime.UtcNow);
+        var sign = offset < TimeSpan.Zero ? "-" : "+";
+        return $"(UTC{sign}{offset.Duration():hh\\:mm}) {zone.Id.Replace('_', ' ')}";
     }
 
     public async Task<bool> SaveTimeZoneAsync()

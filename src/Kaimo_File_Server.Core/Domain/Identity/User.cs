@@ -48,6 +48,18 @@ namespace Kaimo_File_Server.Core.Domain.Identity
         /// <summary>MIME type of <see cref="Photo"/> (e.g. <c>image/jpeg</c>), used when rendering.</summary>
         public string? PhotoContentType { get; set; }
 
+        /// <summary>Own interface language (e.g. <c>en</c>); null = the global default language.</summary>
+        public string? PreferredLanguage { get; set; }
+
+        /// <summary>Own date display format (<c>browser</c>, <c>iso</c>, …); null = the global default.</summary>
+        public string? PreferredDateFormat { get; set; }
+
+        /// <summary>Own time display format (<c>browser</c>, <c>24h</c>, <c>12h</c>); null = the global default.</summary>
+        public string? PreferredTimeFormat { get; set; }
+
+        /// <summary>Own IANA time zone for the web UI; null = the browser's zone.</summary>
+        public string? PreferredTimeZone { get; set; }
+
         /// <summary>
         /// When <c>false</c>, the account is locked and all authentication
         /// attempts are rejected regardless of correct credentials.

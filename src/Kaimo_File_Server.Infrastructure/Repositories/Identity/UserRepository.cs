@@ -380,6 +380,34 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
         }
 
         /// <inheritdoc />
+        // SaveChanges path (see UpdatePersonalNamesAsync) so the read-only demo guard applies.
+        public async Task UpdateRegionPreferencesAsync(
+            Guid userId, string? language, string? dateFormat, string? timeFormat, string? timeZone)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+
+            var user = await db.Users.FindAsync(userId)
+                ?? throw new KeyNotFoundException($"User {userId} not found");
+
+            user.PreferredLanguage = language;
+            user.PreferredDateFormat = dateFormat;
+            user.PreferredTimeFormat = timeFormat;
+            user.PreferredTimeZone = timeZone;
+
+            await db.SaveChangesAsync();
+        }
+
+        /// <inheritdoc />
+        public async Task<string?> GetPreferredLanguageAsync(Guid userId)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            return await db.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.PreferredLanguage)
+                .FirstOrDefaultAsync();
+        }
+
+        /// <inheritdoc />
         public async Task UpdateHomeDirectoryEnabledAsync(Guid userId, bool enabled)
         {
             await using var db = await dbFactory.CreateDbContextAsync();

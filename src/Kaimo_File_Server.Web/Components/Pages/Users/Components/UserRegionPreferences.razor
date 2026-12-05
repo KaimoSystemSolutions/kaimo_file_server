@@ -1,0 +1,102 @@
+@using System.Globalization
+@using Kaimo_File_Server.Core.Domain.Identity
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.Components.ViewModels
+@inject UserRegionPreferencesViewModel VM
+@inject DateFormatService DateFmt
+@inject NavigationManager Nav
+
+@*
+    User details → language & region of the own account (shown only on the own profile).
+    Blank = default: the global language, the global date/time format (by default the
+    browser's) and the browser's time zone. Saving reloads the page, so the new language
+    applies everywhere. Starts collapsed: rarely needed, the user opens it when wanted.
+*@
+
+<DetailSection Title="@R("Web_User_Region_Title")" InitiallyCollapsed>
+    <TitleInfo>
+        <InfoButton Text="@R("Web_User_Region_Info")" />
+    </TitleInfo>
+    <Body>
+        @if (VM.ErrorMessage is not null)
+        {
+            <div class="error-banner" role="alert">@VM.ErrorMessage</div>
+        }
+        <div class="user-region-form admin-compact">
+            <div class="form-group">
+                <label>@R("Web_User_Region_Language")</label>
+                <select id="region-language" class="edit-input" aria-label="@R("Web_User_Region_Language")" @bind="VM.Language" disabled="@VM.IsSaving">
+                    <option value="">@Default(LanguageName(VM.GlobalLanguage))</option>
+                    @foreach (var lang in SettingsViewModel.AvailableLanguages)
+                    {
+                        <option value="@lang.Key">@lang.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>@R("Web_User_Region_DateFormat")</label>
+                <select id="region-date" class="edit-input" aria-label="@R("Web_User_Region_DateFormat")" @bind="VM.DateFormat" disabled="@VM.IsSaving">
+                    <option value="">@Default(DateExample(DateFmt.GlobalFormat))</option>
+                    @foreach (var fmt in SettingsViewModel.AvailableDateFormats)
+                    {
+                        <option value="@fmt.Key">@R(fmt.Value) (@DateExample(fmt.Key))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>@R("Web_User_Region_TimeFormat")</label>
+                <select id="region-time" class="edit-input" aria-label="@R("Web_User_Region_TimeFormat")" @bind="VM.TimeFormat" disabled="@VM.IsSaving">
+                    <option value="">@Default(TimeExample(DateFmt.GlobalTimeFormat))</option>
+                    @foreach (var fmt in SettingsViewModel.AvailableTimeFormats)
+                    {
+                        <option value="@fmt.Key">@R(fmt.Value) (@TimeExample(fmt.Key))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>@R("Web_User_Region_TimeZone")</label>
+                <select id="region-zone" class="edit-input" aria-label="@R("Web_User_Region_TimeZone")" @bind="VM.TimeZone" disabled="@VM.IsSaving">
+                    <option value="">@string.Format(R("Web_User_Region_BrowserZone"), DateFmt.DefaultZone.Id.Replace('_', ' '))</option>
+                    @foreach (var zone in SettingsViewModel.TimeZoneOptions(VM.TimeZone == "" ? null : VM.TimeZone))
+                    {
+                        <option value="@zone.Id">@SettingsViewModel.TimeZoneLabel(zone)</option>
+                    }
+                </select>
+            </div>
+            <button type="button" class="btn btn-primary" disabled="@VM.IsSaving" @onclick="SaveAsync">@R("Web_Button_Save")</button>
+        </div>
+    </Body>
+</DetailSection>
+
+@code {
+    [Parameter, EditorRequired] public User User { get; set; } = default!;
+
+    private Guid _loadedFor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (User.Id == _loadedFor) return;
+        _loadedFor = User.Id;
+        await VM.LoadAsync(User);
+    }
+
+    // A full reload starts a new circuit in the new language with the new formats.
+    private async Task SaveAsync()
+    {
+        if (await VM.SaveAsync())
+            Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+
+    private static string Default(string value) => string.Format(R("Web_User_Region_Default"), value);
+
+    private static string LanguageName(string key)
+        => SettingsViewModel.AvailableLanguages.TryGetValue(key, out var name) ? name : key;
+
+    private string DateExample(string format)
+        => DateFmt.ToLocal(DateTime.UtcNow).ToString(DateFmt.ResolveDatePattern(format), CultureInfo.InvariantCulture);
+
+    private string TimeExample(string format)
+        => DateFmt.ToLocal(DateTime.UtcNow).ToString(DateFmt.ResolveTimePattern(format), CultureInfo.InvariantCulture);
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

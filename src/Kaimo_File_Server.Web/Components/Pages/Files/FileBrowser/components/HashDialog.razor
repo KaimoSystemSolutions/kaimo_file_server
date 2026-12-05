@@ -29,8 +29,8 @@
             </div>
 
             <div class="properties-body hash-body">
-                <label class="hash-field-label" for="hash-algo">@Resources.Web_Hash_Algorithm</label>
-                <select id="hash-algo" class="edit-input"
+                <label class="hash-field-label">@Resources.Web_Hash_Algorithm</label>
+                <select id="hash-algo" class="edit-input" aria-label="@Resources.Web_Hash_Algorithm"
                         value="@_algorithm.Name"
                         @onchange="OnAlgorithmChanged">
                     @foreach (var algo in Algorithms)

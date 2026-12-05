@@ -11,15 +11,20 @@
 
     apply();
 
-    // The server runs in UTC and renders times in the browser's zone; App.razor reads
-    // this cookie when the page loads (DateFormatService.UseClientZone).
-    try {
-        var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if (zone)
-            document.cookie = 'kaimo_tz=' + encodeURIComponent(zone) + '; path=/; max-age=31536000; samesite=lax'
+    // The server runs in UTC and renders times in the browser's zone and, by default, with
+    // the browser locale's date/time patterns; App.razor reads these cookies when the page
+    // loads (DateFormatService.UseClientZone / UseClientLocale).
+    function setCookie(name: string, value: string | undefined) {
+        if (value)
+            document.cookie = name + '=' + encodeURIComponent(value) + '; path=/; max-age=31536000; samesite=lax'
                 + (location.protocol === 'https:' ? '; secure' : '');
+    }
+    try {
+        var options = Intl.DateTimeFormat().resolvedOptions();
+        setCookie('kaimo_tz', options.timeZone);
+        setCookie('kaimo_locale', options.locale);
     } catch {
-        // No Intl time zone support: the server time zone is used.
+        // No Intl support: the server time zone and ISO / 24 h formats are used.
     }
 
     // Blazor's enhanced navigation merges the fetched page into the document, <html>

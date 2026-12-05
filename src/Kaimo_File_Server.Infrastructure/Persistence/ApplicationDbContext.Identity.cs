@@ -33,6 +33,10 @@ public partial class ApplicationDbContext
             entity.Property(e => e.LastName).HasMaxLength(100);
             // Photo is stored as bytea; upload size is capped in the application layer.
             entity.Property(e => e.PhotoContentType).HasMaxLength(100);
+            entity.Property(e => e.PreferredLanguage).HasMaxLength(16);
+            entity.Property(e => e.PreferredDateFormat).HasMaxLength(16);
+            entity.Property(e => e.PreferredTimeFormat).HasMaxLength(16);
+            entity.Property(e => e.PreferredTimeZone).HasMaxLength(64);
             entity.Property(e => e.IsEnabled).IsRequired().HasDefaultValue(true);
             entity.Property(e => e.CanChangePassword).IsRequired().HasDefaultValue(true);
             entity.Property(e => e.HomeDirectoryEnabled).IsRequired().HasDefaultValue(true);

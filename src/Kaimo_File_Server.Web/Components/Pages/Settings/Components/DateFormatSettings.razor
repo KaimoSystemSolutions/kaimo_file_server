@@ -44,10 +44,12 @@
                     }
                 </span>
                 <span class="dateformat-card-example">@TimeExample(fmt.Key)</span>
-                <span class="dateformat-card-pattern">@DateFormatService.TimePatternFor(fmt.Key)</span>
+                <span class="dateformat-card-pattern">@Unquote(DateFmt.ResolveTimePattern(fmt.Key))</span>
             </label>
         }
     </div>
+
+    <p class="form-hint">@R("Web_Settings_Region_UserOverrideHint")</p>
 
     <div class="settings-row dateformat-actions">
         <button class="btn-primary" @onclick="Save">@Resources.Web_Settings_Button_Save</button>
@@ -67,16 +69,20 @@
 
     private static string Label(string key) => Resources.ResourceManager.GetString(key) ?? key;
 
+    private static string R(string key) => Label(key);
+
     // Live example rendered with the same patterns the display service uses; the
     // date example follows the currently selected time format so the two agree.
     private string Example(string format)
         => DateFmt.ToLocal(DateTime.UtcNow).ToString(
-            $"{DateFormatService.PatternFor(format).date} {DateFormatService.TimePatternFor(VM.SelectedTimeFormat)}",
+            $"{DateFmt.ResolveDatePattern(format)} {DateFmt.ResolveTimePattern(VM.SelectedTimeFormat)}",
             CultureInfo.InvariantCulture);
 
     private string TimeExample(string timeFormat)
-        => DateFmt.ToLocal(DateTime.UtcNow).ToString(DateFormatService.TimePatternFor(timeFormat), CultureInfo.InvariantCulture);
+        => DateFmt.ToLocal(DateTime.UtcNow).ToString(DateFmt.ResolveTimePattern(timeFormat), CultureInfo.InvariantCulture);
 
-    private static string Pattern(string format)
-        => DateFormatService.PatternFor(format).date;
+    private string Pattern(string format) => Unquote(DateFmt.ResolveDatePattern(format));
+
+    // Browser patterns quote their separators; the preview shows them plain.
+    private static string Unquote(string pattern) => pattern.Replace("'", "");
 }

@@ -482,8 +482,11 @@
             await StartPasswordChangeEnforcementAsync();
 
         // Load the global date-display format once for the whole circuit (uses the
-        // DbContext, which is available here — unlike the theme init in OnAfterRender).
+        // DbContext, which is available here — unlike the theme init in OnAfterRender),
+        // then the signed-in user's own formats and time zone on top.
         await DateFmt.InitializeAsync();
+        if (_currentUser?.User is { } me)
+            DateFmt.ApplyUserPreferences(me.PreferredDateFormat, me.PreferredTimeFormat, me.PreferredTimeZone);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

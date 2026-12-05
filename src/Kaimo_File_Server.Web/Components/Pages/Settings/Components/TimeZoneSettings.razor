@@ -9,23 +9,15 @@
         <select class="edit-input settings-select" aria-label="@R("Web_Settings_TimeZone_Detail")" @bind="VM.SelectedTimeZone">
             @foreach (var zone in SettingsViewModel.TimeZoneOptions(VM.SelectedTimeZone))
             {
-                <option value="@zone.Id">@Label(zone)</option>
+                <option value="@zone.Id">@SettingsViewModel.TimeZoneLabel(zone)</option>
             }
         </select>
     </div>
-    <p class="form-hint">@string.Format(R("Web_Settings_TimeZone_Hint"), DateFmt.Zone.Id)</p>
+    <p class="form-hint">@string.Format(R("Web_Settings_TimeZone_Hint"), DateFmt.DefaultZone.Id)</p>
 </div>
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
-
-    // "(UTC+01:00) Europe/Berlin" with the offset in force right now.
-    private static string Label(TimeZoneInfo zone)
-    {
-        var offset = zone.GetUtcOffset(DateTime.UtcNow);
-        var sign = offset < TimeSpan.Zero ? "-" : "+";
-        return $"(UTC{sign}{offset.Duration():hh\\:mm}) {zone.Id.Replace('_', ' ')}";
-    }
 }
