@@ -30,6 +30,9 @@ internal sealed partial class CloudSyncEngine
     // does not is newly created.
     private readonly SyncManifest? _previousManifest;
 
+    // Push only: the previous run's index; folders that match it are not listed remotely.
+    private readonly SyncManifest? _pushIndex;
+
     // Accumulator for every path that remains present after this run.
     private readonly SyncManifest _newManifest = new();
 
@@ -81,6 +84,7 @@ internal sealed partial class CloudSyncEngine
         // instead of trusting its (possibly preserved, older) write time.
         bool applyDeletions = _options.SyncDeletions && mode == SyncMode.TwoWay;
         _previousManifest = applyDeletions ? previousManifest : null;
+        _pushIndex = mode == SyncMode.Push ? previousManifest : null;
     }
 
     /// <summary>Runs the synchronization and returns the manifest of the converged state.</summary>
@@ -101,6 +105,7 @@ internal sealed partial class CloudSyncEngine
         };
 
         _cancellationToken.ThrowIfCancellationRequested();
+        await ProbeRemoteRootAsync(remotePath.TrimEnd('/'));
 
         _progress.Update(SyncProgress.Text("Web_Jobs_CloudSync_Comparing", "Comparing files…"));
 
@@ -331,10 +336,17 @@ internal sealed partial class CloudSyncEngine
     /// give the directory the other side's time once its content is done (see
     /// <see cref="StampDirectoryAsync"/>).
     /// </returns>
+    /// <param name="localDirectory">
+    /// The local folder's own metadata when known; lets a push re-create the folder when it
+    /// turns out to be gone remotely.
+    /// </param>
     private async Task<(bool Local, bool Remote)> SyncDirectoryAsync(
-        string remoteDir, string localDir, bool isRoot)
+        string remoteDir, string localDir, bool isRoot, FileMetadata? localDirectory = null)
     {
         _cancellationToken.ThrowIfCancellationRequested();
+
+        if (await TryWalkUnchangedAsync(remoteDir, localDir) is { } unchanged)
+            return unchanged;
 
         // Listing failures on the configured root are hard errors (a removed or
         // inaccessible sync folder is a configuration problem, surfaced via
@@ -363,8 +375,14 @@ internal sealed partial class CloudSyncEngine
         {
             throw;
         }
-        catch (SyncDirectoryMissingException) when (!isRoot)
+        catch (SyncDirectoryMissingException missing) when (!isRoot)
         {
+            // A push index vouched for this folder, but it is gone remotely: upload it again
+            // now instead of silently skipping its new content until the next full scan.
+            if (IsRemoteFolderLostUnderIndex(missing, localDirectory))
+                return (false, await UploadDirectoryRecursiveAsync(localDir, remoteDir,
+                    localDirectory!.ModifiedAt, KnownCreatedAt(localDirectory)));
+
             // The subfolder was removed after its parent was listed (e.g. deleted
             // while this run walks the tree). Not a failure: the parent already
             // recorded it in the manifest, so the next run reconciles it like any
@@ -461,16 +479,11 @@ internal sealed partial class CloudSyncEngine
 
         if (local.IsDirectory)
         {
-            // Only record the new subtree in the manifest once its remote
-            // directory exists; otherwise a failed create would let a later
-            // run treat the local-only folder as remotely deleted.
-            if (!await TryTransferAsync(remoteChild, SyncFailureOperation.CreateDirectory,
-                    () => _remote.CreateDirectoryAsync(remoteChild, _cancellationToken)))
-                return (false, false);
-
-            _newManifest.Paths.Add(localChild);
-            await UploadDirectoryRecursiveAsync(localChild, remoteChild, local.ModifiedAt, KnownCreatedAt(local));
-            return (false, true);
+            // Creates the remote folder exactly once (SFTP and WebDAV reject a second mkdir) and
+            // records it in the manifest only once it exists; otherwise a failed create would let
+            // a later run treat the local-only folder as remotely deleted.
+            bool created = await UploadDirectoryRecursiveAsync(localChild, remoteChild, local.ModifiedAt, KnownCreatedAt(local));
+            return (false, created);
         }
 
         // A new remote copy: without a known creation time the modification time stands in for it.
@@ -479,7 +492,7 @@ internal sealed partial class CloudSyncEngine
         {
             // Manifest only on success: a file that failed to upload does
             // not exist remotely, so it must not look converged next run.
-            _newManifest.Paths.Add(localChild);
+            RecordPushIndex(localChild, local);
             return (false, true);
         }
 
@@ -548,7 +561,7 @@ internal sealed partial class CloudSyncEngine
         FileMetadata local, CloudItemMeta remote, string localChild, string remoteChild)
     {
         _newManifest.Paths.Add(localChild);
-        var changes = await SyncDirectoryAsync(remoteChild, localChild, isRoot: false);
+        var changes = await SyncDirectoryAsync(remoteChild, localChild, isRoot: false, local);
         await StampDirectoryAsync(localChild, remoteChild, changes, local, remote);
         return (false, false);
     }
@@ -569,14 +582,21 @@ internal sealed partial class CloudSyncEngine
 
         // An overwrite carries the source creation time only when it is earlier than the target's.
         if (newer > 0 && _mode != SyncMode.Pull)
-            return (false, await PushFileAsync(localChild, remoteChild,
-                local.Name, local.ModifiedAt, EarlierCreatedAt(KnownCreatedAt(local), remote.CreatedAt), local.Size));
+        {
+            bool pushed = await PushFileAsync(localChild, remoteChild,
+                local.Name, local.ModifiedAt, EarlierCreatedAt(KnownCreatedAt(local), remote.CreatedAt), local.Size);
+            // A failed push stays out of the index, so the next run reconciles the file again.
+            if (pushed)
+                RecordPushIndex(localChild, local);
+            return (false, pushed);
+        }
 
         if (newer < 0 && _mode != SyncMode.Push)
             return (await PullFileAsync(localChild, remoteChild,
                 remote.Name, remote.ModifiedAt, EarlierCreatedAt(remote.CreatedAt, KnownCreatedAt(local)), remote.Size, local), false);
 
         // Unchanged (or not allowed in this direction): still progress for the user.
+        RecordPushIndex(localChild, local);
         _progress.FileDone(Math.Max(local.Size, remote.Size));
         _progress.Update(SyncProgress.Text("Web_Jobs_CloudSync_Comparing", "Comparing files…"));
         return (false, false);
@@ -613,11 +633,11 @@ internal sealed partial class CloudSyncEngine
         string remoteDir,
         (bool Local, bool Remote) changes,
         FileMetadata? local,
-        CloudItemMeta remote)
+        CloudItemMeta? remote)
     {
         try
         {
-            if (changes.Local && !changes.Remote && remote.ModifiedAt > DateTime.MinValue)
+            if (changes.Local && !changes.Remote && remote is not null && remote.ModifiedAt > DateTime.MinValue)
                 await _local.SetModifiedAtAsync(localDir, _user, remote.ModifiedAt,
                     local is null ? remote.CreatedAt ?? remote.ModifiedAt : null);
             else if (changes.Remote && !changes.Local && local is not null && local.ModifiedAt > DateTime.MinValue)

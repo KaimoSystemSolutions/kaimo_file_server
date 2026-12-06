@@ -157,10 +157,18 @@ public sealed class CloudSyncExecutionService(
             // is only loaded (to detect deletions) when the option is on.
             bool isTwoWay = definition.Mode == SyncMode.TwoWay;
             bool applyDeletions = isTwoWay && definition.AdvancedSettings.SyncDeletions;
-            SyncManifest? previousManifest = applyDeletions
+            // Push trusts the previous run's index for the same local/remote pair until the
+            // periodic full scan is due (see SyncManifest.UsablePushIndex).
+            string? pushTarget = definition.Mode == SyncMode.Push
+                ? $"{storageConnection.Id:D}|{NormalizeRemotePath(folder.RemotePath)}|{share.Id:D}|{normalizedPath}"
+                : null;
+            DateTime runStartedUtc = DateTime.UtcNow;
+            SyncManifest? previousManifest = applyDeletions || pushTarget is not null
                 ? SyncManifest.Deserialize(
                     await syncDefinitions.GetManifestAsync(definition.Id, cancellationToken))
                 : null;
+            if (pushTarget is not null)
+                previousManifest = SyncManifest.UsablePushIndex(previousManifest, pushTarget, runStartedUtc);
             SyncManifest? newManifest;
             var failures = new List<SyncFailure>();
             try
@@ -249,6 +257,12 @@ public sealed class CloudSyncExecutionService(
             // Persist the converged tree after every run (two-way, for a ready
             // delete-propagation baseline; every mode, for the browser's local-only
             // detection). A connection that returns none keeps the previous one.
+            if (newManifest is not null && pushTarget is not null)
+            {
+                // A run without a usable index listed the remote: it restarts the interval.
+                newManifest.Target = pushTarget;
+                newManifest.FullScanAtUtc = previousManifest?.FullScanAtUtc ?? runStartedUtc;
+            }
             if (newManifest is not null)
                 await syncDefinitions.SaveManifestAsync(
                     definition.Id, newManifest.Serialize(), cancellationToken);

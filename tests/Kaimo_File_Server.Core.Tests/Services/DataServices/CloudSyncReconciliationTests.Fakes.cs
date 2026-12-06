@@ -119,8 +119,21 @@ public sealed partial class CloudSyncReconciliationTests
             DuringDownload?.Invoke();
         }
 
+        /// <summary>Folder creations of these normalized paths always fail.</summary>
+        public HashSet<string> HardFailCreateDirs { get; } = new();
+
+        /// <summary>Like SFTP and WebDAV: creating a folder that already exists fails.</summary>
+        public bool RejectExistingDirs { get; set; }
+
+        public int CreateDirCalls { get; private set; }
+
         public Task CreateDirectoryAsync(string path, CancellationToken ct = default)
         {
+            CreateDirCalls++;
+            if (HardFailCreateDirs.Contains(Normalize(path)))
+                throw new UnauthorizedAccessException($"mkdir denied for {Normalize(path)}");
+            if (RejectExistingDirs && _dirs.Contains(Normalize(path)))
+                throw new InvalidOperationException($"Failure: {Normalize(path)} exists");
             _dirs.Add(Normalize(path));
             return Task.CompletedTask;
         }
@@ -167,6 +180,8 @@ public sealed partial class CloudSyncReconciliationTests
         public int MaxListsInFlight { get; private set; }
         public Dictionary<string, int> TransientLists { get; } = new();
         public HashSet<string> HardFailLists { get; } = new();
+        /// <summary>Like real providers: listing a folder that does not exist (below the root) fails.</summary>
+        public bool MissingDirsThrow { get; set; }
         private int _listsInFlight;
 
         // Whole-tree listing: off by default (per-directory walk); can throw or omit folders.
@@ -248,6 +263,8 @@ public sealed partial class CloudSyncReconciliationTests
                 {
                     if (HardFailLists.Contains(key))
                         throw new UnauthorizedAccessException($"list denied for {key}");
+                    if (MissingDirsThrow && key.Length > 0 && !_dirs.Contains(Resolve(key)))
+                        throw new DirectoryNotFoundException($"no such folder: {key}");
                     if (TransientLists.TryGetValue(key, out int remaining) && remaining > 0)
                     {
                         TransientLists[key] = remaining - 1;

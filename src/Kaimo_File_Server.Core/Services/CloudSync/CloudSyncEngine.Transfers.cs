@@ -237,7 +237,8 @@ internal sealed partial class CloudSyncEngine
     /// Uploads a local-only directory tree while forwarding progress and the
     /// cancellation token into each provider call.
     /// </summary>
-    private async Task UploadDirectoryRecursiveAsync(
+    /// <returns>Whether the remote folder was created (its content may still have failed in part).</returns>
+    private async Task<bool> UploadDirectoryRecursiveAsync(
         string localDir,
         string remoteDir,
         DateTime localModifiedAt,
@@ -249,7 +250,10 @@ internal sealed partial class CloudSyncEngine
         // recorded and skipped rather than aborting the whole upload.
         if (!await TryTransferAsync(remoteDir, SyncFailureOperation.CreateDirectory,
                 () => _remote.CreateDirectoryAsync(remoteDir, _cancellationToken)))
-            return;
+            return false;
+        // Recorded only once it exists remotely: a push index must never vouch for a folder
+        // that was not created (the next run would skip it instead of retrying).
+        _newManifest.Paths.Add(localDir);
 
         IReadOnlyList<FileMetadata> children;
         try
@@ -262,14 +266,14 @@ internal sealed partial class CloudSyncEngine
         }
         catch (DirectoryNotFoundException)
         {
-            // Deleted locally mid-run; the caller already recorded it in the
-            // manifest, so the next run removes the just-created remote folder.
-            return;
+            // Deleted locally mid-run; it is already recorded in the manifest,
+            // so the next run removes the just-created remote folder.
+            return true;
         }
         catch (Exception exception)
         {
             _failures?.Add(new SyncFailure(localDir, SyncFailureOperation.List, exception.Message));
-            return;
+            return true;
         }
 
         foreach (var item in children)
@@ -285,7 +289,6 @@ internal sealed partial class CloudSyncEngine
 
             if (item.IsDirectory)
             {
-                _newManifest.Paths.Add(localChild);
                 await UploadDirectoryRecursiveAsync(localChild, remoteChild, item.ModifiedAt, KnownCreatedAt(item));
             }
             else
@@ -298,7 +301,7 @@ internal sealed partial class CloudSyncEngine
 
                 if (await PushFileAsync(localChild, remoteChild, item.Name, item.ModifiedAt,
                         KnownCreatedAt(item) ?? item.ModifiedAt, item.Size))
-                    _newManifest.Paths.Add(localChild);
+                    RecordPushIndex(localChild, item);
             }
         }
 
@@ -314,6 +317,8 @@ internal sealed partial class CloudSyncEngine
         {
             // Best-effort: the remote folder then just keeps the upload time.
         }
+
+        return true;
     }
 
     /// <summary>
