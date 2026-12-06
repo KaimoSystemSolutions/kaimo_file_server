@@ -189,33 +189,40 @@ public partial class FileServiceTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => _sut.ListAsync("dir", ctx));
 
-        _storageMock.Verify(s => s.ExistsAsync(It.IsAny<string>()), Times.Never);
+        // Authorized before storage is touched: no existence oracle for a denied folder.
+        _storageMock.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ListAsync_NonExistentDirectory_ThrowsDirectoryNotFound()
     {
+        // The storage listing itself refuses a missing folder (or a file path) instead of
+        // returning it as empty; no separate existence probes beforehand.
         var ctx = CreateContext();
         AllowAccess(FilePermission.ListReadData);
-        _storageMock.Setup(s => s.ExistsAsync("missing")).ReturnsAsync(false);
+        _storageMock.Setup(s => s.ListAsync("missing"))
+            .ThrowsAsync(new DirectoryNotFoundException("Directory 'missing' does not exist."));
 
         await Assert.ThrowsAsync<DirectoryNotFoundException>(
             () => _sut.ListAsync("missing", ctx));
 
-        _storageMock.Verify(s => s.ListAsync(It.IsAny<string>()), Times.Never);
+        _storageMock.Verify(s => s.ExistsAsync(It.IsAny<string>()), Times.Never);
+        _storageMock.Verify(s => s.IsDirectoryAsync(It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
-    public async Task ListAsync_FilePath_ThrowsDirectoryNotFound()
+    public async Task ListAsync_ExistingDirectory_ListsWithoutSeparateExistenceProbes()
     {
         var ctx = CreateContext();
         AllowAccess(FilePermission.ListReadData);
-        _storageMock.Setup(s => s.ExistsAsync("document.txt")).ReturnsAsync(true);
-        _storageMock.Setup(s => s.IsDirectoryAsync("document.txt")).ReturnsAsync(false);
+        _storageMock.Setup(s => s.ListAsync("dir")).ReturnsAsync([]);
+        _aclMock.Setup(a => a.HasAccessBatchAsync(
+                ctx, _shareId, It.IsAny<IReadOnlyList<(string, bool)>>(), FilePermission.ListReadData))
+            .ReturnsAsync(new Dictionary<string, bool>());
 
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(
-            () => _sut.ListAsync("document.txt", ctx));
+        Assert.Empty(await _sut.ListAsync("dir", ctx));
 
-        _storageMock.Verify(s => s.ListAsync(It.IsAny<string>()), Times.Never);
+        _storageMock.Verify(s => s.ExistsAsync(It.IsAny<string>()), Times.Never);
+        _storageMock.Verify(s => s.IsDirectoryAsync(It.IsAny<string>()), Times.Never);
     }
 }

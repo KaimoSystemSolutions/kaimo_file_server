@@ -345,8 +345,9 @@ internal sealed partial class CloudSyncEngine
     {
         _cancellationToken.ThrowIfCancellationRequested();
 
-        if (await TryWalkUnchangedAsync(remoteDir, localDir) is { } unchanged)
-            return unchanged;
+        var (unchanged, walkedListing) = await TryWalkUnchangedAsync(remoteDir, localDir);
+        if (unchanged is { } done)
+            return done;
 
         // Listing failures on the configured root are hard errors (a removed or
         // inaccessible sync folder is a configuration problem, surfaced via
@@ -365,7 +366,8 @@ internal sealed partial class CloudSyncEngine
                 : await Guard(SyncEndpoint.Remote,
                     () => ListRemoteWithRetryAsync(remoteDir));
 
-            localItems = (await Guard(SyncEndpoint.Local,
+            // An indexed push already listed this folder locally to compare it with the index.
+            localItems = (walkedListing ?? await Guard(SyncEndpoint.Local,
                     () => _local.ListAsync(localDir, _user)))
                 .ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
 

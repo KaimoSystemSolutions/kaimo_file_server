@@ -75,6 +75,36 @@ public sealed partial class CloudSyncReconciliationTests
     }
 
     [Fact]
+    public async Task Push_WithIndex_ChangedFolder_IsListedLocallyOnlyOnce()
+    {
+        var (remote, local) = PushTree();
+        var index = await PushAsync(remote, local, index: null);
+        local.PutFile("sub/deep/c.txt", "changed", Time(20));
+        local.ListCalls.Clear();
+
+        await PushAsync(remote, local, index);
+
+        Assert.Equal(["", "sub", "sub/deep"], local.ListCalls.Order());
+    }
+
+    [Fact]
+    public async Task Push_WithIndex_SweepsAbandonedUploadsOnlyInChangedFolders()
+    {
+        // Housekeeping only: unchanged folders are swept by the periodic full run instead.
+        var (remote, local) = PushTree();
+        var index = await PushAsync(remote, local, index: null);
+        local.AbandonedUploadSweeps.Clear();
+        local.PutFile("sub/deep/c.txt", "changed", Time(20));
+
+        await PushAsync(remote, local, index);
+        Assert.Equal(["sub/deep"], local.AbandonedUploadSweeps);
+
+        local.AbandonedUploadSweeps.Clear();
+        await PushAsync(remote, local, index: null);
+        Assert.Equal(["", "sub", "sub/deep"], local.AbandonedUploadSweeps.Order());
+    }
+
+    [Fact]
     public async Task Push_WithIndex_NewFolder_IsUploaded()
     {
         var (remote, local) = PushTree();

@@ -362,9 +362,13 @@ public sealed partial class CloudSyncReconciliationTests
 
         public DateTime GetModified(string path) => _files[Normalize(path)].Modified;
 
+        /// <summary>Folders the engine listed, in order (normalized; repeats show a double listing).</summary>
+        public List<string> ListCalls { get; } = [];
+
         public Task<List<FileMetadata>> ListAsync(string directoryPath, UserContext user)
         {
             string key = Normalize(directoryPath);
+            ListCalls.Add(key);
             if (!DirExists(key))
                 throw new DirectoryNotFoundException($"Directory '{key}' does not exist.");
             var items = new List<FileMetadata>();

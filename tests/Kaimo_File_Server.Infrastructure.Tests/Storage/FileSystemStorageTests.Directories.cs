@@ -144,6 +144,63 @@ public partial class FileSystemStorageTests
     }
 
     [Fact]
+    public async Task ListAsync_FilePath_ThrowsDirectoryNotFound()
+    {
+        // FileService relies on this instead of probing existence first.
+        await _sut.WriteAsync("plain.txt", new MemoryStream([1]));
+
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => _sut.ListAsync("plain.txt"));
+    }
+
+    [Fact]
+    public void DescribeListedEntry_EntryRemovedAfterTheDirectoryRead_IsSkipped()
+    {
+        // A temp file deleted between the directory read and its stat (SMB save, atomic replace)
+        // is left out instead of failing the whole listing.
+        var gone = new FileInfo(Path.Combine(_testRoot, "gone.tmp"));
+
+        Assert.Null(new FileSystemStorage(_testRoot, Guid.NewGuid(), null).DescribeListedEntry(gone, ""));
+    }
+
+    [Fact]
+    public async Task DescribeListedEntry_ExistingFile_IsDescribed()
+    {
+        await _sut.WriteAsync("here.txt", new MemoryStream([1, 2, 3]));
+
+        var entry = new FileSystemStorage(_testRoot, Guid.NewGuid(), null).DescribeListedEntry(new FileInfo(Path.Combine(_testRoot, "here.txt")), "");
+
+        Assert.NotNull(entry);
+        Assert.Equal(3, entry.Size);
+        Assert.Equal("here.txt", entry.Path);
+    }
+
+    [Fact]
+    public async Task ListAsync_ListsFoldersBeforeFiles_WithTheirSizesAndTimes()
+    {
+        await _sut.WriteAsync("ordered/b.txt", new MemoryStream([1, 2]));
+        await _sut.CreateDirectoryAsync("ordered/z-dir");
+        await _sut.WriteAsync("ordered/a.txt", new MemoryStream([1]));
+        var folderTime = new DateTime(2020, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+        var fileTime = new DateTime(2021, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        Directory.SetLastWriteTimeUtc(Path.Combine(_testRoot, "ordered", "z-dir"), folderTime);
+        File.SetLastWriteTimeUtc(Path.Combine(_testRoot, "ordered", "b.txt"), fileTime);
+
+        var items = await _sut.ListAsync("ordered");
+
+        Assert.Equal(["z-dir", "a.txt", "b.txt"],
+            items.Select(i => i.Name).Take(1).Concat(items.Skip(1).Select(i => i.Name).Order()));
+        var folder = items[0];
+        Assert.True(folder.IsDirectory);
+        Assert.Equal("ordered/z-dir", folder.Path);
+        Assert.Equal(folderTime, folder.ModifiedAt);
+        var file = Assert.Single(items, i => i.Name == "b.txt");
+        Assert.Equal(2, file.Size);
+        Assert.Equal(fileTime, file.ModifiedAt);
+        Assert.Equal("ordered/b.txt", file.Path);
+        Assert.NotEqual(DateTime.MinValue, file.CreatedAt);
+    }
+
+    [Fact]
     public async Task ListAsync_MixedContent_ReturnsFilesAndDirs()
     {
         await _sut.CreateDirectoryAsync("mixed/subdir");

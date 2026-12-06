@@ -418,46 +418,58 @@ public partial class FileSystemStorage : IStorageEngine
             ? _rootPath
             : ToAbsolutePath(normalized);
 
-        var entries = new List<FileMetadata>();
+        // One directory read instead of one each for folders and files, and no separate existence
+        // check up front: a sync visits every folder, and on slow file systems each call counts.
+        var folders = new List<FileMetadata>();
+        var files = new List<FileMetadata>();
+        bool skipped = false;
+        try
+        {
+            foreach (var info in new DirectoryInfo(fullPath).EnumerateFileSystemInfos("*", WithoutLinks))
+            {
+                if (DescribeListedEntry(info, normalized) is { } entry)
+                    (entry.IsDirectory ? folders : files).Add(entry);
+                else
+                    skipped = true;
+            }
+        }
+        catch (IOException) when (!Directory.Exists(fullPath))
+        {
+            // Missing, or a file: never listed as an empty directory (see IStorageEngine.ListAsync).
+            throw new DirectoryNotFoundException($"Directory '{normalized}' does not exist.");
+        }
 
-        if (!Directory.Exists(fullPath))
+        // Entries vanish when the folder itself was removed or renamed mid-read: not a partial listing.
+        if (skipped && !Directory.Exists(fullPath))
             throw new DirectoryNotFoundException($"Directory '{normalized}' does not exist.");
 
-        foreach (var dir in Directory.GetDirectories(fullPath, "*", WithoutLinks))
-        {
-            var dirInfo = new DirectoryInfo(dir);
-            entries.Add(new FileMetadata
-            {
-                Id = Guid.Empty,
-                ShareId = _shareId,
-                Path = ShareRelativePath.Combine(normalized, dirInfo.Name),
-                Name = dirInfo.Name,
-                Size = 0,
-                IsDirectory = true,
-                CreatedAt = FileBirthTime.GetUtc(dirInfo),
-                ModifiedAt = dirInfo.LastWriteTimeUtc,
-                LastAccessedAt = dirInfo.LastAccessTimeUtc
-            });
-        }
+        folders.AddRange(files);
+        return Task.FromResult(folders);
+    }
 
-        foreach (var file in Directory.GetFiles(fullPath, "*", WithoutLinks))
-        {
-            var fileInfo = new FileInfo(file);
-            entries.Add(new FileMetadata
-            {
-                Id = Guid.Empty,
-                ShareId = _shareId,
-                Path = ShareRelativePath.Combine(normalized, fileInfo.Name),
-                Name = fileInfo.Name,
-                Size = fileInfo.Length,
-                IsDirectory = false,
-                CreatedAt = FileBirthTime.GetUtc(fileInfo),
-                ModifiedAt = fileInfo.LastWriteTimeUtc,
-                LastAccessedAt = fileInfo.LastAccessTimeUtc
-            });
-        }
+    /// <summary>
+    /// One listed entry, or <c>null</c> when it was removed after the directory read (a temp file
+    /// of an SMB save or an atomic replace): such an entry is left out instead of failing the
+    /// listing. The existence check reads the entry's status once; the properties below reuse it.
+    /// </summary>
+    internal FileMetadata? DescribeListedEntry(FileSystemInfo info, string normalizedDir)
+    {
+        if (!info.Exists)
+            return null;
 
-        return Task.FromResult(entries);
+        bool isDirectory = info is DirectoryInfo;
+        return new FileMetadata
+        {
+            Id = Guid.Empty,
+            ShareId = _shareId,
+            Path = ShareRelativePath.Combine(normalizedDir, info.Name),
+            Name = info.Name,
+            Size = isDirectory ? 0 : ((FileInfo)info).Length,
+            IsDirectory = isDirectory,
+            CreatedAt = FileBirthTime.GetUtc(info),
+            ModifiedAt = info.LastWriteTimeUtc,
+            LastAccessedAt = info.LastAccessTimeUtc
+        };
     }
 
     // ------------------ Directory Creation ------------------

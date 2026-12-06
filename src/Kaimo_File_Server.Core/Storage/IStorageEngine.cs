@@ -41,6 +41,11 @@ namespace Kaimo_File_Server.Core.Storage
         /// </summary>
         Task<string> MoveAsync(string oldPath, string newPath);
         Task<FileMetadata> GetMetadataAsync(string path);
+        /// <summary>
+        /// The direct children of a directory, folders first. Throws
+        /// <see cref="DirectoryNotFoundException"/> when the path is missing or is a file, never
+        /// returning it as an empty directory: callers rely on this instead of probing first.
+        /// </summary>
         Task<List<FileMetadata>> ListAsync(string directoryPath);
         Task CreateDirectoryAsync(string path);
         Task<bool> IsDirectoryAsync(string path);

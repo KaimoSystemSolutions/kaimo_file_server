@@ -16,13 +16,19 @@ internal sealed partial class CloudSyncEngine
 {
     /// <summary>
     /// Walks <paramref name="localDir"/> without listing the remote when every local entry
-    /// matches the index; returns <c>null</c> when it does not (or the folder cannot be listed),
-    /// and the caller reconciles the folder normally.
+    /// matches the index. Otherwise returns no result, and the caller reconciles the folder
+    /// normally with the local listing returned here (<c>null</c> when the folder could not be
+    /// listed; the regular path then lists it again and reports the failure).
     /// </summary>
-    private async Task<(bool Local, bool Remote)?> TryWalkUnchangedAsync(string remoteDir, string localDir)
+    /// <remarks>
+    /// Unlike the regular path, this one does not sweep abandoned uploads: that housekeeping
+    /// costs a write-permission check per folder, and the periodic full run still does it.
+    /// </remarks>
+    private async Task<((bool Local, bool Remote)? Result, List<FileMetadata>? Listing)> TryWalkUnchangedAsync(
+        string remoteDir, string localDir)
     {
         if (_pushIndex is null)
-            return null;
+            return (null, null);
 
         List<FileMetadata> items;
         try
@@ -35,15 +41,13 @@ internal sealed partial class CloudSyncEngine
         }
         catch (Exception)
         {
-            // The regular path lists the folder again and reports the failure.
-            return null;
+            return (null, null);
         }
 
         var synced = items.Where(item => IsSyncedEntry(item, $"{localDir}/{item.Name}")).ToList();
         if (!synced.All(item => IsIndexed(item, $"{localDir}/{item.Name}")))
-            return null;
+            return (null, items);
 
-        await DeleteAbandonedUploadsAsync(localDir);
         // Same progress as the regular path: skipped files count as done, internal entries not at all.
         foreach (var skipped in items.Where(item => !item.IsDirectory && _options.ShouldSkip(item.Name, item.Size)))
             _progress.FileDone(skipped.Size);
@@ -65,7 +69,7 @@ internal sealed partial class CloudSyncEngine
             await StampDirectoryAsync(localChild, remoteChild, changes, item, remote: null);
         }
 
-        return (false, false);
+        return ((false, false), items);
     }
 
     /// <summary>
