@@ -150,7 +150,8 @@ public sealed class CloudSyncExecutionService(
                 AdvancedSettings = definition.AdvancedSettings
             };
 
-            var fileService = fileServices.CreateForShare(share);
+            // One ACL session per run: share and department default are resolved once.
+            var fileService = fileServices.CreateForSyncRun(share);
 
             // Two-way runs always refresh the converged-state manifest so enabling
             // delete propagation later takes effect on the next run. The baseline

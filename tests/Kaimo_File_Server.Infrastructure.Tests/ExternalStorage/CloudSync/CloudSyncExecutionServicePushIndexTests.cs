@@ -84,7 +84,7 @@ public sealed class CloudSyncExecutionServicePushIndexTests
         providers.Setup(factory => factory.CreateOrLoad(_share.Id, It.IsAny<SyncedFolder>()))
             .Returns(_connection.Object);
         var files = new Mock<IFileServiceFactory>();
-        files.Setup(factory => factory.CreateForShare(It.IsAny<ShareDefinition>()))
+        files.Setup(factory => factory.CreateForSyncRun(It.IsAny<ShareDefinition>()))
             .Returns(Mock.Of<IFileService>());
 
         _sut = new CloudSyncExecutionService(

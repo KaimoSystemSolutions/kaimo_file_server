@@ -68,7 +68,7 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
         var providers = new Mock<ICloudProviderFactory>();
         providers.Setup(f => f.CreateOrLoad(share.Id, It.IsAny<SyncedFolder>())).Returns(connection.Object);
         var files = new Mock<IFileServiceFactory>();
-        files.Setup(f => f.CreateForShare(It.IsAny<ShareDefinition>())).Returns(Mock.Of<IFileService>());
+        files.Setup(f => f.CreateForSyncRun(It.IsAny<ShareDefinition>())).Returns(Mock.Of<IFileService>());
         var definitions = new Mock<ISyncDefinitionRepository>();
         definitions.Setup(r => r.GetBySharePathAsync(share.Id, "projects", It.IsAny<CancellationToken>()))
             .ReturnsAsync(definition);

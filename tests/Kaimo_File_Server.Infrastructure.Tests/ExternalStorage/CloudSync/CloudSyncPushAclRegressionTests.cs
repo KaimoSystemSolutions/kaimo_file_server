@@ -22,7 +22,7 @@ namespace Kaimo_File_Server.Infrastructure.Tests.ExternalStorage.CloudSync;
 /// default and the home-folder rules decide what reaches the remote, on a full run and on the
 /// indexed run that follows it.
 /// </summary>
-public sealed class CloudSyncPushAclRegressionTests : IDisposable
+public class CloudSyncPushAclRegressionTests : IDisposable
 {
     private const FilePermission ReadWrite = FilePermission.ReadAll | FilePermission.WriteAll;
 
@@ -138,11 +138,14 @@ public sealed class CloudSyncPushAclRegressionTests : IDisposable
         services.AddSingleton(depts.Object);
         services.AddSingleton(acls.Object);
         services.AddSingleton(_mgmt.Object);
-        var acl = new AclService(services.BuildServiceProvider());
+        var acl = CreateAcl(services.BuildServiceProvider());
 
         return new FileService(new FileSystemStorage(_root, share.Id, null), acl, null, share.Id,
             recycleRootDepth: share.RecycleRootDepth);
     }
+
+    /// <summary>The ACL service the file service checks with; the run-session variant overrides it.</summary>
+    protected virtual IAclService CreateAcl(IServiceProvider services) => new AclService(services);
 
     private UserContext Member() => new(_user, [], [], [], [_dept]);
 

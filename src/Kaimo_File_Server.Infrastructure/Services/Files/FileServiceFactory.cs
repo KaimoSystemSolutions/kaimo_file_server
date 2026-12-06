@@ -20,11 +20,16 @@ namespace Kaimo_File_Server.Infrastructure.Services.Files
         }
 
         public IFileService CreateForShare(ShareDefinition share)
+            => Create(share, new AclService(_serviceProvider));
+
+        public IFileService CreateForSyncRun(ShareDefinition share)
+            => Create(share, new AclRunSession(_serviceProvider));
+
+        private FileService Create(ShareDefinition share, IAclService aclService)
         {
             var shareId = share.Id;
             var sharePath = share.Path;
             var storage = new FileSystemStorage(sharePath, shareId, _serviceProvider);
-            var aclService = new AclService(_serviceProvider);
 
             // Versioning depends on a scoped DbContext, but the FileService lives
             // for the whole process — wrap it so each call gets its own DI scope.

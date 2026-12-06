@@ -143,14 +143,13 @@ public partial class AclService : IAclService
             aclByPath, hierarchy, normalizedPath, isDirectory);
 
         // Resolve department default ONCE for this share
-        var share = await sp.GetRequiredService<IShareRepository>().GetByIdAsync(shareId);
-        var deptDefault = await ResolveDepartmentDefaultAsync(userContext, share, sp);
+        var (share, deptDefault) = await ResolveShareContextAsync(userContext, shareId, sp);
 
         if (EvaluateAccess(effectiveAcl, userPrincipalIds, permission, deptDefault))
             return true;
 
         return share is { IsUserHomes: true } && EvaluateAccess(effectiveAcl, userPrincipalIds, permission,
-            await new HomeAccessGrant(userContext, sp).ForAsync(normalizedPath));
+            await CreateHomeGrant(userContext, sp).ForAsync(normalizedPath));
     }
 
     // ══════════════════════════════════════════
@@ -208,9 +207,8 @@ public partial class AclService : IAclService
         var allAcls = await aclRepo.GetAclsForPathsAsync(shareId, allPaths.ToList());
 
         // -- 3. Resolve department default ONCE for the entire batch --
-        var share = await sp.GetRequiredService<IShareRepository>().GetByIdAsync(shareId);
-        var deptDefault = await ResolveDepartmentDefaultAsync(userContext, share, sp);
-        var homeGrant = share is { IsUserHomes: true } ? new HomeAccessGrant(userContext, sp) : null;
+        var (share, deptDefault) = await ResolveShareContextAsync(userContext, shareId, sp);
+        var homeGrant = share is { IsUserHomes: true } ? CreateHomeGrant(userContext, sp) : null;
         // One read-only batch: the per-owner checks share the actor's assignments and the tree.
         using var evaluation = homeGrant?.BeginEvaluation();
 
@@ -235,6 +233,17 @@ public partial class AclService : IAclService
     // ══════════════════════════════════════════
     //  Department default resolution
     // ══════════════════════════════════════════
+
+    /// <summary>
+    /// Loads the share and the user's department default for one check.
+    /// <see cref="AclRunSession"/> overrides this to resolve both once per sync run.
+    /// </summary>
+    private protected virtual async Task<(ShareDefinition? Share, FilePermission DeptDefault)> ResolveShareContextAsync(
+        UserContext userContext, Guid shareId, IServiceProvider sp)
+    {
+        var share = await sp.GetRequiredService<IShareRepository>().GetByIdAsync(shareId);
+        return (share, await ResolveDepartmentDefaultAsync(userContext, share, sp));
+    }
 
     /// <summary>
     /// Resolves the effective department default FilePermission for a user on a share.
