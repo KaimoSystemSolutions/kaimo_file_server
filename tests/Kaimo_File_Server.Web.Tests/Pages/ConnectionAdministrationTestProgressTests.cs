@@ -116,16 +116,14 @@ public sealed class ConnectionAdministrationTestProgressTests
     }
 
     private static void Select(IRenderedComponent<ConnectionAdministration> cut, string name)
-    {
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button.connection-row"),
-            row => row.TextContent.Contains(name, StringComparison.Ordinal)));
-        cut.FindAll("button.connection-row")
+        // Retried: a background re-render (e.g. the running test) can replace the row's handler
+        // between FindAll and Click, which throws UnknownEventHandlerIdException.
+        => cut.WaitForAssertion(() => cut.FindAll("button.connection-row")
             .First(row => row.TextContent.Contains(name, StringComparison.Ordinal))
-            .Click();
-    }
+            .Click());
 
     private static void StartTest(IRenderedComponent<ConnectionAdministration> cut)
-        => cut.Find("button.btn-tinted--info").Click();
+        => cut.WaitForAssertion(() => cut.Find("button.btn-tinted--info").Click());
 
     private static string DetailTitle(IRenderedComponent<ConnectionAdministration> cut)
         => cut.Find(".detail-head-title").TextContent.Trim();
