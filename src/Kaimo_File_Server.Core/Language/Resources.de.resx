@@ -745,7 +745,7 @@
     <value>Suche...</value>
   </data>
   <data name="Web_Search_NoResults" xml:space="preserve">
-    <value>Keine Dateien gefunden</value>
+    <value>Keine Treffer gefunden</value>
   </data>
   <data name="Web_Search_Clear" xml:space="preserve">
     <value>Suche löschen</value>
