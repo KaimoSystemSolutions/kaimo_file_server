@@ -61,6 +61,13 @@ public sealed class ProtocolStorageProviderTests : IDisposable
         Assert.Equal(
             Expected("report.pdf"),
             RsyncProcessRunner.ReceivedFileAbsolutePath(root, ">f.st...... report.pdf"));
+        // rsync escapes non-ASCII bytes in the container's C locale.
+        Assert.Equal(
+            Expected("docs/Übersicht.txt"),
+            RsyncProcessRunner.ReceivedFileAbsolutePath(root, @">f+++++++++ docs/\#303\#234bersicht.txt"));
+        Assert.Null(RsyncProcessRunner.ReceivedFileAbsolutePath(root, @">f+++++++++ \#056\#056/escape.txt"));
+        // A name that is not UTF-8 (Latin-1 "Büro") cannot be rebuilt exactly; no wrong path is guessed.
+        Assert.Null(RsyncProcessRunner.ReceivedFileAbsolutePath(root, @">f+++++++++ B\#374ro.txt"));
 
         // Not local content additions → skipped.
         Assert.Null(RsyncProcessRunner.ReceivedFileAbsolutePath(root, "cd+++++++++ docs/"));

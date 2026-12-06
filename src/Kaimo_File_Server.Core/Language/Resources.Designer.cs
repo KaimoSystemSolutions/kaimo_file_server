@@ -13849,7 +13849,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Transferring with rsync – progress is shown when finished….
+        ///   Looks up a localized string similar to Connecting with rsync….
         /// </summary>
         public static string Web_Jobs_CloudSync_Native {
             get {
@@ -13962,6 +13962,51 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Jobs_ItemCounter {
             get {
                 return ResourceManager.GetString("Web_Jobs_ItemCounter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1}.
+        /// </summary>
+        public static string Web_Jobs_Rsync_CheckedOf {
+            get {
+                return ResourceManager.GetString("Web_Jobs_Rsync_CheckedOf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Comparing files… Checked: {0}.
+        /// </summary>
+        public static string Web_Jobs_Rsync_Comparing {
+            get {
+                return ResourceManager.GetString("Web_Jobs_Rsync_Comparing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updating search index ({0} files)….
+        /// </summary>
+        public static string Web_Jobs_Rsync_Indexing {
+            get {
+                return ResourceManager.GetString("Web_Jobs_Rsync_Indexing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to about {0} left.
+        /// </summary>
+        public static string Web_Jobs_Rsync_Remaining {
+            get {
+                return ResourceManager.GetString("Web_Jobs_Rsync_Remaining", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} checked · {1} transferred · {2} · {3}/s.
+        /// </summary>
+        public static string Web_Jobs_Rsync_Transfer {
+            get {
+                return ResourceManager.GetString("Web_Jobs_Rsync_Transfer", resourceCulture);
             }
         }
         

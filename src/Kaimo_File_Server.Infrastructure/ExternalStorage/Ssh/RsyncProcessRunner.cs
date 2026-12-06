@@ -85,6 +85,10 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
     // reindex. Raise or stream to the index if that ever bites.
     private const int MaximumItemizedPaths = 100_000;
 
+    // rsync rewrites its progress line about once a second and itemizes every entry;
+    // the job display needs no more than a few updates per second.
+    private const long ProgressIntervalMs = 250;
+
     public async Task<IReadOnlyList<string>> RunRsyncAsync(
         RsyncSshConnectionSettings settings,
         OptimizedSyncRequest request,
@@ -97,12 +101,6 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
         string local = Path.TrimEndingDirectorySeparator(localPath) + Path.DirectorySeparatorChar;
         string remoteShell = BuildRemoteShell(settings);
         var arguments = BuildTransferArguments(request);
-        // Abort a transfer that stalls with no I/O so a hung remote cannot pin
-        // the operation open indefinitely; ssh ConnectTimeout only guards setup.
-        arguments.Add("--timeout=300");
-        // Emit one itemized line per changed entry so received files can be fed to
-        // the search index without a full-share rescan (see ReceivedFileAbsolutePath).
-        arguments.Add("--itemize-changes");
         arguments.AddRange(["-e", remoteShell]);
         arguments.Add("--");
         AddEndpoints(arguments, request.Direction, local, remote);
@@ -110,8 +108,10 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
         // Only a pull writes into the local tree; a push changes nothing here.
         var received = request.Direction == OptimizedSyncDirection.Pull ? new List<string>() : null;
         var created = request.Direction == OptimizedSyncDirection.Pull ? new List<string>() : null;
+        Action<string>? readProgress = ProgressLineReader(request.Progress, () => Environment.TickCount64);
         void CollectReceived(string line)
         {
+            readProgress?.Invoke(line);
             if (received is null || created is null)
                 return;
             if (received.Count < MaximumItemizedPaths && ReceivedFileAbsolutePath(localPath, line) is { } absolute)
@@ -124,6 +124,38 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
             () => RunAsync("rsync", arguments, cancellationToken, throwOnFailure: true, CollectReceived, settings.AskpassPath),
             created);
         return received ?? (IReadOnlyList<string>)[];
+    }
+
+    /// <summary>
+    /// Feeds every stdout line to a <see cref="RsyncProgressTracker"/> and passes a snapshot on
+    /// at most every <see cref="ProgressIntervalMs"/> (the first one at once); null without a sink.
+    /// A sink that throws is switched off: the reader runs inside the stdout drain, and a fault
+    /// there would stop draining, fill the pipe and stall rsync.
+    /// </summary>
+    internal static Action<string>? ProgressLineReader(Action<OptimizedSyncProgress>? report, Func<long> clockMs)
+    {
+        if (report is null)
+            return null;
+        var tracker = new RsyncProgressTracker();
+        long nextReportMs = long.MinValue;
+        bool failed = false;
+        return line =>
+        {
+            if (failed || tracker.Accept(line) is not { } snapshot)
+                return;
+            long now = clockMs();
+            if (now < nextReportMs)
+                return;
+            nextReportMs = now + ProgressIntervalMs;
+            try
+            {
+                report(snapshot);
+            }
+            catch (Exception)
+            {
+                failed = true;
+            }
+        };
     }
 
     public async Task<IReadOnlyList<RemoteStorageItem>> ListDirectoriesAsync(
@@ -270,11 +302,63 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
             ? ItemizedAbsolutePath(localRoot, itemizeLine)
             : null;
 
+    /// <summary>
+    /// Reverses rsync's output escaping: every byte it deems unprintable in the current locale is
+    /// printed as <c>\#ooo</c> (three octal digits), and a literal <c>\#</c> in a name has its
+    /// backslash escaped, so the mapping is unambiguous. In the container's C locale that covers
+    /// every non-ASCII byte, so the line is plain ASCII. <c>--8-bit-output</c> must not be used:
+    /// it prints most UTF-8 bytes raw but still escapes 0x80-0x9F ("Ü" = C3 9C), and the lone C3
+    /// left in the UTF-8-decoded line cannot be recovered.
+    /// </summary>
+    internal static string UnescapeName(string printed) => Unescape(printed, Encoding.UTF8)!;
+
+    // Throws on bytes that are not UTF-8, so a name can be rejected instead of guessed.
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>
+    /// <see cref="UnescapeName"/> with the given decoder; null when <paramref name="encoding"/>
+    /// rejects the bytes (a remote name that is not UTF-8, e.g. Latin-1).
+    /// </summary>
+    private static string? Unescape(string printed, Encoding encoding)
+    {
+        if (!printed.Contains(@"\#", StringComparison.Ordinal))
+            return printed;
+        byte[] raw = Encoding.UTF8.GetBytes(printed);
+        var bytes = new List<byte>(raw.Length);
+        for (int i = 0; i < raw.Length; i++)
+        {
+            if (raw[i] == '\\' && i + 4 < raw.Length && raw[i + 1] == '#'
+                && raw[i + 2] is >= (byte)'0' and <= (byte)'3'
+                && raw[i + 3] is >= (byte)'0' and <= (byte)'7'
+                && raw[i + 4] is >= (byte)'0' and <= (byte)'7')
+            {
+                bytes.Add((byte)((raw[i + 2] - '0') * 64 + (raw[i + 3] - '0') * 8 + (raw[i + 4] - '0')));
+                i += 4;
+            }
+            else
+            {
+                bytes.Add(raw[i]);
+            }
+        }
+        try
+        {
+            return encoding.GetString(bytes.ToArray());
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+    }
+
     private static string? ItemizedAbsolutePath(string localRoot, string itemizeLine)
     {
         if (itemizeLine.Length < 13)
             return null;
-        string relative = itemizeLine[12..].Trim().TrimEnd('/');
+        // A name that is not UTF-8 cannot be rebuilt exactly: skip it rather than index or stamp
+        // a path that does not exist.
+        if (Unescape(itemizeLine[12..], StrictUtf8) is not { } name)
+            return null;
+        string relative = name.Trim().TrimEnd('/');
         if (relative.Length == 0)
             return null;
         string absolute = Path.GetFullPath(
@@ -309,14 +393,26 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
         }
     }
 
-    private static List<string> BuildTransferArguments(OptimizedSyncRequest request)
+    internal static List<string> BuildTransferArguments(OptimizedSyncRequest request)
     {
         // --archive implies -l/-D: a remote symlink (e.g. "x -> /data/kaimo-system") or device
         // node would be recreated inside the local share, and the path-containment checks only
         // look at the textual path. Skip symlinks and special files in both directions.
         var arguments = new List<string>
         {
-            "--archive", "--protect-args", "--no-links", "--no-devices", "--no-specials"
+            "--archive", "--protect-args", "--no-links", "--no-devices", "--no-specials",
+            // Abort a transfer that stalls with no I/O so a hung remote cannot pin
+            // the operation open indefinitely; ssh ConnectTimeout only guards setup.
+            "--timeout=300",
+            // One itemized line per changed entry: received files go to the search index
+            // without a full-share rescan (see ReceivedFileAbsolutePath) and name the
+            // file in flight for the progress display (see RsyncProgressTracker). Names are
+            // printed with rsync's \#ooo escapes, which UnescapeName reverses; --8-bit-output
+            // must stay off, see there.
+            "--itemize-changes",
+            // A whole-transfer progress line, with plain byte counts, flushed per line
+            // so it reaches the reader while the transfer runs.
+            "--info=progress2", "--no-human-readable", "--outbuf=L"
         };
         if (request.DeleteExtraneousFiles)
             arguments.Add("--delete");
@@ -481,7 +577,7 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
         return combined;
     }
 
-    private static async Task<int> RunAsync(
+    internal static async Task<int> RunAsync(
         string fileName,
         IReadOnlyCollection<string> arguments,
         CancellationToken cancellationToken,
@@ -528,6 +624,17 @@ public sealed partial class RsyncProcessRunner : IRsyncProcessRunner
         {
             if (!process.HasExited)
                 process.Kill(entireProcessTree: true);
+            // Let the readers finish before the caller moves on: lines already buffered would
+            // otherwise still reach onStdoutLine (e.g. progress for a job that has ended).
+            // Bounded in case an escaped grandchild keeps the pipe open.
+            try
+            {
+                await Task.WhenAll(stderr, stdout).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (Exception)
+            {
+                // Cancelled reads, a closed pipe or the timeout: nothing left to report.
+            }
             throw;
         }
         await Task.WhenAll(stderr, stdout);

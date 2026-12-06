@@ -85,6 +85,43 @@ public sealed class CloudSyncJobRunnerTests
     }
 
     [Fact]
+    public async Task ThrottledProgress_IsStillShownByATrailingNotification()
+    {
+        // e.g. rsync's last figures immediately followed by "Updating search index…" at 99%.
+        var (runner, execution, provider) = Build();
+        var started = Tcs();
+        var release = Tcs();
+        execution
+            .Setup(service => service.RunAsync(
+                ShareId, "projects", It.IsAny<UserContext>(),
+                It.IsAny<Action<string?, int>?>(), It.IsAny<CancellationToken>()))
+            .Returns(async (Guid _, string _, UserContext _,
+                Action<string?, int>? report, CancellationToken _) =>
+            {
+                report?.Invoke("rsync figures", 40);
+                report?.Invoke("Updating search index", 99);
+                started.SetResult();
+                await release.Task;
+                return CloudSyncExecutionResult.Completed;
+            });
+        var notifiedDetails = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        runner.OnChanged += () =>
+        {
+            foreach (SyncJobSnapshot job in runner.Jobs)
+                notifiedDetails.Enqueue(job.Detail);
+        };
+        await runner.StartAsync(CancellationToken.None);
+
+        runner.Enqueue(ShareId, "projects", UserId, "Cloud sync", "detail");
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        await WaitAsync(() => notifiedDetails.Contains("Updating search index"));
+        release.SetResult();
+        await WaitAsync(() => runner.Jobs.Count == 0);
+        await StopAsync(runner, provider);
+    }
+
+    [Fact]
     public async Task Cancel_CancelsRunningJob_AndReturnsFalseForUnknownOrRepeated()
     {
         var (runner, execution, provider) = Build();

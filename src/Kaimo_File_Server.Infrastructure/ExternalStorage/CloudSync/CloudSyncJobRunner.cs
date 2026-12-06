@@ -154,6 +154,7 @@ public sealed class CloudSyncJobRunner(
             // subscribed Blazor circuit, so an unthrottled large sync floods the
             // SignalR connection until JS interop times out and the circuit dies.
             long lastNotifyTicks = 0;
+            int trailingNotifyPending = 0;
             void Report(string? message, int progress)
             {
                 lock (_gate)
@@ -163,10 +164,33 @@ public sealed class CloudSyncJobRunner(
                     job.Progress = Math.Clamp(progress, 0, 100);
                 }
                 long now = Environment.TickCount64;
-                if (now - lastNotifyTicks < ProgressNotifyIntervalMs && progress is > 0 and < 100)
+                long wait = ProgressNotifyIntervalMs - (now - Volatile.Read(ref lastNotifyTicks));
+                if (wait > 0 && progress is > 0 and < 100)
+                {
+                    // Throttled, but the latest state must still show once the interval is over:
+                    // a report followed by a long silence (e.g. "Updating search index…") would
+                    // otherwise stay invisible until the job ends.
+                    if (Interlocked.Exchange(ref trailingNotifyPending, 1) == 0)
+                        _ = NotifyLaterAsync(wait);
                     return;
-                lastNotifyTicks = now;
+                }
+                Volatile.Write(ref lastNotifyTicks, now);
                 NotifyChanged();
+            }
+
+            async Task NotifyLaterAsync(long delayMs)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(delayMs));
+                Volatile.Write(ref trailingNotifyPending, 0);
+                Volatile.Write(ref lastNotifyTicks, Environment.TickCount64);
+                try
+                {
+                    NotifyChanged();
+                }
+                catch (Exception exception)
+                {
+                    logger.LogDebug(exception, "A job change subscriber failed.");
+                }
             }
 
             CloudSyncExecutionResult result = await execution.RunAsync(

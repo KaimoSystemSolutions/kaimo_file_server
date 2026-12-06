@@ -2996,7 +2996,26 @@
     <comment>{0} = current action, {1} = file count, {2} = processed size, {3} = total size</comment>
   </data>
   <data name="Web_Jobs_CloudSync_Native" xml:space="preserve">
-    <value>Transferring with rsync – progress is shown when finished…</value>
+    <value>Connecting with rsync…</value>
+  </data>
+  <data name="Web_Jobs_Rsync_Comparing" xml:space="preserve">
+    <value>Comparing files… Checked: {0}</value>
+    <comment>{0} = checked entries, e.g. "1,251 of 1,282"</comment>
+  </data>
+  <data name="Web_Jobs_Rsync_CheckedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>{0} = checked entries, {1} = total entries (prefixed with ~ while still growing)</comment>
+  </data>
+  <data name="Web_Jobs_Rsync_Transfer" xml:space="preserve">
+    <value>{0} checked · {1} transferred · {2} · {3}/s</value>
+    <comment>{0} = checked entries ("5 of 7"), {1} = transferred files, {2} = transferred size, {3} = rate</comment>
+  </data>
+  <data name="Web_Jobs_Rsync_Remaining" xml:space="preserve">
+    <value>about {0} left</value>
+    <comment>{0} = remaining time as h:mm:ss</comment>
+  </data>
+  <data name="Web_Jobs_Rsync_Indexing" xml:space="preserve">
+    <value>Updating search index ({0} files)…</value>
   </data>
   <data name="Web_Jobs_Upload_Title" xml:space="preserve">
     <value>Upload: {0}</value>

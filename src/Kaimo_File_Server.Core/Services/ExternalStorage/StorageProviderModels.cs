@@ -72,4 +72,29 @@ public sealed record OptimizedSyncRequest(
     bool DeleteExtraneousFiles = false,
     IReadOnlyCollection<string>? ExcludedExtensions = null,
     long? MaximumFileSizeBytes = null,
-    long? MaximumTransferBytesPerSecond = null);
+    long? MaximumTransferBytesPerSecond = null)
+{
+    /// <summary>
+    /// Optional live progress sink, called synchronously on the transfer's reader and already
+    /// throttled by the transport. It must return quickly and must not throw.
+    /// </summary>
+    public Action<OptimizedSyncProgress>? Progress { get; init; }
+}
+
+/// <summary>
+/// One live snapshot of a native (rsync) transfer. <see cref="Percent"/> never moves backwards
+/// and stays below 100 until the transfer has ended. While <see cref="TotalIsFinal"/> is false
+/// the transport is still discovering entries, so <see cref="ItemsTotal"/> may grow and no
+/// <see cref="Remaining"/> time is estimated.
+/// </summary>
+/// <param name="CurrentPath">Transfer-root-relative path of the file in flight, as reported by the remote side.</param>
+public sealed record OptimizedSyncProgress(
+    long BytesTransferred,
+    int Percent,
+    long BytesPerSecond,
+    TimeSpan? Remaining,
+    int FilesTransferred,
+    int ItemsChecked,
+    int? ItemsTotal,
+    bool TotalIsFinal,
+    string? CurrentPath);

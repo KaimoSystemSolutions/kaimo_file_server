@@ -123,6 +123,17 @@
     font-size: 12px;
 }
 
+/* A cloud sync detail may span lines (rsync: file, then figures) and wraps up to three before it
+   is cut; every other job keeps the single ellipsized line. */
+.job-menu-item-heading > div > small.job-detail-multiline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 .job-cancel {
     display: inline-flex;
     width: 27px;

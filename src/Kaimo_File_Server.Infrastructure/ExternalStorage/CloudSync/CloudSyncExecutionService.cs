@@ -342,7 +342,12 @@ public sealed class CloudSyncExecutionService(
             DeleteExtraneousFiles: false,
             definition.AdvancedSettings.ExcludedExtensions,
             definition.AdvancedSettings.MaxFileSizeBytes,
-            transferLimit);
+            transferLimit)
+        {
+            Progress = reportProgress is null
+                ? null
+                : progress => reportProgress(RsyncProgressText.Format(progress, direction), progress.Percent)
+        };
 
         IReadOnlyList<string> receivedFiles = [];
         IStorageSession? session = null;
@@ -352,12 +357,11 @@ public sealed class CloudSyncExecutionService(
             IOptimizedStorageSync optimizedSync = session.OptimizedSync
                 ?? throw new NotSupportedException(
                     "The storage provider did not expose its advertised optimized synchronization contract.");
-            // rsync reports only success or failure, so say why the bar stays at 0%.
+            // Shown until rsync prints its first line (sign-in and the start of the file list).
             reportProgress?.Invoke(
                 Resources.ResourceManager.GetString("Web_Jobs_CloudSync_Native")
-                ?? "Transferring with rsync – progress is shown when finished…", 0);
+                ?? "Connecting with rsync…", 0);
             receivedFiles = await optimizedSync.SynchronizeAsync(request, transferToken) ?? [];
-            reportProgress?.Invoke(null, 100);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -395,7 +399,12 @@ public sealed class CloudSyncExecutionService(
         // rsync writes straight to disk, bypassing FileService, so none of the
         // per-file search-index hooks fired. Feed exactly the files rsync reported
         // as received (from --itemize-changes) to the index — no full-share rescan.
+        if (searchService is not null && receivedFiles.Count > 0)
+            reportProgress?.Invoke(string.Format(
+                Resources.ResourceManager.GetString("Web_Jobs_Rsync_Indexing") ?? "Updating search index ({0} files)…",
+                receivedFiles.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)), 99);
         await IndexReceivedFilesAsync(receivedFiles, cancellationToken);
+        reportProgress?.Invoke(null, 100);
         return CloudSyncExecutionResult.Completed;
     }
 

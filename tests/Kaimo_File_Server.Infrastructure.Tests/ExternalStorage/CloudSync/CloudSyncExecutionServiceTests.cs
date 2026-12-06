@@ -101,6 +101,74 @@ public sealed class CloudSyncExecutionServiceTests
     }
 
     [Fact]
+    public async Task RunAsync_OptimizedTransport_ForwardsLiveRsyncProgressToTheJob()
+    {
+        var share = new ShareDefinition("docs", "/data/docs");
+        var definition = new SyncDefinition
+        {
+            ConnectionId = Guid.NewGuid(),
+            LocalShareId = share.Id,
+            LocalPath = "projects",
+            RemotePath = "/nightly",
+            Mode = SyncMode.Pull
+        };
+        var storageConnection = new StorageConnection
+        {
+            Id = definition.ConnectionId,
+            ProviderId = "rsync-ssh",
+            Name = "Rsync test",
+            State = StorageConnectionState.Ready
+        };
+        var shares = new Mock<IShareRepository>();
+        shares.Setup(repository => repository.GetByIdAsync(share.Id)).ReturnsAsync(share);
+        var definitions = new Mock<ISyncDefinitionRepository>();
+        definitions.Setup(repository => repository.GetBySharePathAsync(
+                share.Id, "projects", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(definition);
+        var storageConnections = new Mock<IStorageConnectionRepository>();
+        storageConnections.Setup(repository => repository.GetAsync(
+                storageConnection.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(storageConnection);
+        var optimized = new Mock<IOptimizedStorageSync>();
+        optimized.Setup(candidate => candidate.SynchronizeAsync(
+                It.IsAny<OptimizedSyncRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((OptimizedSyncRequest request, CancellationToken _) =>
+            {
+                request.Progress!(new OptimizedSyncProgress(
+                    1024, 42, 2048, TimeSpan.FromSeconds(5), 1, 3, 7, true, "sub/a.txt"));
+                return (IReadOnlyList<string>)[];
+            });
+        var session = new Mock<IStorageSession>();
+        session.SetupGet(candidate => candidate.OptimizedSync).Returns(optimized.Object);
+        var provider = new Mock<IStorageConnectionProvider>();
+        provider.SetupGet(candidate => candidate.Capabilities).Returns(
+            StorageProviderCapabilities.Sync | StorageProviderCapabilities.OptimizedSync);
+        provider.Setup(candidate => candidate.OpenSessionAsync(
+                storageConnection, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(session.Object);
+        var catalog = new Mock<IStorageConnectionProviderCatalog>();
+        catalog.Setup(candidate => candidate.GetRequired("rsync-ssh")).Returns(provider.Object);
+        var sut = new CloudSyncExecutionService(
+            shares.Object,
+            definitions.Object,
+            storageConnections.Object,
+            Mock.Of<ICredentialVault>(),
+            Mock.Of<ILegacyCloudSyncMigrationService>(),
+            Mock.Of<ICloudProviderFactory>(),
+            Mock.Of<IFileServiceFactory>(),
+            new InMemoryCloudSyncOperationCoordinator(TimeProvider.System),
+            catalog.Object);
+        var actor = new UserContext(
+            new User(Guid.NewGuid(), "Admin", "admin", "hash", "nt"), [], [], []);
+        var reports = new List<(string? Message, int Percent)>();
+
+        await sut.RunAsync(share.Id, "projects", actor, (message, percent) => reports.Add((message, percent)));
+
+        Assert.Contains(reports, report => report.Percent == 42 && report.Message!.Contains("sub/a.txt"));
+        Assert.Equal(100, reports[^1].Percent);
+    }
+
+    [Fact]
     public async Task RunAsync_LeaseEndingDuringTransfer_StopsAsInterruptedWithoutFailure()
     {
         var share = new ShareDefinition("docs", "/data/docs");
