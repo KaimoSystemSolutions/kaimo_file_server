@@ -1,0 +1,40 @@
+.sync-change-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Same recipe as StatusBadge (tinted fill, toned border and text); the colour comes from the
+   change type's --change-* token, set inline as --change-color. */
+.sync-change {
+    --change-color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--change-color) 40%, transparent);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--change-color) 12%, transparent);
+    color: var(--change-color);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+    /* The icon is injected markup without this component's scope attribute. */
+    .sync-change ::deep svg {
+        flex: 0 0 auto;
+    }
+
+/* Read by screen readers only; the icon and number carry the meaning visually. */
+.sync-change-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

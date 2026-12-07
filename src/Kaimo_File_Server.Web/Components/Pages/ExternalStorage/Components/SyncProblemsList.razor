@@ -1,0 +1,37 @@
+@using Kaimo_File_Server.Core.Language
+
+@* "Problems" tab of the sync history: failed entries grouped by operation and reason. *@
+
+@if (VM.Problems.Count == 0)
+{
+    <div class="empty-state"><p>@R("Web_SyncHistory_Problems_None")</p></div>
+}
+else
+{
+    @foreach (var group in VM.Problems)
+    {
+        <DetailSection Title="@($"{Operation(group.Operation)} · {string.Format(R("Web_SyncHistory_Problems_Count"), group.Items.Count)}")">
+            <Body>
+                @if (group.Reason.Length > 0)
+                {
+                    <p class="sync-history-reason">@group.Reason</p>
+                }
+                <ul class="sync-history-paths">
+                    @foreach (var item in group.Items)
+                    {
+                        <li class="sync-history-mono" title="@item.Path">@item.Path</li>
+                    }
+                </ul>
+            </Body>
+        </DetailSection>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public SyncHistoryViewModel VM { get; set; } = default!;
+
+    private static string Operation(Kaimo_File_Server.Core.Services.CloudSync.SyncFailureOperation? operation)
+        => R(operation is null ? "Web_SyncHistory_Op_Run" : "Web_SyncHistory_Op_" + operation);
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

@@ -1,0 +1,74 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@*
+    Change counts of a run or a folder (or the type of one entry) as small chips. Every type carries
+    its own icon next to its colour (--change-* tokens), so it never relies on hue alone; zero counts
+    are left out.
+*@
+
+<span class="sync-change-summary">
+@if (Action is { } action)
+{
+    <span class="sync-change" style="@ColorStyle(action)">
+        @Icon(action)
+        @R("Web_SyncHistory_Kind_" + action)
+    </span>
+}
+else
+{
+    @Chip(Counts.Created, SyncRunAction.Created)
+    @Chip(Counts.Changed, SyncRunAction.Changed)
+    @Chip(Counts.Moved, SyncRunAction.Moved)
+    @Chip(Counts.Deleted, SyncRunAction.Deleted)
+    @Chip(Failed, SyncRunAction.Failed)
+}
+</span>
+
+@code {
+    [Parameter] public SyncChangeCounts Counts { get; set; }
+
+    /// <summary>Shows one labelled chip for a single entry instead of the counts.</summary>
+    [Parameter] public SyncRunAction? Action { get; set; }
+
+    /// <summary>Failed entries, shown as a fifth chip.</summary>
+    [Parameter] public int Failed { get; set; }
+
+    private RenderFragment Chip(int count, SyncRunAction action) => __builder =>
+    {
+        if (count <= 0)
+            return;
+        string label = string.Format(R("Web_SyncHistory_CountTitle"), count, R("Web_SyncHistory_Kind_" + action));
+        <span class="sync-change" style="@ColorStyle(action)" title="@label">
+            @Icon(action)
+            <span aria-hidden="true">@count.ToString("N0")</span>
+            <span class="sync-change-label">@label</span>
+        </span>
+    };
+
+    private MarkupString Icon(SyncRunAction action)
+        => Assets.SVG(IconFile(action), new SvgOptions(Width: 12, Height: 12, StrokeWidth: 2.25f));
+
+    /// <summary>Icon of a change type, shared by the chips and the filter buttons.</summary>
+    public static string IconFile(SyncRunAction action) => action switch
+    {
+        SyncRunAction.Created => "plus.svg",
+        SyncRunAction.Changed => "edit.svg",
+        SyncRunAction.Moved => "arrow_right.svg",
+        SyncRunAction.Deleted => "trash.svg",
+        _ => "warning.svg"
+    };
+
+    /// <summary>Sets <c>--change-color</c> to the change type's token (failed = danger).</summary>
+    public static string ColorStyle(SyncRunAction action) => action switch
+    {
+        SyncRunAction.Created => "--change-color: var(--change-created)",
+        SyncRunAction.Changed => "--change-color: var(--change-changed)",
+        SyncRunAction.Moved => "--change-color: var(--change-moved)",
+        SyncRunAction.Deleted => "--change-color: var(--change-deleted)",
+        _ => "--change-color: var(--danger)"
+    };
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

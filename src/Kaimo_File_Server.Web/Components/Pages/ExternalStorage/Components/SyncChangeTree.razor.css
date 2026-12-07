@@ -1,0 +1,225 @@
+.sync-tree-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+/* The shared group stretches its buttons; here they keep icon and label on one line. */
+.sync-tree-filters .toggle-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.sync-tree-filters .toggle-button-group {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+/* Direction (single choice): the shared active state is too faint on the raised group, so the
+   chosen option gets the accent selection look (§9.2: --accent-subtle + --accent-border). */
+.sync-tree-filters .toggle-btn--active:not(.sync-kind-btn),
+.sync-tree-filters .toggle-btn--active:not(.sync-kind-btn):hover {
+    background: var(--accent-subtle);
+    box-shadow: 0 0 0 1px var(--accent-border);
+    color: var(--accent-strong);
+}
+
+/* Change-type filters (multi-select): an active one is tinted and framed in its own --change-*
+   colour, an inactive one is a plain neutral button, so the state never relies on hue alone. */
+.sync-kind-btn,
+.sync-dir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sync-kind-btn {
+    color: var(--text-secondary);
+}
+
+    .sync-kind-btn.toggle-btn--active,
+    .sync-kind-btn.toggle-btn--active:hover {
+        background: color-mix(in srgb, var(--change-color) 16%, var(--bg-secondary));
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--change-color) 60%, transparent);
+        /* Hue of the type, pulled towards the strongest text so it stays readable on the tint. */
+        color: color-mix(in srgb, var(--change-color) 70%, var(--text-strong));
+    }
+
+.sync-kind-count {
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: var(--radius-control);
+    background: var(--bg-active);
+    color: var(--text-strong);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: center;
+}
+
+.sync-kind-btn.toggle-btn--active .sync-kind-count {
+    background: color-mix(in srgb, var(--change-color) 30%, var(--bg-secondary));
+}
+
+.sync-tree-search {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.sync-tree-collapse {
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+/* No overflow clipping here: an overflow other than visible would make this box, not the page,
+   the scroll container <Virtualize> listens to. The header carries the top rounding instead. */
+.sync-tree {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+}
+
+.sync-tree-row {
+    display: grid;
+    grid-template-columns: var(--grid-cols);
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    height: 36px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    text-align: start;
+    cursor: pointer;
+}
+
+    .sync-tree-row:hover {
+        background: var(--bg-hover);
+    }
+
+.sync-tree-row--selected {
+    background: var(--accent-subtle);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+    .sync-tree-row--selected:hover {
+        background: var(--accent-selected);
+    }
+
+.sync-tree-head {
+    align-items: stretch;
+    border-top-left-radius: var(--radius-surface);
+    border-top-right-radius: var(--radius-surface);
+    background: var(--bg-tertiary);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: default;
+}
+
+    .sync-tree-head:hover {
+        background: var(--bg-tertiary);
+    }
+
+/* Header cell: whole cell is the sort target; the resize handle sits on its right edge. */
+.sync-tree-th {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin-inline: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1);
+    user-select: none;
+}
+
+    .sync-tree-th.sync-tree-num {
+        justify-content: flex-end;
+    }
+
+    .sync-tree-th .col-header-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sync-tree-th:focus-visible {
+        outline-offset: -2px;
+    }
+
+/* Summed chips stay on one line so every row keeps its height (virtualized rows). */
+.sync-tree-row ::deep .sync-change-summary {
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+
+.sync-tree-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.sync-tree-label,
+.sync-tree-hint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sync-tree-label {
+    flex: 0 1 auto;
+}
+
+.sync-tree-hint {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.sync-tree-dir {
+    overflow: hidden;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+    .sync-tree-dir ::deep svg,
+    .sync-tree-filters ::deep svg {
+        flex: 0 0 auto;
+    }
+
+.sync-tree-num {
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+}
+
+.sync-tree .empty-state {
+    padding: var(--space-6) var(--space-4);
+}
+
+@media (max-width: 900px) {
+    /* Path and change only; the inspector shows the rest. */
+    .sync-tree-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .sync-tree-row > :nth-child(n + 3) {
+        display: none;
+    }
+
+    .sync-tree-th .col-resize-handle {
+        display: none;
+    }
+}

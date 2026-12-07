@@ -2,6 +2,8 @@
 .storage-toolbar h2 { margin: 0; font-family: var(--font-heading); font-size: 21px; letter-spacing: -.025em; }
 .storage-toolbar .subtitle { max-width: 680px; margin-top: 2px; color: var(--text-secondary); font-size: 12.5px; line-height: 1.45; }
 .storage-toolbar > button { min-height: 34px; flex: 0 0 auto; width: auto; padding-inline: 13px; }
+.storage-toolbar-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.storage-toolbar-actions > :is(a, button) { min-height: 34px; width: auto; padding-inline: 13px; }
 
 .sync-workspace { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(390px, 480px); min-height: min(640px, calc(100vh - 230px)); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-surface); background: var(--bg-secondary); }
 .sync-list-pane { min-width: 0; overflow: hidden auto; background: var(--bg-secondary); }

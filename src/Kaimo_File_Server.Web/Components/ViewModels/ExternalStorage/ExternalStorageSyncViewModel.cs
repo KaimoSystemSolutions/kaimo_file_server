@@ -44,6 +44,9 @@ public sealed partial class ExternalStorageSyncViewModel(
     public IReadOnlyList<StorageConnection> Connections { get; private set; } = [];
     public bool IsLoading { get; private set; }
     public bool IsBusy { get; private set; }
+
+    /// <summary>The "Deleted syncs" history is for global sync administrators only.</summary>
+    public bool CanSeeDeletedSyncs { get; private set; }
     public string? ErrorMessage { get; private set; }
 
     public async Task LoadAsync()
@@ -62,6 +65,7 @@ public sealed partial class ExternalStorageSyncViewModel(
                 return;
             }
 
+            CanSeeDeletedSyncs = await managementAuth.HasGlobalPermissionAsync(_actor, ManagementPermission.SyncAdmin);
             var allShares = await shares.GetAllAsync();
             var shareScope = await managementAuth.GetAuthorizedShareIdsAnyAsync(
                 _actor, ManagementPermission.SyncAdmin);
@@ -224,7 +228,7 @@ public sealed partial class ExternalStorageSyncViewModel(
             throw new InvalidOperationException(Text(
                 "Web_CloudSync_Error_Busy", "This folder is already being synchronized or modified."));
         await using var mutation = mutationLease;
-        await syncDefinitions.DeleteAsync(id);
+        await syncDefinitions.DeleteAsync(id, deletedByUserId: _actor!.User.Id);
         schedulerSignal.Wake();
         await LoadAsync();
     }

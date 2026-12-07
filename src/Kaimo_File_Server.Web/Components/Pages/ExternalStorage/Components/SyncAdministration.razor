@@ -36,9 +36,18 @@ else
             <h2>@R("Web_ExternalStorage_Tab_Syncs")</h2>
             <p class="subtitle">@R("Web_ExternalStorage_SyncsHelp")</p>
         </div>
-        <button class="btn-primary" type="button" disabled="@(!ReadyConnections.Any())" @onclick="StartCreate">
-            @R("Web_ExternalStorage_CreateSync")
-        </button>
+        <div class="storage-toolbar-actions">
+            @if (VM.CanSeeDeletedSyncs)
+            {
+                <a class="btn-secondary" href="/external-storage/syncs/deleted">
+                    @Assets.SVG("history.svg", new SvgOptions(Width: 14, Height: 14))
+                    <span>@R("Web_SyncHistory_DeletedSyncs")</span>
+                </a>
+            }
+            <button class="btn-primary" type="button" disabled="@(!ReadyConnections.Any())" @onclick="StartCreate">
+                @R("Web_ExternalStorage_CreateSync")
+            </button>
+        </div>
     </div>
 
     <div class="sync-workspace">
@@ -270,6 +279,10 @@ else
                         @Assets.SVG("play.svg", new SvgOptions(Width: 14, Height: 14))
                         <span>@R("Web_ExternalStorage_RunNow")</span>
                     </button>
+                    <a class="btn-secondary" href="@($"/external-storage/syncs/{selected.Definition.Id}/history")">
+                        @Assets.SVG("history.svg", new SvgOptions(Width: 14, Height: 14))
+                        <span>@R("Web_SyncHistory_Action")</span>
+                    </a>
                 </Actions>
                 <MoreActions>
                     <MenuItem Icon="trash.svg" Label="@R("Web_Action_Delete")" Danger Disabled="@_busy" OnClick="() => _confirmDelete = true" />

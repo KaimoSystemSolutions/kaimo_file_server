@@ -1,0 +1,135 @@
+/* Same surface as the admin detail pane (.admin-detail), sticky beside the long change list,
+   just below the sticky search bar (15 px padding + control + border). A pane taller than the
+   window scrolls on its own without handing the scroll on to the page. */
+.sync-inspector {
+    --sync-inspector-top: calc(var(--topbar-control-h) + 31px + var(--space-4));
+    position: sticky;
+    top: var(--sync-inspector-top);
+    display: grid;
+    /* minmax(0, …): long names and paths wrap or ellipsize instead of widening the pane. */
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-3);
+    min-width: 0;
+    max-height: calc(100vh - var(--sync-inspector-top) - var(--space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+}
+
+    .sync-inspector .detail-empty {
+        height: auto;
+        min-height: 240px;
+    }
+
+    /* The grid gap spaces the blocks; the skeleton's own bottom margins would double it. */
+    .sync-inspector ::deep .detail-head,
+    .sync-inspector .detail-alerts {
+        margin-bottom: 0;
+    }
+
+    /* Long paths wrap in the header subtitle instead of being cut off. */
+    .sync-inspector ::deep .detail-head-sub {
+        font-family: var(--font-mono);
+        overflow-wrap: anywhere;
+    }
+
+.sync-inspector-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.sync-inspector-compare {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    table-layout: fixed;
+}
+
+    .sync-inspector-compare th,
+    .sync-inspector-compare td {
+        padding: var(--space-1) var(--space-2);
+        border-bottom: 1px solid var(--border);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    .sync-inspector-compare thead th {
+        color: var(--text-tertiary);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .sync-inspector-compare tbody th {
+        width: 30%;
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+
+/* A value that differs between before and after: tinted like the "changed" type. */
+.sync-inspector-diff {
+    background: color-mix(in srgb, var(--change-changed) 12%, transparent);
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
+.sync-inspector-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Shared .detail-info hint box; only its top margin is dropped inside .detail-alerts. */
+.sync-inspector-note {
+    margin: 0;
+}
+
+.sync-inspector-muted {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: 12.5px;
+}
+
+.sync-inspector-history {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .sync-inspector-history li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+    }
+
+.sync-inspector-history-run {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+    .sync-inspector-history-run:hover:not(:disabled) {
+        text-decoration: underline;
+    }
+
+    .sync-inspector-history-run:disabled {
+        color: var(--text-primary);
+        font-weight: 600;
+        cursor: default;
+    }

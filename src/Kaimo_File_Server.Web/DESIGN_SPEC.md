@@ -136,6 +136,7 @@ Both naming sets are valid; the short legacy aliases (`--bg-*`, `--text-*`, `--b
 | `--entity-department` / `-soft` | `#E28A84` | `#A3453F` | departments |
 | `--entity-pool` / `-soft` | `#6CC7BD` | `#1F7A72` | storage pools and the system backup source (`pool.svg` / `gear.svg`) |
 | `--folder-fill` / `--folder-stroke` | amber | amber | folder icons |
+| `--change-created` / `-changed` / `-moved` / `-deleted` | aliases | aliases | sync change types (history chips, filters): created = `--success`, changed = `--info`, moved = `--entity-group` (violet), deleted = `--danger`; always paired with an icon (plus, edit, arrow, trash). The matching `FactTile` segment colours are Success / Info / Group / Danger |
 
 Semantic backgrounds are tinted (`*-subtle`); solid fills are reserved for badges, small indicators and important actions. Entity colors identify principal types consistently (picker, chips, tree, lists) and are independent of the chosen accent. Disabled is neutral with `opacity: 0.5` — never faded to illegibility.
 
@@ -267,7 +268,7 @@ Reuse these before writing anything new. New patterns that will be needed more t
 | Toolbars | `.selection-toolbar`, `.toolbar-left`, `.toolbar-count`, `.toolbar-actions`, `.toolbar-btn`, `.toolbar-btn--danger` |
 | Forms | `.form-group` (label + control), `.edit-input` (inputs and `select.edit-input` with custom chevron), `.form-hint`, `.toggle-row` + `.toggle-switch`/`.toggle-slider` for booleans, `.toggle-button-group` + `.toggle-btn` (`--active`) for a segmented choice between 2–4 options (`role="radiogroup"`, buttons `role="radio"` + `aria-checked`), styled file picker; checkboxes/radios use `accent-color: var(--accent)`; `.admin-compact` for dense admin forms |
 | Focus | Global `:focus-visible` = 2 px accent outline, 2 px offset; text fields add a 3 px `--accent-subtle` halo |
-| Lists | `.file-list-header` (micro-label row on `--bg-tertiary`), `.file-row` (10×16 px, bottom border, hover `--bg-hover`), `.file-row--selected` / `.admin-row-selected` |
+| Lists | `.file-list-header` (micro-label row on `--bg-tertiary`), `.file-row` (10×16 px, bottom border, hover `--bg-hover`), `.file-row--selected` / `.admin-row-selected`; sortable/resizable grid headers: `.col-sortable` + `.sort-arrow--asc|desc` (click cycles descending, ascending, off) and `.col-resize-handle` driven by `columnResize.ts` (file browser, share overview, sync history) |
 | Detail panel | Skeleton: `.detail-head*`, `.detail-alerts`, `.fact-tiles` / `.fact-tile*`, `.detail-section-group`, `.property-list` / `.property-row` (rendered by the components in §10.1). Legacy (edit forms and mixed panes): `.admin-content`, `.admin-list`, `.admin-detail`, `.detail-empty`, `.detail-label`, `.detail-value(--mono)`, `.detail-field-grid`, `.detail-field-value`, `.detail-info` (dashed hint box), `.detail-actions` |
 | Create forms | `.create-form-card`, `.create-form-fields`, `.create-form-toggles`, `.create-form-actions` |
 | Dialogs | `.modal-backdrop` (45 % black), `.modal-dialog` (`--bg-secondary`, border, `--radius-modal`, 24 px padding, `--shadow-lg`), `.modal-title`, `.modal-text`, `.modal-input`, `.modal-error`, `.modal-warning`, `.modal-actions` (right-aligned, cancel then primary) |

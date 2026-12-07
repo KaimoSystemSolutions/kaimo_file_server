@@ -66,47 +66,18 @@
         text-overflow: ellipsis;
     }
 
-/* --- Sortable Header --- */
+/* --- Sortable Header (shared look: lists.css) --- */
 
-.col-sortable {
-    cursor: pointer;
-    transition: color 0.15s, background 0.15s;
+.col-sortable,
+.col-header-text {
     text-align: left;
 }
 
+    /* Repeated here: the scoped header-cell colours above outrank the shared hover. */
     .col-sortable:hover {
         color: var(--text-primary);
         background: var(--bg-hover);
     }
-
-.col-header-text {
-    vertical-align: middle;
-    text-align: left;
-}
-
-/* --- Sort Arrows --- */
-
-.sort-arrow {
-    display: inline-block;
-    width: 0;
-    height: 0;
-    margin-left: 5px;
-    vertical-align: middle;
-    position: relative;
-    top: -1px;
-}
-
-.sort-arrow--asc {
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-bottom: 5px solid var(--accent);
-}
-
-.sort-arrow--desc {
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 5px solid var(--accent);
-}
 
 /* --- Data Rows --- */
 
@@ -180,27 +151,7 @@
     text-align: right;
 }
 */
-/* --- Resize Handle (header only) --- */
-
-.col-resize-handle {
-    position: absolute;
-    top: 0;
-    right: -3px;
-    bottom: 0;
-    width: 7px;
-    cursor: col-resize;
-    z-index: 2;
-    user-select: none;
-    background: transparent;
-    transition: background 0.15s;
-}
-
-    .col-resize-handle:hover,
-    .col-resize-handle:active {
-        background: var(--accent);
-        opacity: 0.5;
-        border-radius: var(--radius-control);
-    }
+/* --- Resize Handle (header only): shared in lists.css --- */
 
 /* --- Selection --- */
 

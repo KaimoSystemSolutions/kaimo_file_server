@@ -115,7 +115,8 @@ public sealed class SyncDefinitionRepository(IDbContextFactory<ApplicationDbCont
 
     public async Task<bool> DeleteAsync(
         Guid id,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? deletedByUserId = null)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         var definition = await db.SyncDefinitions.SingleOrDefaultAsync(
@@ -134,8 +135,38 @@ public sealed class SyncDefinitionRepository(IDbContextFactory<ApplicationDbCont
             db.SyncDefinitions.Remove(definition);
         }
 
+        // Same save: the history never shows a deletion that did not happen, nor misses one.
+        db.SyncRuns.Add(await DeletionRecordAsync(db, definition, deletedByUserId, cancellationToken));
         await db.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    /// <summary>The history row of a deleted sync: who deleted it and its last configuration.</summary>
+    private static async Task<SyncRun> DeletionRecordAsync(
+        ApplicationDbContext db, SyncDefinition definition, Guid? deletedByUserId, CancellationToken cancellationToken)
+    {
+        var connection = await db.StorageConnections.AsNoTracking()
+            .Where(c => c.Id == definition.ConnectionId)
+            .Select(c => new { c.Name, c.ProviderId })
+            .SingleOrDefaultAsync(cancellationToken);
+        DateTime now = DateTime.UtcNow;
+        return new SyncRun
+        {
+            SyncDefinitionId = definition.Id,
+            Kind = SyncRunKind.DefinitionDeleted,
+            Status = SyncRunStatus.Succeeded,
+            ActorUserId = deletedByUserId,
+            StartedAtUtc = now,
+            FinishedAtUtc = now,
+            DisplayName = definition.DisplayName,
+            Mode = definition.Mode,
+            LocalShareId = definition.LocalShareId,
+            LocalPath = definition.LocalPath,
+            RemotePath = definition.RemotePath,
+            ConnectionName = connection?.Name ?? string.Empty,
+            ProviderId = connection?.ProviderId ?? string.Empty,
+            HasItemDetails = false
+        };
     }
 
     // Cap on the number of failed items persisted per run, so a run that fails

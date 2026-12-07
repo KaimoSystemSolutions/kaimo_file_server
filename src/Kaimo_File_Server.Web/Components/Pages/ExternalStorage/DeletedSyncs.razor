@@ -1,0 +1,110 @@
+@page "/external-storage/syncs/deleted"
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.DynamicHelpers
+@using Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync
+@inherits AppComponentBase
+@inject SyncHistoryViewModel VM
+@inject DateFormatService DateFmt
+@inject ToastService Toasts
+
+@*
+    Syncs that no longer exist, with their snapshot and who deleted them; each opens its kept
+    history. Also holds the history retention. Global SyncAdmin only.
+*@
+
+<PageTitle>@R("Web_SyncHistory_DeletedSyncs") - Kaimo File Server</PageTitle>
+
+<div class="page-header">
+    <div>
+        <a class="btn-secondary btn-secondary--sm deleted-syncs-back" href="/external-storage">
+            @Assets.SVG("chevron_left.svg", new SvgOptions(Width: 14, Height: 14))
+            <span>@R("Web_SyncHistory_Back")</span>
+        </a>
+        <h1>@R("Web_SyncHistory_DeletedSyncs")</h1>
+        <p class="subtitle">@R("Web_SyncHistory_DeletedSyncs_Subtitle")</p>
+    </div>
+</div>
+
+@if (VM.IsLoading)
+{
+    <div class="loading-state"><div class="spinner"></div></div>
+}
+else if (VM.IsDenied)
+{
+    <div class="empty-state"><p>@R("Web_SyncHistory_DeletedSyncs_Denied")</p></div>
+}
+else
+{
+    @if (VM.ErrorMessage is { } error)
+    {
+        <div class="error-banner">@error</div>
+    }
+
+    @if (VM.DeletedSyncs.Count == 0)
+    {
+        <div class="empty-state"><p>@R("Web_SyncHistory_DeletedSyncs_None")</p></div>
+    }
+    else
+    {
+        <div class="deleted-syncs" role="table" aria-label="@R("Web_SyncHistory_DeletedSyncs")">
+            <div class="deleted-syncs-row deleted-syncs-head" role="row">
+                <span role="columnheader">@R("Web_SyncHistory_DeletedSyncs_Name")</span>
+                <span role="columnheader">@R("Web_SyncHistory_DeletedSyncs_Connection")</span>
+                <span role="columnheader">@R("Web_SyncHistory_DeletedSyncs_LocalFolder")</span>
+                <span role="columnheader">@R("Web_SyncHistory_DeletedSyncs_DeletedAt")</span>
+                <span role="columnheader">@R("Web_SyncHistory_DeletedSyncs_DeletedBy")</span>
+            </div>
+            @foreach (var entry in VM.DeletedSyncs)
+            {
+                var record = entry.Record;
+                <a class="deleted-syncs-row" role="row" href="@($"/external-storage/syncs/{record.SyncDefinitionId}/history")">
+                    <span role="cell" class="deleted-syncs-name">@record.DisplayName</span>
+                    <span role="cell">@record.ConnectionName</span>
+                    <span role="cell" class="deleted-syncs-mono" title="@record.LocalPath">@record.LocalPath</span>
+                    <span role="cell">@DateFmt.FormatDateTime(record.StartedAtUtc)</span>
+                    <span role="cell">@(entry.DeletedBy ?? "–")</span>
+                </a>
+            }
+        </div>
+    }
+
+    <section class="detail-section deleted-syncs-retention">
+        <span class="detail-label">@R("Web_SyncHistory_Retention_Title")</span>
+        <p class="settings-description">@R("Web_SyncHistory_Retention_Description")</p>
+        <div class="deleted-syncs-retention-fields">
+            <label class="form-group">
+                <span>@R("Web_SyncHistory_Retention_ItemDays")</span>
+                <input type="number" min="0" max="@SyncRunJanitor.MaxRetentionDays" class="edit-input" @bind="VM.ItemRetentionDays" />
+            </label>
+            <label class="form-group">
+                <span>@R("Web_SyncHistory_Retention_RunDays")</span>
+                <input type="number" min="0" max="@SyncRunJanitor.MaxRetentionDays" class="edit-input" @bind="VM.RunRetentionDays" />
+            </label>
+        </div>
+        <div class="modal-actions deleted-syncs-actions">
+            <button type="button" class="btn-primary" disabled="@_saving" @onclick="SaveAsync">@R("Web_Settings_Button_Save")</button>
+        </div>
+    </section>
+}
+
+@code {
+    private bool _saving;
+
+    protected override Task OnInitializedAsync() => VM.LoadDeletedAsync();
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            if (await VM.SaveRetentionAsync())
+                Toasts.Show(VM.SuccessMessage!, ToastType.Success);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

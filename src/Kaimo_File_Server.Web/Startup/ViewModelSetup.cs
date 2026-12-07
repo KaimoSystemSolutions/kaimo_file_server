@@ -49,6 +49,7 @@ internal static class ViewModelSetup
         }, minRevalidateInterval: TimeSpan.FromSeconds(2)));
         builder.Services.AddScoped<DepartmentViewModel>();
         builder.Services.AddScoped<ExternalStorageSyncViewModel>();
+        builder.Services.AddTransient<SyncHistoryViewModel>();
         builder.Services.AddScoped<HomeDashboardViewModel>();
         builder.Services.AddScoped<ClientDeviceAdminViewModel>();
         builder.Services.AddScoped<FileServiceAccessViewModel>();

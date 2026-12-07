@@ -7,6 +7,9 @@
  *
  * Columns: name(0), size(1), created(2), modified(3), lastaccess(4)
  * Handles: 0→name|size, 1→size|created, 2→created|modified, 3→modified|lastaccess
+ *
+ * Other grids (e.g. the sync history tree) pass `options` with their own wrapper,
+ * header cells and column names; the wrapper must carry the `--grid-cols` variable.
  */
 window.columnResize = {
     _onMouseMove: null,
@@ -15,16 +18,19 @@ window.columnResize = {
     /**
      * @param leftIndex – column index to the LEFT of the handle
      */
-    start: function (dotNetRef: DotNetObjectReference, leftIndex: number, startX: number, minW: number) {
+    start: function (dotNetRef: DotNetObjectReference, leftIndex: number, startX: number, minW: number,
+        options?: ColumnResizeOptions) {
         columnResize._cleanup();
 
-        var wrap = document.querySelector<HTMLElement>('.file-table-wrap');
+        var wrap = document.querySelector<HTMLElement>(options?.wrap ?? '.file-table-wrap');
         if (!wrap) return;
 
+        var headerSelector = options?.header ?? '.file-grid-header > div';
+        var colNames = options?.columns ?? ['name', 'size', 'created', 'modified', 'lastaccess'];
         var rightIndex = leftIndex + 1;
 
         // Measure visible header cells only
-        var headers = wrap.querySelectorAll('.file-grid-header > div');
+        var headers = wrap.querySelectorAll(headerSelector);
         if (rightIndex >= headers.length) return;
 
         // Check that both columns are visible (responsive hiding)
@@ -67,8 +73,7 @@ window.columnResize = {
         };
 
         columnResize._onMouseUp = function () {
-            var finalHeaders = wrap!.querySelectorAll('.file-grid-header > div');
-            var colNames = ['name', 'size', 'created', 'modified', 'lastaccess'];
+            var finalHeaders = wrap!.querySelectorAll(headerSelector);
             var result: Record<string, number> = {};
             finalHeaders.forEach(function (h, i) {
                 if (i < colNames.length) {

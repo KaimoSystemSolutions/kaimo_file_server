@@ -35,6 +35,7 @@ public class ExternalStorageSyncViewModelHomeLabelsTests
     private readonly Dictionary<(Guid Share, string Path), List<FileMetadata>> _listings = new();
     private readonly List<SyncDefinition> _definitions = [];
     private readonly Mock<ICloudSyncJobRunner> _jobRunner = new();
+    private bool _globalSyncAdmin;
 
     private string BobHome => _bob.Id.ToString("D");
     private string AliceHome => _alice.Id.ToString("D");
@@ -60,6 +61,8 @@ public class ExternalStorageSyncViewModelHomeLabelsTests
             .ReturnsAsync(AuthorizedScopeResult.Unrestricted());
         auth.Setup(a => a.CanManageShareAsync(It.IsAny<UserContext>(), It.IsAny<Guid>(), It.IsAny<ManagementPermission>()))
             .ReturnsAsync(true);
+        auth.Setup(a => a.HasGlobalPermissionAsync(It.IsAny<UserContext>(), ManagementPermission.SyncAdmin))
+            .ReturnsAsync(() => _globalSyncAdmin);
 
         var shares = new Mock<IShareRepository>();
         shares.Setup(s => s.GetAllAsync()).ReturnsAsync([_homes, _projects]);
@@ -94,6 +97,20 @@ public class ExternalStorageSyncViewModelHomeLabelsTests
         await vm.LoadAsync();
         Assert.Null(vm.ErrorMessage);
         return vm;
+    }
+
+    // ── Deleted syncs entry (sync history) ──
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_deleted_syncs_link_is_for_global_sync_admins_only(bool global)
+    {
+        _globalSyncAdmin = global;
+
+        var vm = await LoadedAsync();
+
+        Assert.Equal(global, vm.CanSeeDeletedSyncs);
     }
 
     // ── Folder picker ──

@@ -39,10 +39,13 @@ public interface ISyncDefinitionRepository
     /// <summary>
     /// Removes a native first-class definition. Imported definitions are retained
     /// as disabled cutover tombstones so the compatibility importer cannot recreate them.
+    /// Either way the run history stays and a <see cref="SyncRunKind.DefinitionDeleted"/>
+    /// row records who deleted the sync and its last configuration.
     /// </summary>
     Task<bool> DeleteAsync(
         Guid id,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? deletedByUserId = null);
 
     Task<List<SyncDefinitionScheduleEntry>> GetEnabledScheduledAsync(
         CancellationToken cancellationToken = default);

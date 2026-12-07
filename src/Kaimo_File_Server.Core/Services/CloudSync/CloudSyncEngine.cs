@@ -37,6 +37,9 @@ internal sealed partial class CloudSyncEngine
     private readonly SyncManifest _newManifest = new();
 
     private readonly ICollection<SyncFailure>? _failures;
+
+    // Change log of this run (see SyncRunRecorder); records successful changes only.
+    private readonly SyncRunRecorder? _recorder;
     private readonly SyncProgress _progress;
     private readonly CancellationToken _cancellationToken;
 
@@ -69,6 +72,7 @@ internal sealed partial class CloudSyncEngine
         _mode = mode;
         _options = transferOptions ?? new CloudSyncTransferOptions(null);
         _failures = failures;
+        _recorder = _options.Recorder;
         _progress = new SyncProgress { Report = reportProgress };
         _cancellationToken = cancellationToken;
         _listGate = new SemaphoreSlim(Math.Clamp(remote.ListConcurrency, 1, MaxListConcurrency));
@@ -304,7 +308,8 @@ internal sealed partial class CloudSyncEngine
     private Dictionary<string, CloudItemMeta> KeyByLocalName(
         IEnumerable<CloudItemMeta> remoteListing,
         IReadOnlyDictionary<string, FileMetadata> localItems,
-        string remoteDir)
+        string remoteDir,
+        string localDir)
     {
         var items = new Dictionary<string, CloudItemMeta>(StringComparer.OrdinalIgnoreCase);
         var renamed = new List<CloudItemMeta>();
@@ -321,7 +326,10 @@ internal sealed partial class CloudSyncEngine
             var localName = WindowsFileNameHelper.Sanitize(item.Name);
             if (!items.TryAdd(localName, item))
                 _failures?.Add(new SyncFailure($"{remoteDir}/{item.Name}", SyncFailureOperation.Download,
-                    $"'{item.Name}' is not valid on Windows and its replacement name '{localName}' is already used by another remote item."));
+                    $"'{item.Name}' is not valid on Windows and its replacement name '{localName}' is already used by another remote item.")
+                {
+                    LocalPath = $"{localDir}/{item.Name}"
+                });
         }
 
         return items;
@@ -371,7 +379,7 @@ internal sealed partial class CloudSyncEngine
                     () => _local.ListAsync(localDir, _user)))
                 .ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
 
-            remoteItems = KeyByLocalName(remoteListing, localItems, remoteDir);
+            remoteItems = KeyByLocalName(remoteListing, localItems, remoteDir, localDir);
         }
         catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
         {
@@ -467,7 +475,7 @@ internal sealed partial class CloudSyncEngine
                 return (false, false);
 
             _progress.Update(string.Format(SyncProgress.Text("Web_Jobs_CloudSync_Removing", "Removing {0}"), local.Name));
-            return (await DeleteLocalAsync(localChild), false);
+            return (await DeleteLocalAsync(local, localChild), false);
         }
 
         // Present locally, absent remotely, and known from the last run:
@@ -476,7 +484,7 @@ internal sealed partial class CloudSyncEngine
         if (_previousManifest?.Contains(localChild) == true)
         {
             _progress.Update(string.Format(SyncProgress.Text("Web_Jobs_CloudSync_Removing", "Removing {0}"), local.Name));
-            return (await DeleteKnownAsync(localChild, () => DeleteLocalAsync(localChild)), false);
+            return (await DeleteKnownAsync(localChild, () => DeleteLocalAsync(local, localChild)), false);
         }
 
         if (local.IsDirectory)
@@ -495,6 +503,7 @@ internal sealed partial class CloudSyncEngine
             // Manifest only on success: a file that failed to upload does
             // not exist remotely, so it must not look converged next run.
             RecordPushIndex(localChild, local);
+            _recorder?.Created(localChild, false, SyncRunDirection.ToRemote, local.Size, local.ModifiedAt);
             return (false, true);
         }
 
@@ -516,7 +525,10 @@ internal sealed partial class CloudSyncEngine
             _progress.Update(string.Format(SyncProgress.Text("Web_Jobs_CloudSync_Removing", "Removing {0}"), remote.Name));
             bool deleted = await DeleteKnownAsync(localChild, () => TryTransferAsync(remoteChild,
                 SyncFailureOperation.Delete,
-                () => _remote.DeleteAsync(remoteChild, remote.IsDirectory, _cancellationToken)));
+                () => _remote.DeleteAsync(remoteChild, remote.IsDirectory, _cancellationToken),
+                localPath: localChild));
+            if (deleted)
+                _recorder?.Deleted(localChild, remote.IsDirectory, SyncRunDirection.ToRemote, remote.Size, remote.ModifiedAt);
             return (false, deleted);
         }
 
@@ -537,6 +549,7 @@ internal sealed partial class CloudSyncEngine
                     }) && !parentGone)
             {
                 _newManifest.Paths.Add(localChild);
+                _recorder?.Created(localChild, true, SyncRunDirection.ToLocal, null, remote.ModifiedAt);
                 var created = await SyncDirectoryAsync(remoteChild, localChild, isRoot: false);
                 // Created by this pass, so the new folder counts as changed locally.
                 await StampDirectoryAsync(localChild, remoteChild,
@@ -552,6 +565,7 @@ internal sealed partial class CloudSyncEngine
                 remote.CreatedAt ?? remote.ModifiedAt, remote.Size, listedLocal: null))
         {
             _newManifest.Paths.Add(localChild);
+            _recorder?.Created(localChild, false, SyncRunDirection.ToLocal, remote.Size, remote.ModifiedAt);
             return (true, false);
         }
 
@@ -589,13 +603,23 @@ internal sealed partial class CloudSyncEngine
                 local.Name, local.ModifiedAt, EarlierCreatedAt(KnownCreatedAt(local), remote.CreatedAt), local.Size);
             // A failed push stays out of the index, so the next run reconciles the file again.
             if (pushed)
+            {
                 RecordPushIndex(localChild, local);
+                _recorder?.Changed(localChild, SyncRunDirection.ToRemote,
+                    remote.Size, remote.ModifiedAt, local.Size, local.ModifiedAt);
+            }
             return (false, pushed);
         }
 
         if (newer < 0 && _mode != SyncMode.Push)
-            return (await PullFileAsync(localChild, remoteChild,
-                remote.Name, remote.ModifiedAt, EarlierCreatedAt(remote.CreatedAt, KnownCreatedAt(local)), remote.Size, local), false);
+        {
+            bool pulled = await PullFileAsync(localChild, remoteChild,
+                remote.Name, remote.ModifiedAt, EarlierCreatedAt(remote.CreatedAt, KnownCreatedAt(local)), remote.Size, local);
+            if (pulled)
+                _recorder?.Changed(localChild, SyncRunDirection.ToLocal,
+                    local.Size, local.ModifiedAt, remote.Size, remote.ModifiedAt);
+            return (pulled, false);
+        }
 
         // Unchanged (or not allowed in this direction): still progress for the user.
         RecordPushIndex(localChild, local);
@@ -617,9 +641,14 @@ internal sealed partial class CloudSyncEngine
         return deleted;
     }
 
-    private Task<bool> DeleteLocalAsync(string localChild)
-        => TryTransferAsync(localChild, SyncFailureOperation.Delete,
+    private async Task<bool> DeleteLocalAsync(FileMetadata local, string localChild)
+    {
+        bool deleted = await TryTransferAsync(localChild, SyncFailureOperation.Delete,
             () => _local.DeleteFileAsync(localChild, _user, _options.HonorRecycleBin));
+        if (deleted)
+            _recorder?.Deleted(localChild, local.IsDirectory, SyncRunDirection.ToLocal, local.Size, local.ModifiedAt);
+        return deleted;
+    }
 
     /// <summary>
     /// Gives a directory the source side's time once its content is synced (post-order, as

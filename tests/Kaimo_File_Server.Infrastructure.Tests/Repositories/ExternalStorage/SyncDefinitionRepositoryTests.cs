@@ -5,7 +5,7 @@ using Kaimo_File_Server.Infrastructure.Repositories.ExternalStorage;
 
 namespace Kaimo_File_Server.Infrastructure.Tests.Repositories.ExternalStorage;
 
-public sealed class SyncDefinitionRepositoryTests : DatabaseTestBase
+public sealed partial class SyncDefinitionRepositoryTests : DatabaseTestBase
 {
     [Fact]
     public async Task SaveAsync_CreatesFirstClassDefinitionAndSeparateRuntime()

@@ -1,0 +1,139 @@
+@using Kaimo_File_Server.Core.Language
+@inherits AppComponentBase
+@inject DateFormatService DateFmt
+
+@*
+    Right-hand inspector of the sync history; stays visible across the tabs. Shows the selected
+    entry before/after (differing values highlighted), what a folder action covered, why a move
+    is a guess, and the history of the path across earlier runs of the same sync.
+*@
+
+<aside class="sync-inspector" aria-label="@R("Web_SyncHistory_Inspector")">
+    @if (VM.SelectedRow is not { } row)
+    {
+        <div class="detail-empty"><p>@R("Web_SyncHistory_Inspector_Empty")</p></div>
+    }
+    else
+    {
+        <DetailHeader Title="@row.Name" Subtitle="@row.Path"
+                      Icon="@(row.IsFolder ? "folder.svg" : "file.svg")"
+                      IconClass="@(row.IsFolder ? TileColor.Folder.IconClass() : TileColor.Neutral.IconClass())">
+            <Status>
+                @if (row.Item is { } head)
+                {
+                    <SyncChangeSummary Action="head.Action" />
+                }
+            </Status>
+        </DetailHeader>
+
+        @if (row.Item is not { } item)
+        {
+            <DetailSection Title="@R("Web_SyncHistory_Inspector_Contains")">
+                <Body><SyncChangeSummary Counts="row.Counts" /></Body>
+            </DetailSection>
+        }
+        else
+        {
+            @if ((item.Action == SyncRunAction.Failed && item.Reason is not null) || item.MoveConfidence == SyncMoveConfidence.Guessed)
+            {
+                <div class="detail-alerts">
+                    @if (item.Action == SyncRunAction.Failed && item.Reason is { } reason)
+                    {
+                        <div class="error-banner" role="status">@reason</div>
+                    }
+                    @if (item.MoveConfidence == SyncMoveConfidence.Guessed)
+                    {
+                        <p class="detail-info sync-inspector-note">@R(item.IsDirectory ? "Web_SyncHistory_Inspector_GuessedFolderMove"
+                            : VM.IsInMovedFolder(item) ? "Web_SyncHistory_Inspector_InFolderMove" : "Web_SyncHistory_Inspector_GuessedMove")</p>
+                    }
+                </div>
+            }
+
+            <DetailSection Title="@R("Web_SyncHistory_Inspector_Compare")">
+                <Body>
+            <table class="sync-inspector-compare">
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="sync-inspector-hidden">@R("Web_SyncHistory_Inspector_Property")</span></th>
+                        <th scope="col">@R("Web_SyncHistory_Col_Before")</th>
+                        <th scope="col">@R("Web_SyncHistory_Col_After")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!item.IsDirectory)
+                    {
+                        <tr>
+                            <th scope="row">@R("Web_SyncHistory_Inspector_Size")</th>
+                            <td class="@Diff(SyncHistoryViewModel.SizeDiffers(item))">@Dash(SyncChangeTree.Size(item.SizeBefore))</td>
+                            <td class="@Diff(SyncHistoryViewModel.SizeDiffers(item))">@Dash(SyncChangeTree.Size(item.SizeAfter))</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">@R("Web_SyncHistory_Inspector_Modified")</th>
+                            <td class="@Diff(SyncHistoryViewModel.ModifiedDiffers(item))">@DateFmt.FormatDateTime(item.ModifiedBeforeUtc)</td>
+                            <td class="@Diff(SyncHistoryViewModel.ModifiedDiffers(item))">@DateFmt.FormatDateTime(item.ModifiedAfterUtc)</td>
+                        </tr>
+                    }
+                    <tr>
+                        <th scope="row">@R("Web_SyncHistory_Inspector_Location")</th>
+                        <td class="sync-inspector-mono @Diff(item.OldPath is not null)">@Before(item)</td>
+                        <td class="sync-inspector-mono @Diff(item.OldPath is not null)">@After(item)</td>
+                    </tr>
+                </tbody>
+            </table>
+                </Body>
+            </DetailSection>
+
+            <DetailSection Title="@R("Web_SyncHistory_Inspector_Details")">
+                <PropertyRow Label="@R("Web_SyncHistory_Col_Direction")" Value="@SyncChangeTree.DirectionText(item.Direction)" />
+                @if (item.IsDirectory && SyncChangeCounts.Inside(row) is > 0 and var inside)
+                {
+                    <PropertyRow Label="@R("Web_SyncHistory_Inspector_ChildCount")" Value="@inside.ToString("N0")" />
+                }
+            </DetailSection>
+
+            <DetailSection Title="@R("Web_SyncHistory_Inspector_History")">
+                <Body>
+                @if (VM.PathHistory.Count == 0)
+                {
+                    <p class="sync-inspector-muted">@R("Web_SyncHistory_Inspector_HistoryEmpty")</p>
+                }
+                else
+                {
+                    <ol class="sync-inspector-history">
+                        @foreach (var entry in VM.PathHistory)
+                        {
+                            var current = entry.RunId == VM.SelectedRun?.Id;
+                            <li>
+                                <button type="button" class="sync-inspector-history-run" disabled="@current"
+                                        aria-current="@(current ? "true" : "false")" @onclick="() => OnOpenRun.InvokeAsync(entry.RunId)">
+                                    @DateFmt.FormatDateTime(entry.StartedAtUtc)
+                                </button>
+                                <SyncChangeSummary Action="entry.Item.Action" />
+                            </li>
+                        }
+                    </ol>
+                }
+                </Body>
+            </DetailSection>
+        }
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public SyncHistoryViewModel VM { get; set; } = default!;
+
+    /// <summary>Opens another run of the path history.</summary>
+    [Parameter] public EventCallback<Guid> OnOpenRun { get; set; }
+
+    private static string? Diff(bool differs) => differs ? "sync-inspector-diff" : null;
+    private static string Dash(string value) => value.Length == 0 ? "–" : value;
+
+    /// <summary>A created entry had no location before; a deleted one has none after.</summary>
+    private static string Before(SyncRunItem item)
+        => item.Action == SyncRunAction.Created ? "–" : item.OldPath ?? item.Path;
+
+    private static string After(SyncRunItem item)
+        => item.Action is SyncRunAction.Deleted or SyncRunAction.Failed ? "–" : item.Path;
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

@@ -1867,6 +1867,177 @@ namespace Kaimo_File_Server.Infrastructure.Migrations
                     b.ToTable("sync_definition_runtimes", (string)null);
                 });
 
+            modelBuilder.Entity("Kaimo_File_Server.Core.Domain.SyncRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("BytesDownloaded")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("BytesUploaded")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ChangedToLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ChangedToRemote")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ConnectionName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("CreatedToLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CreatedToRemote")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DeletedLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DeletedRemote")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("FailureCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("HasItemDetails")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ItemsTruncated")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LocalPath")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("LocalShareId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MovedGuessed")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RemotePath")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SyncDefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartedAtUtc");
+
+                    b.HasIndex("SyncDefinitionId", "StartedAtUtc")
+                        .IsDescending(false, true);
+
+                    b.ToTable("sync_runs", (string)null);
+                });
+
+            modelBuilder.Entity("Kaimo_File_Server.Core.Domain.SyncRunItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ChildCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Direction")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FailureOperation")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDirectory")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ModifiedAfterUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ModifiedBeforeUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("MoveConfidence")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OldPath")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("SizeAfter")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SizeBefore")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("SyncDefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunId", "Path");
+
+                    b.HasIndex("SyncDefinitionId", "Path", "RunId");
+
+                    b.ToTable("sync_run_items", (string)null);
+                });
+
             modelBuilder.Entity("Kaimo_File_Server.Core.Security.Acl.AccessEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2355,6 +2526,15 @@ namespace Kaimo_File_Server.Infrastructure.Migrations
                     b.HasOne("Kaimo_File_Server.Core.Domain.SyncDefinition", null)
                         .WithOne()
                         .HasForeignKey("Kaimo_File_Server.Core.Domain.SyncDefinitionRuntime", "SyncDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kaimo_File_Server.Core.Domain.SyncRunItem", b =>
+                {
+                    b.HasOne("Kaimo_File_Server.Core.Domain.SyncRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

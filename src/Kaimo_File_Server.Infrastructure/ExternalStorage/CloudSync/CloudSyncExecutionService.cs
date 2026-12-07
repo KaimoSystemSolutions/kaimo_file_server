@@ -45,7 +45,7 @@ public enum CloudSyncExecutionResult
     Interrupted
 }
 
-public sealed class CloudSyncExecutionService(
+public sealed partial class CloudSyncExecutionService(
     IShareRepository shares,
     ISyncDefinitionRepository syncDefinitions,
     IStorageConnectionRepository storageConnections,
@@ -57,7 +57,8 @@ public sealed class CloudSyncExecutionService(
     IStorageConnectionProviderCatalog? storageProviderCatalog = null,
     ISearchService? searchService = null,
     Core.Services.Notifications.INotificationPublisher? notifications = null,
-    ILogger<CloudSyncExecutionService>? logger = null) : ICloudSyncExecutionService
+    ILogger<CloudSyncExecutionService>? logger = null,
+    ISyncRunRepository? syncRuns = null) : ICloudSyncExecutionService
 {
     // A dead target can fail every file of a large tree.
     private const int MaxLoggedFailures = 100;
@@ -113,6 +114,7 @@ public sealed class CloudSyncExecutionService(
                     storageConnection,
                     share,
                     definition,
+                    actor,
                     normalizedPath,
                     reportProgress,
                     cancellationToken,
@@ -172,6 +174,8 @@ public sealed class CloudSyncExecutionService(
                 previousManifest = SyncManifest.UsablePushIndex(previousManifest, pushTarget, runStartedUtc);
             SyncManifest? newManifest;
             var failures = new List<SyncFailure>();
+            using var runLog = StartRunLog(definition, share, storageConnection, actor,
+                applyDeletions ? previousManifest : null, failures, cancellationToken);
             try
             {
                 newManifest = await connection.SyncAsync(
@@ -182,7 +186,10 @@ public sealed class CloudSyncExecutionService(
                     folder.Mode,
                     // Local deletes route through the share recycle bin when it is
                     // enabled, keeping removed files recoverable.
-                    new CloudSyncTransferOptions(folder.AdvancedSettings, share.IsRecycleEnabled),
+                    new CloudSyncTransferOptions(folder.AdvancedSettings, share.IsRecycleEnabled)
+                    {
+                        Recorder = runLog.Recorder
+                    },
                     previousManifest,
                     reportProgress,
                     failures,
@@ -194,10 +201,12 @@ public sealed class CloudSyncExecutionService(
             }
             catch (OperationCanceledException) when (operationLease.LeaseLost.IsCancellationRequested)
             {
+                runLog.Status = SyncRunStatus.Interrupted;
                 return CloudSyncExecutionResult.Interrupted;
             }
             catch (Exception exception)
             {
+                runLog.ErrorCode = ClassifyError(exception);
                 await syncDefinitions.MarkFailedAsync(
                     definition.Id,
                     DateTime.UtcNow,
@@ -276,6 +285,8 @@ public sealed class CloudSyncExecutionService(
                 normalizedPath,
                 completedAtUtc,
                 credentialChanges);
+            // Only once the run's own state is saved: a failing write must not leave a success in the history.
+            runLog.Status = failures.Count > 0 ? SyncRunStatus.PartiallyFailed : SyncRunStatus.Succeeded;
             return failures.Count > 0
                 ? CloudSyncExecutionResult.CompletedWithErrors
                 : CloudSyncExecutionResult.Completed;
@@ -334,6 +345,7 @@ public sealed class CloudSyncExecutionService(
         StorageConnection connection,
         ShareDefinition share,
         SyncDefinition definition,
+        UserContext actor,
         string normalizedLocalPath,
         Action<string?, int>? reportProgress,
         CancellationToken cancellationToken,
@@ -366,6 +378,9 @@ public sealed class CloudSyncExecutionService(
 
         IReadOnlyList<string> receivedFiles = [];
         IStorageSession? session = null;
+        // rsync reports success or failure as a whole: the run has a status but no change list.
+        using var runLog = StartRunLog(definition, share, connection, actor, null, null, cancellationToken,
+            hasItemDetails: false);
         try
         {
             session = await provider.OpenSessionAsync(connection, cancellationToken);
@@ -385,10 +400,12 @@ public sealed class CloudSyncExecutionService(
         catch (OperationCanceledException) when (transferToken.IsCancellationRequested)
         {
             // Only the operation lease ended (see RunAsync).
+            runLog.Status = SyncRunStatus.Interrupted;
             return CloudSyncExecutionResult.Interrupted;
         }
         catch (Exception exception)
         {
+            runLog.ErrorCode = ClassifyError(exception);
             await syncDefinitions.MarkFailedAsync(
                 definition.Id, DateTime.UtcNow, ClassifyError(exception), cancellationToken);
             await PublishFailedAsync(definition, exception);
@@ -410,6 +427,7 @@ public sealed class CloudSyncExecutionService(
             normalizedLocalPath,
             completedAtUtc,
             new Dictionary<string, string>());
+        runLog.Status = SyncRunStatus.Succeeded;
 
         // rsync writes straight to disk, bypassing FileService, so none of the
         // per-file search-index hooks fired. Feed exactly the files rsync reported

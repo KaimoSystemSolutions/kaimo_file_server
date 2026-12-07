@@ -1,0 +1,140 @@
+@page "/external-storage/syncs/{Id:guid}/history"
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.Components.Pages.ExternalStorage.Components
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+@inject SyncHistoryViewModel VM
+@inject DateFormatService DateFmt
+
+<PageTitle>@R("Web_SyncHistory_Title") - Kaimo File Server</PageTitle>
+
+<div class="page-header sync-history-header">
+    <div class="sync-history-heading">
+        <a class="btn-secondary btn-secondary--sm sync-history-back" href="@BackHref">
+            @Assets.SVG("chevron_left.svg", new SvgOptions(Width: 14, Height: 14))
+            <span>@R(VM.DeletionRecord is null ? "Web_SyncHistory_Back" : "Web_SyncHistory_BackToDeleted")</span>
+        </a>
+        <span class="sync-history-overline">@R("Web_SyncHistory_Title")</span>
+        <h1>@Heading</h1>
+    </div>
+    @if (VM.Runs.Count > 0)
+    {
+        <div class="sync-history-runs">
+            <button type="button" class="btn-icon" disabled="@(!VM.HasOlder)" aria-label="@R("Web_SyncHistory_Older")"
+                    title="@R("Web_SyncHistory_Older")" @onclick="VM.SelectOlderAsync">
+                @Assets.SVG("chevron_left.svg", new SvgOptions(Width: 16, Height: 16))
+            </button>
+            <select class="edit-input sync-history-run-select" aria-label="@R("Web_SyncHistory_RunSelect")"
+                    value="@VM.SelectedRun?.Id" @onchange="e => VM.SelectRunAsync(Guid.Parse(e.Value!.ToString()!))">
+                @foreach (var entry in VM.Runs)
+                {
+                    <option value="@entry.Id">@DateFmt.FormatDateTime(entry.StartedAtUtc) · @R("Web_SyncHistory_Status_" + entry.Status)</option>
+                }
+            </select>
+            <button type="button" class="btn-icon" disabled="@(!VM.HasNewer)" aria-label="@R("Web_SyncHistory_Newer")"
+                    title="@R("Web_SyncHistory_Newer")" @onclick="VM.SelectNewerAsync">
+                @Assets.SVG("chevron_right.svg", new SvgOptions(Width: 16, Height: 16))
+            </button>
+        </div>
+    }
+</div>
+
+@if (VM.IsLoading)
+{
+    <div class="loading-state"><div class="spinner"></div></div>
+}
+else if (VM.IsDenied)
+{
+    <div class="empty-state"><p>@R("Web_SyncHistory_Denied")</p></div>
+}
+else if (VM.ErrorMessage is { } error)
+{
+    <div class="error-banner">@error</div>
+}
+else
+{
+    @if (VM.DeletionRecord is { } deletion)
+    {
+        <div class="warning-banner" role="status">@DeletionText(deletion)</div>
+    }
+
+    @if (VM.SelectedRun is { } current)
+    {
+        @* Six compact facts in a 3×2 block; the change distribution is the last tile and spans both rows. *@
+        <div class="fact-tiles sync-history-facts">
+            <FactTile Label="@R("Web_SyncHistory_Fact_Status")" Tone="@Tone(current.Status)"
+                      Value="@R("Web_SyncHistory_Status_" + current.Status)" Hint="@FailedHint(current)" />
+            <FactTile Label="@R("Web_SyncHistory_Duration")" Value="@Duration(current)" />
+            <FactTile Label="@R("Web_SyncHistory_Fact_Transferred")">
+                <span class="sync-history-transfer" title="@R("Web_SyncHistory_Downloaded_Title")">
+                    @Assets.SVG("download.svg", new SvgOptions(Width: 14, Height: 14))
+                    @FormatHelper.FormatFileSize(current.BytesDownloaded)
+                </span>
+                <span class="sync-history-transfer" title="@R("Web_SyncHistory_Uploaded_Title")">
+                    @Assets.SVG("upload.svg", new SvgOptions(Width: 14, Height: 14))
+                    @FormatHelper.FormatFileSize(current.BytesUploaded)
+                </span>
+            </FactTile>
+            <FactTile Label="@R("Web_SyncHistory_Fact_Mode")" Value="@R("Web_CloudSync_Mode_" + current.Mode)" Compact="true" />
+            <FactTile Label="@R("Web_SyncHistory_DeletedSyncs_Connection")" Value="@current.ConnectionName" Compact="true"
+                      Tooltip="@JoinPath(current.ConnectionName, current.RemotePath)" />
+            <FactTile Label="@R("Web_SyncHistory_DeletedSyncs_LocalFolder")" Value="@current.LocalPath" Compact="true"
+                      Tooltip="@current.LocalPath" />
+            <FactTile Label="@R("Web_SyncHistory_Tab_Changes")" Value="@HeaderCounts(current).Total.ToString("N0")"
+                      Segments="@Segments(HeaderCounts(current))" />
+        </div>
+    }
+
+    @if (VM.SelectedRun is not { } selectedRun)
+    {
+        <div class="empty-state"><p>@R("Web_SyncHistory_NoRuns")</p></div>
+    }
+    else if (!selectedRun.HasItemDetails)
+    {
+        <div class="empty-state"><p>@R("Web_SyncHistory_NoDetails")</p></div>
+    }
+    else
+    {
+        @if (selectedRun.ItemsTruncated)
+        {
+            <div class="warning-banner" role="status">@string.Format(R("Web_SyncHistory_Truncated"), VM.Items.Count)</div>
+        }
+
+        <Tabs aria-label="@R("Web_SyncHistory_Title")">
+            <Tab Active="@(_tab == HistoryTab.Changes)" OnClick="() => _tab = HistoryTab.Changes">
+                @R("Web_SyncHistory_Tab_Changes") <span class="sync-history-count">@VM.ChangeCount.ToString("N0")</span>
+            </Tab>
+            <Tab Active="@(_tab == HistoryTab.Moves)" OnClick="() => _tab = HistoryTab.Moves">
+                @R("Web_SyncHistory_Tab_Moves") <span class="sync-history-count">@VM.Moves.Count.ToString("N0")</span>
+            </Tab>
+            <Tab Active="@(_tab == HistoryTab.Problems)" OnClick="() => _tab = HistoryTab.Problems">
+                @R("Web_SyncHistory_Tab_Problems") <span class="sync-history-count">@VM.FailureCount.ToString("N0")</span>
+            </Tab>
+        </Tabs>
+
+        <div class="sync-history-workspace">
+            <section class="sync-history-main">
+                @if (_tab == HistoryTab.Changes)
+                {
+                    @if (VM.Totals.IsEmpty && VM.Problems.Count == 0)
+                    {
+                        <div class="empty-state"><p>@R("Web_SyncHistory_NothingChanged")</p></div>
+                    }
+                    else
+                    {
+                        <SyncChangeTree VM="VM" OnSelect="VM.SelectRowAsync" />
+                    }
+                }
+                else if (_tab == HistoryTab.Moves)
+                {
+                    <SyncMovesTable VM="VM" OnSelect="VM.SelectItemAsync" />
+                }
+                else
+                {
+                    <SyncProblemsList VM="VM" />
+                }
+            </section>
+            <SyncRunInspector VM="VM" OnOpenRun="VM.SelectRunAsync" />
+        </div>
+    }
+}

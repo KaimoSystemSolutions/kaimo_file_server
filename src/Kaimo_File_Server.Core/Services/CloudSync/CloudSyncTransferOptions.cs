@@ -29,6 +29,12 @@ public sealed class CloudSyncTransferOptions
     /// </summary>
     public bool HonorRecycleBin { get; }
 
+    /// <summary>
+    /// Optional change log of this run. Carried here instead of a new
+    /// <see cref="ICloudConnection.SyncAsync"/> parameter so the provider contract stays unchanged.
+    /// </summary>
+    public SyncRunRecorder? Recorder { get; init; }
+
     public bool ShouldSkip(string name, long size)
     {
         if (_settings.MaxFileSizeBytes is > 0 and var maximum && size > maximum)

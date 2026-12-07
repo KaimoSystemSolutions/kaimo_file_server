@@ -204,10 +204,12 @@ internal sealed partial class CloudSyncEngine
     /// continues with the next item. Returns true only on success.
     /// </summary>
     // ponytail: fixed 3-attempt ceiling, per file; enough for transient network blips.
+    /// <param name="localPath">The local counterpart when <paramref name="path"/> is a remote path.</param>
     private async Task<bool> TryTransferAsync(
         string path,
         SyncFailureOperation operation,
-        Func<Task> action)
+        Func<Task> action,
+        string? localPath = null)
     {
         const int maxAttempts = 3;
         for (int attempt = 1; ; attempt++)
@@ -227,7 +229,7 @@ internal sealed partial class CloudSyncEngine
             }
             catch (Exception exception)
             {
-                _failures?.Add(new SyncFailure(path, operation, exception.Message));
+                _failures?.Add(new SyncFailure(path, operation, exception.Message) { LocalPath = localPath });
                 return false;
             }
         }
@@ -249,11 +251,12 @@ internal sealed partial class CloudSyncEngine
         // A directory whose remote counterpart cannot be created (or listed) is
         // recorded and skipped rather than aborting the whole upload.
         if (!await TryTransferAsync(remoteDir, SyncFailureOperation.CreateDirectory,
-                () => _remote.CreateDirectoryAsync(remoteDir, _cancellationToken)))
+                () => _remote.CreateDirectoryAsync(remoteDir, _cancellationToken), localPath: localDir))
             return false;
         // Recorded only once it exists remotely: a push index must never vouch for a folder
         // that was not created (the next run would skip it instead of retrying).
         _newManifest.Paths.Add(localDir);
+        _recorder?.Created(localDir, true, SyncRunDirection.ToRemote, null, localModifiedAt);
 
         IReadOnlyList<FileMetadata> children;
         try
@@ -301,7 +304,10 @@ internal sealed partial class CloudSyncEngine
 
                 if (await PushFileAsync(localChild, remoteChild, item.Name, item.ModifiedAt,
                         KnownCreatedAt(item) ?? item.ModifiedAt, item.Size))
+                {
                     RecordPushIndex(localChild, item);
+                    _recorder?.Created(localChild, false, SyncRunDirection.ToRemote, item.Size, item.ModifiedAt);
+                }
             }
         }
 

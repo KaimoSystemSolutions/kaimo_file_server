@@ -8408,4 +8408,319 @@
   <data name="Web_FileServices_SmbCacheResetFailed" xml:space="preserve">
     <value>Der Cache-Reset konnte nicht angefordert werden.</value>
   </data>
+  <data name="Web_SyncHistory_Action" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Web_SyncHistory_Back" xml:space="preserve">
+    <value>Zurück zu den Syncs</value>
+  </data>
+  <data name="Web_SyncHistory_BackToDeleted" xml:space="preserve">
+    <value>Zurück zu den gelöschten Syncs</value>
+  </data>
+  <data name="Web_SyncHistory_Title" xml:space="preserve">
+    <value>Sync-Verlauf</value>
+  </data>
+  <data name="Web_SyncHistory_Overline" xml:space="preserve">
+    <value>Sync</value>
+  </data>
+  <data name="Web_SyncHistory_LoadFailed" xml:space="preserve">
+    <value>Der Sync-Verlauf konnte nicht geladen werden.</value>
+  </data>
+  <data name="Web_SyncHistory_Denied" xml:space="preserve">
+    <value>Sie dürfen den Verlauf dieses Syncs nicht sehen.</value>
+  </data>
+  <data name="Web_SyncHistory_NoRuns" xml:space="preserve">
+    <value>Noch keine Läufe aufgezeichnet.</value>
+  </data>
+  <data name="Web_SyncHistory_NoDetails" xml:space="preserve">
+    <value>Dieser Lauf hat keine Details pro Datei: rsync-Übertragungen werden nur als Zusammenfassung aufgezeichnet.</value>
+  </data>
+  <data name="Web_SyncHistory_NothingChanged" xml:space="preserve">
+    <value>In diesem Lauf hat sich nichts geändert.</value>
+  </data>
+  <data name="Web_SyncHistory_NoMatch" xml:space="preserve">
+    <value>Keine Änderung passt zum Filter.</value>
+  </data>
+  <data name="Web_SyncHistory_Truncated" xml:space="preserve">
+    <value>Nur die ersten {0} Einträge dieses Laufs wurden im Detail aufgezeichnet; die Zähler enthalten alle Änderungen.</value>
+  </data>
+  <data name="Web_SyncHistory_Older" xml:space="preserve">
+    <value>Älterer Lauf</value>
+  </data>
+  <data name="Web_SyncHistory_Newer" xml:space="preserve">
+    <value>Neuerer Lauf</value>
+  </data>
+  <data name="Web_SyncHistory_RunSelect" xml:space="preserve">
+    <value>Lauf</value>
+  </data>
+  <data name="Web_SyncHistory_Running" xml:space="preserve">
+    <value>Läuft noch</value>
+  </data>
+  <data name="Web_SyncHistory_Duration" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="Web_SyncHistory_Heading" xml:space="preserve">
+    <value>{0} – Synchronisation vom {1}</value>
+  </data>
+  <data name="Web_SyncHistory_Fact_Mode" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="Web_SyncHistory_Fact_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Web_SyncHistory_Fact_Transferred" xml:space="preserve">
+    <value>Übertragen</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Compare" xml:space="preserve">
+    <value>Vorher und nachher</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedAt" xml:space="preserve">
+    <value>Dieser Sync wurde am {0} gelöscht. Sein Verlauf bleibt bis zum Ablauf der Aufbewahrung erhalten.</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedBy" xml:space="preserve">
+    <value>Dieser Sync wurde am {0} von {1} gelöscht. Sein Verlauf bleibt bis zum Ablauf der Aufbewahrung erhalten.</value>
+  </data>
+  <data name="Web_SyncHistory_Downloaded_Title" xml:space="preserve">
+    <value>In diesem Lauf heruntergeladen</value>
+  </data>
+  <data name="Web_SyncHistory_Uploaded_Title" xml:space="preserve">
+    <value>In diesem Lauf hochgeladen</value>
+  </data>
+  <data name="Web_SyncHistory_CountTitle" xml:space="preserve">
+    <value>{1}: {0}</value>
+  </data>
+  <data name="Web_SyncHistory_Tab_Changes" xml:space="preserve">
+    <value>Änderungen</value>
+  </data>
+  <data name="Web_SyncHistory_Tab_Moves" xml:space="preserve">
+    <value>Verschiebungen</value>
+  </data>
+  <data name="Web_SyncHistory_Tab_Problems" xml:space="preserve">
+    <value>Probleme</value>
+  </data>
+  <data name="Web_SyncHistory_Status_Running" xml:space="preserve">
+    <value>Läuft</value>
+  </data>
+  <data name="Web_SyncHistory_Status_Succeeded" xml:space="preserve">
+    <value>Erfolgreich</value>
+  </data>
+  <data name="Web_SyncHistory_Status_PartiallyFailed" xml:space="preserve">
+    <value>Teilweise fehlgeschlagen</value>
+  </data>
+  <data name="Web_SyncHistory_Status_Failed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="Web_SyncHistory_Status_Interrupted" xml:space="preserve">
+    <value>Unterbrochen</value>
+  </data>
+  <data name="Web_SyncHistory_Status_Cancelled" xml:space="preserve">
+    <value>Abgebrochen</value>
+  </data>
+  <data name="Web_SyncHistory_Kind_Created" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="Web_SyncHistory_Kind_Changed" xml:space="preserve">
+    <value>Geändert</value>
+  </data>
+  <data name="Web_SyncHistory_Kind_Moved" xml:space="preserve">
+    <value>Verschoben</value>
+  </data>
+  <data name="Web_SyncHistory_Kind_Deleted" xml:space="preserve">
+    <value>Gelöscht</value>
+  </data>
+  <data name="Web_SyncHistory_Kind_Failed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="Web_SyncHistory_Kind_File" xml:space="preserve">
+    <value>Datei</value>
+  </data>
+  <data name="Web_SyncHistory_Kind_Folder" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="Web_SyncHistory_Direction_Both" xml:space="preserve">
+    <value>Beide Richtungen</value>
+  </data>
+  <data name="Web_SyncHistory_Direction_ToLocal" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Web_SyncHistory_Direction_ToRemote" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Web_SyncHistory_Filter_Actions" xml:space="preserve">
+    <value>Änderungsarten</value>
+  </data>
+  <data name="Web_SyncHistory_Filter_Direction" xml:space="preserve">
+    <value>Richtung</value>
+  </data>
+  <data name="Web_SyncHistory_Filter_Path" xml:space="preserve">
+    <value>Nach Pfad filtern</value>
+  </data>
+  <data name="Web_SyncHistory_CollapseFolders" xml:space="preserve">
+    <value>Ordneraktionen zusammenfassen</value>
+  </data>
+  <data name="Web_SyncHistory_CollapsedCount" xml:space="preserve">
+    <value>Darin: {0}</value>
+  </data>
+  <data name="Web_SyncHistory_Col_Path" xml:space="preserve">
+    <value>Pfad</value>
+  </data>
+  <data name="Web_SyncHistory_Col_Change" xml:space="preserve">
+    <value>Änderung</value>
+  </data>
+  <data name="Web_SyncHistory_Col_Direction" xml:space="preserve">
+    <value>Richtung</value>
+  </data>
+  <data name="Web_SyncHistory_Col_Before" xml:space="preserve">
+    <value>Vorher</value>
+  </data>
+  <data name="Web_SyncHistory_Col_After" xml:space="preserve">
+    <value>Nachher</value>
+  </data>
+  <data name="Web_SyncHistory_Col_Delta" xml:space="preserve">
+    <value>Δ Größe</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector" xml:space="preserve">
+    <value>Details der gewählten Änderung</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Empty" xml:space="preserve">
+    <value>Wählen Sie eine Änderung aus, um ihre Details zu sehen.</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Property" xml:space="preserve">
+    <value>Eigenschaft</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Size" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Modified" xml:space="preserve">
+    <value>Geändert am</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Location" xml:space="preserve">
+    <value>Ort</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_ChildCount" xml:space="preserve">
+    <value>Einträge darin</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Reason" xml:space="preserve">
+    <value>Grund</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_Contains" xml:space="preserve">
+    <value>Änderungen in diesem Ordner</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_History" xml:space="preserve">
+    <value>Verlauf dieses Pfads</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_HistoryEmpty" xml:space="preserve">
+    <value>Keine weiteren Änderungen aufgezeichnet.</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_GuessedMove" xml:space="preserve">
+    <value>Vermutete Verschiebung: Eine Datei mit gleicher Größe und Änderungszeit ist im selben Lauf am alten Pfad verschwunden und am neuen aufgetaucht. Der Anbieter meldet keine Verschiebungen, es kann also auch eine Löschung plus eine unabhängige neue Datei sein.</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_GuessedFolderMove" xml:space="preserve">
+    <value>Vermutete Ordnerverschiebung: Der frühere Inhalt des gelöschten Ordners ist im selben Lauf Pfad für Pfad unter dem neuen Ordner wieder aufgetaucht.</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_None" xml:space="preserve">
+    <value>Keine Verschiebungen in diesem Lauf.</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_From" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_To" xml:space="preserve">
+    <value>Nach</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_Kind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_DetectedBy" xml:space="preserve">
+    <value>Erkannt durch</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_Guessed" xml:space="preserve">
+    <value>Vermutet – Größe und Zeit stimmen überein</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_GuessedFolder" xml:space="preserve">
+    <value>Vermutet – gleicher Inhalt</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_Certain" xml:space="preserve">
+    <value>Vom Anbieter gemeldet</value>
+  </data>
+  <data name="Web_SyncHistory_Problems_None" xml:space="preserve">
+    <value>Keine Probleme in diesem Lauf.</value>
+  </data>
+  <data name="Web_SyncHistory_Problems_Count" xml:space="preserve">
+    <value>Einträge: {0}</value>
+  </data>
+  <data name="Web_SyncHistory_Op_Run" xml:space="preserve">
+    <value>Lauf</value>
+  </data>
+  <data name="Web_SyncHistory_Op_Upload" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Web_SyncHistory_Op_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Web_SyncHistory_Op_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Web_SyncHistory_Op_List" xml:space="preserve">
+    <value>Ordner auflisten</value>
+  </data>
+  <data name="Web_SyncHistory_Op_CreateDirectory" xml:space="preserve">
+    <value>Ordner anlegen</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs" xml:space="preserve">
+    <value>Gelöschte Syncs</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_Subtitle" xml:space="preserve">
+    <value>Syncs, die nicht mehr existieren. Ihr Verlauf bleibt bis zum Ablauf der Aufbewahrung lesbar.</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_Denied" xml:space="preserve">
+    <value>Nur globale Sync-Administratoren können gelöschte Syncs sehen.</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_None" xml:space="preserve">
+    <value>Keine gelöschten Syncs im aufbewahrten Verlauf.</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_Name" xml:space="preserve">
+    <value>Sync</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_Connection" xml:space="preserve">
+    <value>Verbindung</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_LocalFolder" xml:space="preserve">
+    <value>Lokaler Ordner</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_DeletedAt" xml:space="preserve">
+    <value>Gelöscht</value>
+  </data>
+  <data name="Web_SyncHistory_DeletedSyncs_DeletedBy" xml:space="preserve">
+    <value>Gelöscht von</value>
+  </data>
+  <data name="Web_SyncHistory_Retention_Title" xml:space="preserve">
+    <value>Aufbewahrung des Verlaufs</value>
+  </data>
+  <data name="Web_SyncHistory_Retention_Description" xml:space="preserve">
+    <value>Details pro Datei laufen zuerst ab, die Laufzusammenfassungen viel später. 0 bewahrt sie für immer auf. Gilt für alle Syncs.</value>
+  </data>
+  <data name="Web_SyncHistory_Retention_ItemDays" xml:space="preserve">
+    <value>Details pro Datei aufbewahren (Tage)</value>
+  </data>
+  <data name="Web_SyncHistory_Retention_RunDays" xml:space="preserve">
+    <value>Laufzusammenfassungen aufbewahren (Tage)</value>
+  </data>
+  <data name="Web_SyncHistory_Retention_Saved" xml:space="preserve">
+    <value>Aufbewahrung des Verlaufs gespeichert.</value>
+  </data>
+  <data name="Web_SyncHistory_Retention_SaveFailed" xml:space="preserve">
+    <value>Die Aufbewahrung des Verlaufs konnte nicht gespeichert werden.</value>
+  </data>
+  <data name="Web_SyncHistory_Retention_Invalid" xml:space="preserve">
+    <value>Geben Sie eine Anzahl Tage von 0 bis {0} ein.</value>
+  </data>
+  <data name="Web_SyncHistory_Moves_InFolder" xml:space="preserve">
+    <value>Mit dem Ordner verschoben</value>
+  </data>
+  <data name="Web_SyncHistory_Inspector_InFolderMove" xml:space="preserve">
+    <value>Zusammen mit dem Ordner verschoben: Der ganze Ordner wurde als vermutete Ordnerverschiebung erkannt, siehe den Eintrag des Ordners.</value>
+  </data>
 </root>

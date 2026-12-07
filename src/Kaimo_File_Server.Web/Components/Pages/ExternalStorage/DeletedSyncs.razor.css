@@ -1,0 +1,82 @@
+.deleted-syncs-back {
+    margin-bottom: var(--space-3);
+}
+
+.deleted-syncs {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+    overflow: hidden;
+}
+
+.deleted-syncs-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr) 160px 140px;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+    .deleted-syncs-row:last-child {
+        border-bottom: 0;
+    }
+
+a.deleted-syncs-row:hover {
+    background: var(--bg-hover);
+}
+
+.deleted-syncs-head {
+    background: var(--bg-tertiary);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.deleted-syncs-name {
+    font-weight: 600;
+}
+
+.deleted-syncs-mono {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.deleted-syncs-retention {
+    margin-top: var(--space-5);
+}
+
+.deleted-syncs-retention-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+    .deleted-syncs-retention-fields .edit-input {
+        width: 140px;
+    }
+
+.deleted-syncs-actions {
+    justify-content: flex-start;
+}
+
+@media (max-width: 900px) {
+    .deleted-syncs-row {
+        grid-template-columns: minmax(0, 1fr) 140px;
+    }
+
+    .deleted-syncs-row > :nth-child(2),
+    .deleted-syncs-row > :nth-child(3),
+    .deleted-syncs-row > :nth-child(5) {
+        display: none;
+    }
+}

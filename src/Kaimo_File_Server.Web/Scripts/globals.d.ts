@@ -65,9 +65,17 @@ interface Window {
 declare var columnResize: {
     _onMouseMove: ((e: MouseEvent) => void) | null;
     _onMouseUp: (() => void) | null;
-    start(dotNetRef: DotNetObjectReference, leftIndex: number, startX: number, minW: number): void;
+    start(dotNetRef: DotNetObjectReference, leftIndex: number, startX: number, minW: number,
+        options?: ColumnResizeOptions): void;
     _cleanup(): void;
 };
+
+// Grid other than the file browser: wrapper (carries --grid-cols), header cells, column names.
+interface ColumnResizeOptions {
+    wrap: string;
+    header: string;
+    columns: string[];
+}
 
 // The DotNetObjectReference C# passes to JS interop (Microsoft.JSInterop).
 interface DotNetObjectReference {

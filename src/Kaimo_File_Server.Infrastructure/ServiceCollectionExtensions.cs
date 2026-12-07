@@ -90,6 +90,7 @@ namespace Kaimo_File_Server.Infrastructure
             services.AddScoped<ICloudAccessRepository, CloudAccessRepository>();
             services.AddScoped<IStorageConnectionRepository, StorageConnectionRepository>();
             services.AddScoped<ISyncDefinitionRepository, SyncDefinitionRepository>();
+            services.AddScoped<ISyncRunRepository, SyncRunRepository>();
             services.AddScoped<IGroupRepository, GroupRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();
             services.AddScoped<IDepartmentRepository, DepartmentRepository>();

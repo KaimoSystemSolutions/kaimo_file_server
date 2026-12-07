@@ -36,6 +36,14 @@
     --provider-onedrive: #0078d4;
     --provider-google: #e67c35;
     --provider-dropbox: #0061ff;
+
+    /* Sync change types (history chips, filters, distribution bar). Theme-aware through the
+       tokens they alias, independent of the accent. Keep in step with the FactTile segment
+       colours used for them (Success / Info / Group / Danger). */
+    --change-created: var(--success);
+    --change-changed: var(--info);
+    --change-moved: var(--entity-group);
+    --change-deleted: var(--danger);
 }
 
 /* -- Theme Variables -- */

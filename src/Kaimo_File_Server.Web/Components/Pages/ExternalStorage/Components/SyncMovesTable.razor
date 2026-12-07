@@ -1,0 +1,45 @@
+@using Kaimo_File_Server.Core.Language
+
+@* "Moves" tab of the sync history: one row per detected move, selectable into the inspector. *@
+
+@if (VM.Moves.Count == 0)
+{
+    <div class="empty-state"><p>@R("Web_SyncHistory_Moves_None")</p></div>
+}
+else
+{
+    <div class="sync-history-list" role="table" aria-label="@R("Web_SyncHistory_Tab_Moves")">
+        <div class="sync-history-list-row sync-history-list-head" role="row">
+            <span role="columnheader">@R("Web_SyncHistory_Moves_From")</span>
+            <span role="columnheader">@R("Web_SyncHistory_Moves_To")</span>
+            <span role="columnheader">@R("Web_SyncHistory_Moves_Kind")</span>
+            <span role="columnheader">@R("Web_SyncHistory_Moves_DetectedBy")</span>
+        </div>
+        @foreach (var move in VM.Moves)
+        {
+            var selected = VM.SelectedRow?.Item == move;
+            <button type="button" role="row" class="sync-history-list-row @(selected ? "sync-history-list-row--selected" : null)"
+                    aria-selected="@(selected ? "true" : "false")" @onclick="() => OnSelect.InvokeAsync(move)">
+                <span role="cell" class="sync-history-mono" title="@move.OldPath">@move.OldPath</span>
+                <span role="cell" class="sync-history-mono" title="@move.Path">@move.Path</span>
+                <span role="cell">@R(move.IsDirectory ? "Web_SyncHistory_Kind_Folder" : "Web_SyncHistory_Kind_File")</span>
+                <span role="cell">@DetectedBy(move)</span>
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public SyncHistoryViewModel VM { get; set; } = default!;
+    [Parameter] public EventCallback<SyncRunItem> OnSelect { get; set; }
+
+    private string DetectedBy(SyncRunItem move) => move.MoveConfidence switch
+    {
+        SyncMoveConfidence.Certain => R("Web_SyncHistory_Moves_Certain"),
+        _ when VM.IsInMovedFolder(move) => R("Web_SyncHistory_Moves_InFolder"),
+        _ when move.IsDirectory => R("Web_SyncHistory_Moves_GuessedFolder"),
+        _ => R("Web_SyncHistory_Moves_Guessed")
+    };
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

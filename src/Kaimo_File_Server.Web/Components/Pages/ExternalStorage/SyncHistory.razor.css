@@ -1,0 +1,201 @@
+.sync-history-header {
+    align-items: flex-end;
+    gap: var(--space-4);
+}
+
+.sync-history-heading {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.sync-history-back {
+    margin-bottom: var(--space-2);
+}
+
+/* Not uppercased: it carries user-chosen names. */
+.sync-history-overline {
+    color: var(--text-tertiary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Six compact facts in a 3×2 block; the change distribution (last tile) spans both rows on
+   the right, so its bar and legend do not stretch the small tiles. */
+.sync-history-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+    margin-bottom: var(--space-4);
+}
+
+    .sync-history-facts ::deep .fact-tile {
+        min-width: 0;
+    }
+
+    .sync-history-facts ::deep .fact-tile-value {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sync-history-facts ::deep .fact-tile:last-child {
+        grid-column: 4;
+        grid-row: 1 / span 2;
+    }
+
+.sync-history-transfer {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-end: var(--space-3);
+    font-variant-numeric: tabular-nums;
+}
+
+    .sync-history-transfer ::deep svg {
+        color: var(--text-tertiary);
+    }
+
+.sync-history-runs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.sync-history-run-select {
+    width: auto;
+    min-width: 240px;
+}
+
+.sync-history-count {
+    margin-inline-start: var(--space-1);
+    padding: 0 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--bg-active);
+    color: var(--text-strong);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.sync-history-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    align-items: start;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+}
+
+.sync-history-main {
+    min-width: 0;
+}
+
+/* Moves table and problem paths (child components). */
+::deep .sync-history-list {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+    overflow: hidden;
+}
+
+::deep .sync-history-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 80px minmax(0, 0.8fr);
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: 36px;
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    text-align: start;
+    cursor: pointer;
+}
+
+    ::deep .sync-history-list-row:hover {
+        background: var(--bg-hover);
+    }
+
+::deep .sync-history-list-row--selected {
+    background: var(--accent-subtle);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+::deep .sync-history-list-head {
+    background: var(--bg-tertiary);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: default;
+}
+
+    ::deep .sync-history-list-head:hover {
+        background: var(--bg-tertiary);
+    }
+
+::deep .sync-history-mono {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+::deep .sync-history-reason {
+    margin: 0 0 var(--space-2);
+    color: var(--danger);
+    font-size: 12.5px;
+}
+
+::deep .sync-history-paths {
+    display: grid;
+    gap: 2px;
+    max-height: 320px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+@media (max-width: 1100px) {
+    .sync-history-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sync-history-facts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+        .sync-history-facts ::deep .fact-tile:last-child {
+            grid-column: 1 / -1;
+            grid-row: auto;
+        }
+}
+
+@media (max-width: 620px) {
+    .sync-history-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .sync-history-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .sync-history-runs {
+        width: 100%;
+    }
+
+    .sync-history-run-select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}

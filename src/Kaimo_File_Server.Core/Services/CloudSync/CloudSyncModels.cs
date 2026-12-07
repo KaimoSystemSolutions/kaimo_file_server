@@ -18,7 +18,14 @@ public enum SyncFailureOperation
 public sealed record SyncFailure(
     string Path,
     SyncFailureOperation Operation,
-    string Reason);
+    string Reason)
+{
+    /// <summary>
+    /// The local counterpart when <see cref="Path"/> names the remote side (remote delete,
+    /// remote folder creation, remote name collision); the run history files the failure there.
+    /// </summary>
+    public string? LocalPath { get; init; }
+}
 
 /// <summary>
 /// Provider-neutral account information that may be shown in management UIs.

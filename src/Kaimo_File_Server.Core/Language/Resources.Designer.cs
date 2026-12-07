@@ -12922,6 +12922,24 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Samba version.
+        /// </summary>
+        public static string Web_FileServices_SambaVersion {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SambaVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not reported yet.
+        /// </summary>
+        public static string Web_FileServices_SambaVersionUnknown {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SambaVersionUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Saved: {0} may use {1}.
         /// </summary>
         public static string Web_FileServices_Saved_Allowed {
@@ -13048,38 +13066,29 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Samba server.
-        /// </summary>
-        public static string Web_FileServices_SmbRuntime {
-            get {
-                return ResourceManager.GetString("Web_FileServices_SmbRuntime", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Samba version.
-        /// </summary>
-        public static string Web_FileServices_SambaVersion {
-            get {
-                return ResourceManager.GetString("Web_FileServices_SambaVersion", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Not reported yet.
-        /// </summary>
-        public static string Web_FileServices_SambaVersionUnknown {
-            get {
-                return ResourceManager.GetString("Web_FileServices_SambaVersionUnknown", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Reset client caches.
         /// </summary>
         public static string Web_FileServices_SmbCacheReset {
             get {
                 return ResourceManager.GetString("Web_FileServices_SmbCacheReset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disconnect and reset.
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetConfirm {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The cache reset could not be requested..
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetFailed {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetFailed", resourceCulture);
             }
         }
         
@@ -13102,11 +13111,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Reset SMB client caches?.
+        ///   Looks up a localized string similar to Cache reset requested. Samba disconnects every SMB connection within a few seconds..
         /// </summary>
-        public static string Web_FileServices_SmbCacheResetTitle {
+        public static string Web_FileServices_SmbCacheResetRequested {
             get {
-                return ResourceManager.GetString("Web_FileServices_SmbCacheResetTitle", resourceCulture);
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetRequested", resourceCulture);
             }
         }
         
@@ -13120,29 +13129,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Disconnect and reset.
+        ///   Looks up a localized string similar to Reset SMB client caches?.
         /// </summary>
-        public static string Web_FileServices_SmbCacheResetConfirm {
+        public static string Web_FileServices_SmbCacheResetTitle {
             get {
-                return ResourceManager.GetString("Web_FileServices_SmbCacheResetConfirm", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Cache reset requested. Samba disconnects every SMB connection within a few seconds..
-        /// </summary>
-        public static string Web_FileServices_SmbCacheResetRequested {
-            get {
-                return ResourceManager.GetString("Web_FileServices_SmbCacheResetRequested", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The cache reset could not be requested..
-        /// </summary>
-        public static string Web_FileServices_SmbCacheResetFailed {
-            get {
-                return ResourceManager.GetString("Web_FileServices_SmbCacheResetFailed", resourceCulture);
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetTitle", resourceCulture);
             }
         }
         
@@ -13152,6 +13143,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_FileServices_SmbNetwork {
             get {
                 return ResourceManager.GetString("Web_FileServices_SmbNetwork", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Samba server.
+        /// </summary>
+        public static string Web_FileServices_SmbRuntime {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbRuntime", resourceCulture);
             }
         }
         
@@ -23412,6 +23412,951 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Sync_RunningTooltip {
             get {
                 return ResourceManager.GetString("Web_Sync_RunningTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History.
+        /// </summary>
+        public static string Web_SyncHistory_Action {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Action", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to syncs.
+        /// </summary>
+        public static string Web_SyncHistory_Back {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Back", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to deleted syncs.
+        /// </summary>
+        public static string Web_SyncHistory_BackToDeleted {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_BackToDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to After.
+        /// </summary>
+        public static string Web_SyncHistory_Col_After {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Col_After", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Before.
+        /// </summary>
+        public static string Web_SyncHistory_Col_Before {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Col_Before", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change.
+        /// </summary>
+        public static string Web_SyncHistory_Col_Change {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Col_Change", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Δ size.
+        /// </summary>
+        public static string Web_SyncHistory_Col_Delta {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Col_Delta", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Direction.
+        /// </summary>
+        public static string Web_SyncHistory_Col_Direction {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Col_Direction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Path.
+        /// </summary>
+        public static string Web_SyncHistory_Col_Path {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Col_Path", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inside: {0}.
+        /// </summary>
+        public static string Web_SyncHistory_CollapsedCount {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_CollapsedCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse folder actions.
+        /// </summary>
+        public static string Web_SyncHistory_CollapseFolders {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_CollapseFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}: {0}.
+        /// </summary>
+        public static string Web_SyncHistory_CountTitle {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_CountTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This sync was deleted on {0}. Its history is kept until the retention expires..
+        /// </summary>
+        public static string Web_SyncHistory_DeletedAt {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This sync was deleted on {0} by {1}. Its history is kept until the retention expires..
+        /// </summary>
+        public static string Web_SyncHistory_DeletedBy {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedBy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted syncs.
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection.
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_Connection {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_Connection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted.
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_DeletedAt {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_DeletedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted by.
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_DeletedBy {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_DeletedBy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only global sync administrators can see deleted syncs..
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_Denied {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_Denied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local folder.
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_LocalFolder {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_LocalFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync.
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_Name {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No deleted syncs in the kept history..
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_None {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_None", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Syncs that no longer exist. Their history stays readable until the retention expires..
+        /// </summary>
+        public static string Web_SyncHistory_DeletedSyncs_Subtitle {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_DeletedSyncs_Subtitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are not allowed to see the history of this sync..
+        /// </summary>
+        public static string Web_SyncHistory_Denied {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Denied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Both directions.
+        /// </summary>
+        public static string Web_SyncHistory_Direction_Both {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Direction_Both", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download.
+        /// </summary>
+        public static string Web_SyncHistory_Direction_ToLocal {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Direction_ToLocal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload.
+        /// </summary>
+        public static string Web_SyncHistory_Direction_ToRemote {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Direction_ToRemote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloaded in this run.
+        /// </summary>
+        public static string Web_SyncHistory_Downloaded_Title {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Downloaded_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Duration.
+        /// </summary>
+        public static string Web_SyncHistory_Duration {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Duration", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mode.
+        /// </summary>
+        public static string Web_SyncHistory_Fact_Mode {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Fact_Mode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status.
+        /// </summary>
+        public static string Web_SyncHistory_Fact_Status {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Fact_Status", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Transferred.
+        /// </summary>
+        public static string Web_SyncHistory_Fact_Transferred {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Fact_Transferred", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change types.
+        /// </summary>
+        public static string Web_SyncHistory_Filter_Actions {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Filter_Actions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Direction.
+        /// </summary>
+        public static string Web_SyncHistory_Filter_Direction {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Filter_Direction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filter by path.
+        /// </summary>
+        public static string Web_SyncHistory_Filter_Path {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Filter_Path", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} – sync of {1}.
+        /// </summary>
+        public static string Web_SyncHistory_Heading {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Heading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Details of the selected change.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Entries inside.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_ChildCount {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_ChildCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Before and after.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Compare {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Compare", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Changes inside this folder.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Contains {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Contains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Details.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Details {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Details", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a change to see its details..
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Empty {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guessed folder move: the former content of the deleted folder reappeared path for path below the new folder in the same run..
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_GuessedFolderMove {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_GuessedFolderMove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guessed move: a file of the same size and modification time disappeared at the old path and appeared at the new one in the same run. The provider does not report moves, so this may also be a deletion plus an unrelated new file..
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_GuessedMove {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_GuessedMove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History of this path.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_History {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_History", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No other changes recorded..
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_HistoryEmpty {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_HistoryEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved together with its folder: the whole folder was recognised as a guessed folder move, see the folder&apos;s entry..
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_InFolderMove {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_InFolderMove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Location.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Location {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Location", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Modified.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Modified {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Modified", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Property.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Property {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Property", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reason.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Reason {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Reason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Size.
+        /// </summary>
+        public static string Web_SyncHistory_Inspector_Size {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Inspector_Size", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Changed.
+        /// </summary>
+        public static string Web_SyncHistory_Kind_Changed {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Kind_Changed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Created.
+        /// </summary>
+        public static string Web_SyncHistory_Kind_Created {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Kind_Created", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted.
+        /// </summary>
+        public static string Web_SyncHistory_Kind_Deleted {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Kind_Deleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string Web_SyncHistory_Kind_Failed {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Kind_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File.
+        /// </summary>
+        public static string Web_SyncHistory_Kind_File {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Kind_File", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder.
+        /// </summary>
+        public static string Web_SyncHistory_Kind_Folder {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Kind_Folder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved.
+        /// </summary>
+        public static string Web_SyncHistory_Kind_Moved {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Kind_Moved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sync history could not be loaded..
+        /// </summary>
+        public static string Web_SyncHistory_LoadFailed {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_LoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reported by the provider.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_Certain {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_Certain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Detected by.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_DetectedBy {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_DetectedBy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_From {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_From", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guessed – size and time match.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_Guessed {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_Guessed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guessed – same content.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_GuessedFolder {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_GuessedFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved with its folder.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_InFolder {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_InFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kind.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_Kind {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_Kind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No moves in this run..
+        /// </summary>
+        public static string Web_SyncHistory_Moves_None {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_None", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string Web_SyncHistory_Moves_To {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Moves_To", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Newer run.
+        /// </summary>
+        public static string Web_SyncHistory_Newer {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Newer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This run has no per-file details: rsync transfers are recorded as a summary only..
+        /// </summary>
+        public static string Web_SyncHistory_NoDetails {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_NoDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No change matches the filter..
+        /// </summary>
+        public static string Web_SyncHistory_NoMatch {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_NoMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No runs recorded yet..
+        /// </summary>
+        public static string Web_SyncHistory_NoRuns {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_NoRuns", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing changed in this run..
+        /// </summary>
+        public static string Web_SyncHistory_NothingChanged {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_NothingChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Older run.
+        /// </summary>
+        public static string Web_SyncHistory_Older {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Older", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create folder.
+        /// </summary>
+        public static string Web_SyncHistory_Op_CreateDirectory {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Op_CreateDirectory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string Web_SyncHistory_Op_Delete {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Op_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download.
+        /// </summary>
+        public static string Web_SyncHistory_Op_Download {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Op_Download", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to List folder.
+        /// </summary>
+        public static string Web_SyncHistory_Op_List {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Op_List", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run.
+        /// </summary>
+        public static string Web_SyncHistory_Op_Run {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Op_Run", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload.
+        /// </summary>
+        public static string Web_SyncHistory_Op_Upload {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Op_Upload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync.
+        /// </summary>
+        public static string Web_SyncHistory_Overline {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Overline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Entries: {0}.
+        /// </summary>
+        public static string Web_SyncHistory_Problems_Count {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Problems_Count", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No problems in this run..
+        /// </summary>
+        public static string Web_SyncHistory_Problems_None {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Problems_None", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Per-file details expire first, the run summaries much later. 0 keeps them forever. Applies to all syncs..
+        /// </summary>
+        public static string Web_SyncHistory_Retention_Description {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Retention_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a number of days from 0 to {0}..
+        /// </summary>
+        public static string Web_SyncHistory_Retention_Invalid {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Retention_Invalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep per-file details (days).
+        /// </summary>
+        public static string Web_SyncHistory_Retention_ItemDays {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Retention_ItemDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep run summaries (days).
+        /// </summary>
+        public static string Web_SyncHistory_Retention_RunDays {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Retention_RunDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History retention saved..
+        /// </summary>
+        public static string Web_SyncHistory_Retention_Saved {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Retention_Saved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The history retention could not be saved..
+        /// </summary>
+        public static string Web_SyncHistory_Retention_SaveFailed {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Retention_SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History retention.
+        /// </summary>
+        public static string Web_SyncHistory_Retention_Title {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Retention_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Still running.
+        /// </summary>
+        public static string Web_SyncHistory_Running {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Running", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run.
+        /// </summary>
+        public static string Web_SyncHistory_RunSelect {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_RunSelect", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancelled.
+        /// </summary>
+        public static string Web_SyncHistory_Status_Cancelled {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Status_Cancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string Web_SyncHistory_Status_Failed {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Status_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Interrupted.
+        /// </summary>
+        public static string Web_SyncHistory_Status_Interrupted {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Status_Interrupted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Partially failed.
+        /// </summary>
+        public static string Web_SyncHistory_Status_PartiallyFailed {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Status_PartiallyFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Running.
+        /// </summary>
+        public static string Web_SyncHistory_Status_Running {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Status_Running", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Succeeded.
+        /// </summary>
+        public static string Web_SyncHistory_Status_Succeeded {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Status_Succeeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Changes.
+        /// </summary>
+        public static string Web_SyncHistory_Tab_Changes {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Tab_Changes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moves.
+        /// </summary>
+        public static string Web_SyncHistory_Tab_Moves {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Tab_Moves", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Problems.
+        /// </summary>
+        public static string Web_SyncHistory_Tab_Problems {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Tab_Problems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync history.
+        /// </summary>
+        public static string Web_SyncHistory_Title {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only the first {0} entries of this run were recorded in detail; the counters include all changes..
+        /// </summary>
+        public static string Web_SyncHistory_Truncated {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Truncated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uploaded in this run.
+        /// </summary>
+        public static string Web_SyncHistory_Uploaded_Title {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Uploaded_Title", resourceCulture);
             }
         }
         

@@ -110,6 +110,9 @@ internal static class WebServicesSetup
         // Enforces recycle-bin retention and size limits for every transport. Single-owner like the indexer.
         builder.Services.AddScoped<Kaimo_File_Server.Infrastructure.Services.Files.RecycleBinJanitor>();
         builder.Services.AddHostedService<Kaimo_File_Server.Infrastructure.Services.Files.RecycleBinJanitorService>();
+        // Sync change history retention (same single owner as the recycle-bin janitor).
+        builder.Services.AddScoped<Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync.SyncRunJanitor>();
+        builder.Services.AddHostedService<Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync.SyncRunJanitorService>();
         // Turns outbox notification events into mails and sends them. Single-owner like the indexer:
         // every process publishes, only the web host (which can decrypt the SMTP password) dispatches.
         builder.Services.AddSingleton<Kaimo_File_Server.Infrastructure.Notifications.ISmtpMailSender,
