@@ -10,6 +10,7 @@ using Kaimo_File_Server.Core.Services.Management;
 using Kaimo_File_Server.Core.Services.Search;
 using Kaimo_File_Server.Search;
 using Kaimo_File_Server.Web.Components.Shared;
+using Kaimo_File_Server.Web.Components.ViewModels;
 using Kaimo_File_Server.Web.Services.Files;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -31,7 +32,8 @@ namespace Kaimo_File_Server.Web.Components.Search;
 /// without the index. Outside the browser: settings/tabs (default),
 /// all shares, or "selected shares" — the last reveals the shared
 /// <see cref="PrincipalPickerField"/> (the same multi-select share dialog used in the
-/// department editor).</para>
+/// department editor). A user without access to the Settings page gets no settings/tabs
+/// option; outside the browser all shares is then the default.</para>
 ///
 /// <para>Any file scope shows file hits with a small "settings &amp; tabs" section
 /// beneath; the settings scope shows destinations only. All access control is delegated
@@ -91,6 +93,9 @@ public partial class GlobalSearch : IDisposable
 
     private UserContext? _user;
 
+    // The user may open the Settings page; otherwise no "Settings" scope is offered.
+    private bool _hasSettings;
+
     // Context, refreshed on every navigation.
     private bool _inBrowser;
     private string? _contextShare;
@@ -120,6 +125,9 @@ public partial class GlobalSearch : IDisposable
         var username = state.User.Identity?.Name;
         if (!string.IsNullOrEmpty(username))
             _user = await UserContextFactory.CreateByUsernameAsync(username);
+        // Same gate as the Settings link in MainLayout.
+        _hasSettings = _user is not null && SettingsViewModel.CanAccessWith(
+            await ManagementAuth.GetEffectivePermissionsAtAsync(_user, ScopeType.Global, Guid.Empty));
 
         DetectContext();
         _searchQuery = _resultsRequest?.Query ?? "";
@@ -164,7 +172,7 @@ public partial class GlobalSearch : IDisposable
             _inBrowser = false;
             _contextShare = null;
             _contextSubPath = "";
-            _scope = _lastScope = ScopeDest;
+            _scope = _lastScope = _hasSettings ? ScopeDest : ScopeGlobal;
             return;
         }
 
@@ -201,6 +209,9 @@ public partial class GlobalSearch : IDisposable
 
     /// <summary>Scope options for the current context, as (value, label) pairs.</summary>
     private IEnumerable<(string Value, string Label)> ScopeOptions()
+        => AllScopeOptions().Where(o => _hasSettings || o.Value != ScopeDest);
+
+    private IEnumerable<(string Value, string Label)> AllScopeOptions()
     {
         if (_inBrowser && (_contextShare != null || _virtualShareId != null))
         {
