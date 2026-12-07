@@ -5,7 +5,7 @@
 @using Kaimo_File_Server.Web.DynamicHelpers
 @inherits AppComponentBase
 
-@* SMB card: switch, run status, user count and the protocol/security options (dimmed while SMB is off). *@
+@* SMB card: switch, run status, user count, the protocol/security options (dimmed while SMB is off) and the Samba runtime section. *@
 
 @{
     var on = VM.IsServiceEnabled(UserServiceAccess.Smb);
@@ -55,6 +55,8 @@
         <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.EnableWsDiscovery" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_WsDiscovery</span><UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbWsDiscovery)" /></label>
         <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.EnableAuditLog" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_AuditLog</span><UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbAuditLog)" /></label>
     </fieldset>
+
+    <SmbRuntimeSection VM="VM" />
 </section>
 
 @code {

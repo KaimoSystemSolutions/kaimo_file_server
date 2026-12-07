@@ -1,0 +1,31 @@
+/* Card layout (.fs-card__settings, .fs-card__group, .fs-field__label) comes from FileServiceCards.razor.css. */
+
+.smb-runtime__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.smb-runtime__version {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.smb-runtime__unknown {
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
+
+.smb-runtime__reset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}

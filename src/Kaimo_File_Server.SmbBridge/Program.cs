@@ -44,6 +44,7 @@ builder.Services.Configure<HashExportRateLimitOptions>(
     builder.Configuration.GetSection(HashExportRateLimitOptions.SectionName));
 builder.Services.AddSingleton<HashExportRateLimiter>();
 builder.Services.AddScoped<SmbAuthenticationRecorder>();
+builder.Services.AddSingleton<ReportedSambaVersionCache>();
 builder.Services.AddGrpc(options =>
     options.Interceptors.Add<ControlPlaneAuthorizationInterceptor>());
 

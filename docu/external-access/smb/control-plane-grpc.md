@@ -71,7 +71,7 @@ generates the C# server stubs and the C++ clients.
 | | `AuthorizeRename` | `kaimo_authd` | Source delete, destination create, replaced-target delete in one decision |
 | `EventService` | `NotifyClose`, `NotifyMkdir`, `NotifyDelete`, `NotifyRename` | `kaimo_authd` (spool) | `FileService.NotifyExternal*` (versions, ownership, ACL paths, change log) |
 | `ShareService` | `ListShares` | `kaimo_sharesync` | `IShareRepository`, `HomeDirectoryService` |
-| `ConfigService` | `GetProtocolSettings` | `kaimo_configsync` | `ISmbConfigStore` |
+| `ConfigService` | `GetProtocolSettings` | `kaimo_configsync` | `ISmbConfigStore`; stores the reported Samba version, returns the client cache reset request |
 | `SnapshotService` | `EnumerateSnapshots`, `ResolveVersion`, `ReleaseVersionLease` | `kaimo_authd` | `IFileVersionService`, snapshot cache |
 
 ### Request validation
@@ -102,7 +102,29 @@ flowchart LR
 |---|---|---|
 | Users | `KAIMO_USER_SYNC_INTERVAL_SECONDS` (60) | Creates/updates POSIX accounts and `tdbsam` entries with the NT hash; locks and removes stale users; revokes their sessions |
 | Shares | `KAIMO_SHARE_SYNC_INTERVAL_SECONDS` (2) | Adds, updates and removes registry shares (`path`, `browseable`, `guest ok = no`), writes `sharesec` for restricted shares, closes sessions on removed or moved shares |
-| Protocol settings | `KAIMO_CONFIG_SYNC_INTERVAL_SECONDS` (2) | Min/max dialect, signing (`mandatory`/`auto`), encryption (`required`/`default`), WS-Discovery, audit logging, log level |
+| Protocol settings | `KAIMO_CONFIG_SYNC_INTERVAL_SECONDS` (2) | Min/max dialect, signing (`mandatory`/`auto`), encryption (`required`/`default`), WS-Discovery, audit logging, log level, client cache reset |
+
+### Runtime exchange on the config pull
+
+`GetProtocolSettings` also carries runtime information in both directions:
+
+- **Samba version (Samba → Kaimo).** `sync-config.sh` reads `smbd --version` once per container
+  (cached in `/var/run/kaimo/samba-version`) and passes it to `kaimo_configsync` as
+  `KAIMO_SAMBA_VERSION`, which sends it as `samba_version`. The bridge stores a valid value
+  (1–64 characters of letters, digits and `.+-_~`) under `services.smb.sambaVersion` only when it
+  changed; the file services tab shows it on the SMB card. The value is informational: a missing or
+  invalid version, or a failed write, never blocks the settings reply.
+- **Client cache reset (Kaimo → Samba).** "Reset client caches" on the SMB card stores the request
+  time (unix ms) under `services.smb.cacheResetRequestedAt`; the reply carries it as
+  `cache_reset_requested_at`. Clients such as Windows cache directory listings per connection, and
+  Samba cannot invalidate a client cache remotely, so `sync-config.sh` closes every share connection
+  (`revoke-samba-sessions.sh`) once per new value. Clients reconnect transparently and re-read the
+  directories; files opened over SMB are closed. The applied value is kept in
+  `/var/run/kaimo/smb-cache-reset-applied` (missing = no request); a failed disconnect fails the
+  cycle and is retried on the next one. If the bridge cannot read the request, it leaves the
+  (`optional`) field unset; the protocol settings are still delivered and `sync-config.sh` keeps
+  its applied state. A hosts-allow change in the same cycle already closed every session, so the
+  reset is then only recorded.
 
 Registry configuration (`config backend = registry`, `registry shares = yes`) makes `smbd` read
 changes live, without reload or restart.

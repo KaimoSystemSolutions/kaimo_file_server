@@ -22,6 +22,10 @@ namespace Kaimo_File_Server.SmbBridge.Services;
 /// responder daemon and the <c>full_audit</c> VFS module), not via smb.conf globals.
 /// The SMB account lockout and the allowed client networks (<c>hosts allow</c>) come from the
 /// login-protection and access-restriction settings.
+///
+/// Each pull also carries runtime information in both directions: the request reports the
+/// running Samba version (stored for the file services tab), and the reply hands out the latest
+/// "reset client caches" request, which sync-config.sh applies once by disconnecting every session.
 /// </summary>
 public sealed class ConfigGrpcService : ConfigService.ConfigServiceBase
 {
@@ -30,19 +34,22 @@ public sealed class ConfigGrpcService : ConfigService.ConfigServiceBase
     private readonly ILoggingConfigStore _loggingConfig;
     private readonly LoggingLevelConfigurationSource _loggingSource;
     private readonly ILogger<ConfigGrpcService> _logger;
+    private readonly ReportedSambaVersionCache _versionCache;
 
     public ConfigGrpcService(
         ISmbConfigStore config,
         IConfigRepository settings,
         ILoggingConfigStore loggingConfig,
         LoggingLevelConfigurationSource loggingSource,
-        ILogger<ConfigGrpcService> logger)
+        ILogger<ConfigGrpcService> logger,
+        ReportedSambaVersionCache? versionCache = null)
     {
         _config = config;
         _settings = settings;
         _loggingConfig = loggingConfig;
         _loggingSource = loggingSource;
         _logger = logger;
+        _versionCache = versionCache ?? new ReportedSambaVersionCache();
     }
 
     public override async Task<ProtocolSettingsReply> GetProtocolSettings(
@@ -82,13 +89,81 @@ public sealed class ConfigGrpcService : ConfigService.ConfigServiceBase
             LockoutMinutes = protection.SmbLockoutMinutes,
         };
         reply.HostsAllow.AddRange(restrictions.SmbHostsAllow());
+        if (await ReadCacheResetRequestAsync(cancellationToken) is { } cacheResetRequestedAt)
+            reply.CacheResetRequestedAt = cacheResetRequestedAt;
+
+        await StoreSambaVersionAsync(request?.SambaVersion, cancellationToken);
 
         _logger.LogInformation(
-            "GetProtocolSettings -> min={Min} max={Max} signing={Sign} encrypt={Enc} enabled={Enabled} wsdd={Wsdd} audit={Audit} log={LogLevel} lockout={Lockout}/{Attempts}/{Minutes} hostsAllow={HostsAllow}",
+            "GetProtocolSettings -> min={Min} max={Max} signing={Sign} encrypt={Enc} enabled={Enabled} wsdd={Wsdd} audit={Audit} log={LogLevel} lockout={Lockout}/{Attempts}/{Minutes} hostsAllow={HostsAllow} cacheReset={CacheReset}",
             reply.MinProtocol, reply.MaxProtocol, reply.RequireSigning, reply.RequireEncryption,
             reply.Enabled, reply.EnableWsDiscovery, reply.EnableAuditLog, reply.LogLevel,
-            reply.LockoutEnabled, reply.LockoutAttempts, reply.LockoutMinutes, reply.HostsAllow.Count);
+            reply.LockoutEnabled, reply.LockoutAttempts, reply.LockoutMinutes, reply.HostsAllow.Count,
+            reply.HasCacheResetRequestedAt ? reply.CacheResetRequestedAt.ToString() : "unknown");
         return reply;
+    }
+
+    /// <summary>
+    /// Latest "reset client caches" request (unix ms, 0 = none), or <c>null</c> when it cannot be
+    /// read. The reply then leaves the field unset ("unknown"), so sync-config.sh keeps its applied
+    /// state instead of blocking the protocol settings or mistaking the failure for "no request".
+    /// </summary>
+    private async Task<long?> ReadCacheResetRequestAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            long requestedAt = await _settings.GetFreshAsync(SmbConfigKeys.CacheResetRequestedAtKey, 0L)
+                .WaitAsync(cancellationToken);
+            return Math.Max(0L, requestedAt);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Reading the SMB client cache reset request failed; it is sent as unknown.");
+            return null;
+        }
+    }
+
+    /// <summary>Longest Samba version string the bridge stores.</summary>
+    internal const int MaxSambaVersionLength = 64;
+
+    /// <summary>
+    /// Persists the reported Samba version when it differs from the stored one; once stored, the
+    /// singleton <see cref="ReportedSambaVersionCache"/> skips the database on later pulls. Purely
+    /// informational: a missing/invalid value is ignored and a failed write is only logged,
+    /// so it never withholds the protocol settings from the config sync.
+    /// </summary>
+    private async Task StoreSambaVersionAsync(string? reported, CancellationToken cancellationToken)
+    {
+        string? version = NormalizeSambaVersion(reported);
+        if (version is null || _versionCache.IsStored(version)) return;
+        try
+        {
+            string stored = await _settings.GetFreshAsync(SmbConfigKeys.SambaVersionKey, string.Empty)
+                .WaitAsync(cancellationToken);
+            if (!string.Equals(stored, version, StringComparison.Ordinal))
+            {
+                await _settings.SetAsync(SmbConfigKeys.SambaVersionKey, version).WaitAsync(cancellationToken);
+                _logger.LogInformation("Samba reported version {SambaVersion}.", version);
+            }
+            _versionCache.Remember(version);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Storing the reported Samba version failed.");
+        }
+    }
+
+    /// <summary>Trimmed version, or <c>null</c> unless it is 1-64 chars of letters, digits and <c>.+-_~</c>.</summary>
+    internal static string? NormalizeSambaVersion(string? reported)
+    {
+        string version = reported?.Trim() ?? string.Empty;
+        if (version.Length is 0 or > MaxSambaVersionLength) return null;
+        foreach (char c in version)
+        {
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('.' or '+' or '-' or '_' or '~'))
+                return null;
+        }
+        return version;
     }
 
     /// <summary>Maps the transport-agnostic core dialect enum to Samba's tokens.</summary>

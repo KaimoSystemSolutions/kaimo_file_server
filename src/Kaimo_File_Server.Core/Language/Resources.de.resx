@@ -8375,4 +8375,37 @@
   <data name="Web_Settings_Region_UserOverrideHint" xml:space="preserve">
     <value>Dies sind die Standardwerte für alle Benutzer. Jeder Benutzer kann in seinem Profil eine eigene Sprache, ein eigenes Datums- und Zeitformat sowie eine eigene Zeitzone wählen.</value>
   </data>
+  <data name="Web_FileServices_SmbRuntime" xml:space="preserve">
+    <value>Samba-Server</value>
+  </data>
+  <data name="Web_FileServices_SambaVersion" xml:space="preserve">
+    <value>Samba-Version</value>
+  </data>
+  <data name="Web_FileServices_SambaVersionUnknown" xml:space="preserve">
+    <value>Noch nicht gemeldet</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheReset" xml:space="preserve">
+    <value>Client-Caches zurücksetzen</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetHint" xml:space="preserve">
+    <value>Trennt alle SMB-Verbindungen einmalig. Clients wie Windows verbinden sich automatisch neu und lesen Ordnerinhalte frisch ein, statt zwischengespeicherte Listen anzuzeigen.</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetLast" xml:space="preserve">
+    <value>Zuletzt angefordert: {0}</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetTitle" xml:space="preserve">
+    <value>SMB-Client-Caches zurücksetzen?</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetText" xml:space="preserve">
+    <value>Innerhalb weniger Sekunden werden alle aktiven SMB-Verbindungen getrennt und über SMB geöffnete Dateien geschlossen. Clients verbinden sich automatisch neu; ungespeicherte Änderungen in solchen Dateien können verloren gehen.</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetConfirm" xml:space="preserve">
+    <value>Trennen und zurücksetzen</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetRequested" xml:space="preserve">
+    <value>Cache-Reset angefordert. Samba trennt innerhalb weniger Sekunden alle SMB-Verbindungen.</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetFailed" xml:space="preserve">
+    <value>Der Cache-Reset konnte nicht angefordert werden.</value>
+  </data>
 </root>

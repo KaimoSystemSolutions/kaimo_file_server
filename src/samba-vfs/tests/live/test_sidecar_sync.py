@@ -281,7 +281,7 @@ def test_configsync_exports_settings(bridge):
         require_encryption=True, enabled=False, enable_ws_discovery=True,
         enable_audit_log=True, log_level="Debug",
         lockout_enabled=True, lockout_attempts=10, lockout_minutes=15,
-        hosts_allow=["10.0.0.0/8", "fd00::/8"],
+        hosts_allow=["10.0.0.0/8", "fd00::/8"], cache_reset_requested_at=1793474721584,
     ))
     run = run_sidecar("configsync", bridge)
     assert run.returncode == 0, run.stderr
@@ -290,8 +290,34 @@ def test_configsync_exports_settings(bridge):
         "require_signing": True, "require_encryption": True, "enabled": False,
         "enable_ws_discovery": True, "enable_audit_log": True, "log_level": "Debug",
         "lockout_enabled": True, "lockout_attempts": 10, "lockout_minutes": 15,
+        "cache_reset_requested_at": 1793474721584,
         "hosts_allow": ["10.0.0.0/8", "fd00::/8"],
     }}
+
+
+def test_configsync_reports_the_samba_version(bridge):
+    bridge.on("GetProtocolSettings", bridge.pb.ProtocolSettingsReply(
+        min_protocol="SMB2_10", max_protocol="SMB3_11"))
+    run = run_sidecar("configsync", bridge, KAIMO_SAMBA_VERSION="4.24.9")
+    assert run.returncode == 0, run.stderr
+    assert [r.samba_version for r in bridge.requests("GetProtocolSettings")] == ["4.24.9"]
+
+
+@pytest.mark.parametrize("version", ["", "4.24.9\nforged", "4" * 65])
+def test_configsync_withholds_a_missing_or_invalid_samba_version(bridge, version):
+    bridge.on("GetProtocolSettings", bridge.pb.ProtocolSettingsReply(
+        min_protocol="SMB2_10", max_protocol="SMB3_11"))
+    run = run_sidecar("configsync", bridge, KAIMO_SAMBA_VERSION=version)
+    assert run.returncode == 0, run.stderr
+    assert [r.samba_version for r in bridge.requests("GetProtocolSettings")] == [""]
+
+
+def test_configsync_rejects_a_negative_cache_reset_request(bridge):
+    bridge.on("GetProtocolSettings", bridge.pb.ProtocolSettingsReply(
+        min_protocol="SMB2_10", max_protocol="SMB3_11", cache_reset_requested_at=-1))
+    run = run_sidecar("configsync", bridge)
+    assert run.returncode == 1
+    assert run.stdout == ""
 
 
 def test_authsync_exports_the_unlock_request_only_when_set(bridge):
@@ -324,6 +350,16 @@ def test_configsync_old_bridge_defaults_export_lockout_off(bridge):
     config = run.json()["config"]
     assert (config["lockout_enabled"], config["lockout_attempts"],
             config["lockout_minutes"], config["hosts_allow"]) == (False, 0, 0, [])
+    # Unset = unknown (older bridge, or the bridge could not read it): not exported.
+    assert "cache_reset_requested_at" not in config
+
+
+def test_configsync_exports_an_explicit_zero_cache_reset_request(bridge):
+    bridge.on("GetProtocolSettings", bridge.pb.ProtocolSettingsReply(
+        min_protocol="SMB2_10", max_protocol="SMB3_11", cache_reset_requested_at=0))
+    run = run_sidecar("configsync", bridge)
+    assert run.returncode == 0, run.stderr
+    assert run.json()["config"]["cache_reset_requested_at"] == 0
 
 
 def test_configsync_rejects_control_characters_in_hosts_allow(bridge):

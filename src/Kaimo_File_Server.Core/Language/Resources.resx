@@ -8436,4 +8436,37 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Settings_Region_UserOverrideHint" xml:space="preserve">
     <value>These are the defaults for all users. Each user can choose their own language, date format, time format and time zone in their profile.</value>
   </data>
+  <data name="Web_FileServices_SmbRuntime" xml:space="preserve">
+    <value>Samba server</value>
+  </data>
+  <data name="Web_FileServices_SambaVersion" xml:space="preserve">
+    <value>Samba version</value>
+  </data>
+  <data name="Web_FileServices_SambaVersionUnknown" xml:space="preserve">
+    <value>Not reported yet</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheReset" xml:space="preserve">
+    <value>Reset client caches</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetHint" xml:space="preserve">
+    <value>Disconnects every SMB connection once. Clients such as Windows reconnect automatically and re-read folder contents instead of showing cached listings.</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetLast" xml:space="preserve">
+    <value>Last requested: {0}</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetTitle" xml:space="preserve">
+    <value>Reset SMB client caches?</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetText" xml:space="preserve">
+    <value>Within a few seconds, every active SMB connection is disconnected and files opened over SMB are closed. Clients reconnect automatically; unsaved changes in such files may be lost.</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetConfirm" xml:space="preserve">
+    <value>Disconnect and reset</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetRequested" xml:space="preserve">
+    <value>Cache reset requested. Samba disconnects every SMB connection within a few seconds.</value>
+  </data>
+  <data name="Web_FileServices_SmbCacheResetFailed" xml:space="preserve">
+    <value>The cache reset could not be requested.</value>
+  </data>
 </root>

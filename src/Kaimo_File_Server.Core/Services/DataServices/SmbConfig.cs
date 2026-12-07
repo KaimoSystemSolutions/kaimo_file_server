@@ -111,4 +111,17 @@ public static class SmbConfigKeys
     /// is generated on first start.
     /// </summary>
     public const string ServerGuidKey = "services.smb.serverGuid";
+
+    /// <summary>
+    /// Version of the running Samba (string, e.g. <c>4.24.9</c>), reported by the Samba
+    /// container on every config pull and stored by the bridge. Shown on the file services tab.
+    /// </summary>
+    public const string SambaVersionKey = "services.smb.sambaVersion";
+
+    /// <summary>
+    /// Latest "reset client caches" request (unix milliseconds; 0 = none). Samba's config
+    /// sync disconnects every SMB session once per new value, so clients reconnect and
+    /// re-read directory listings instead of serving them from their local cache.
+    /// </summary>
+    public const string CacheResetRequestedAtKey = "services.smb.cacheResetRequestedAt";
 }

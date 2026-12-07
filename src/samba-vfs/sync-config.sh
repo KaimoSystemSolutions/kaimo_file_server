@@ -10,10 +10,30 @@
 # change and only if smbd is running (at initial sync before smbd start, smbd
 # reads the registry fresh anyway at startup).
 #
+# Every pull also reports the running Samba version to the bridge (file services
+# tab) and receives the latest "reset client caches" request, which disconnects
+# every SMB session once per new value.
+#
 # Exit 0 only on successful retrieval from bridge (for retry loop in entrypoint).
 set -uo pipefail
 SAMBA_PATH_PREFIX="${KAIMO_SAMBA_PATH_PREFIX-/opt/samba/sbin:/opt/samba/bin}"
 [ -n "$SAMBA_PATH_PREFIX" ] && export PATH="$SAMBA_PATH_PREFIX:$PATH"
+
+# Running Samba version for the bridge. Read once per container and cached on
+# tmpfs: the binary cannot change while the container lives. Purely
+# informational, so an unreadable version is simply not reported.
+SAMBA_VERSION_FILE="${KAIMO_SAMBA_VERSION_FILE:-/var/run/kaimo/samba-version}"
+samba_version="$(head -n 1 -- "$SAMBA_VERSION_FILE" 2>/dev/null)"
+if [ -z "$samba_version" ] && version_output="$(smbd --version 2>/dev/null)"; then
+    version_output="${version_output%%$'\n'*}"
+    samba_version="${version_output#Version }"
+    if [ -n "$samba_version" ]; then
+        { printf '%s\n' "$samba_version" >"$SAMBA_VERSION_FILE.tmp.$$" \
+            && mv -f -- "$SAMBA_VERSION_FILE.tmp.$$" "$SAMBA_VERSION_FILE"; } 2>/dev/null \
+            || rm -f -- "$SAMBA_VERSION_FILE.tmp.$$"
+    fi
+fi
+export KAIMO_SAMBA_VERSION="$samba_version"
 
 OUT="$(kaimo_configsync 2>/tmp/configsync.err)"
 rc=$?
@@ -39,6 +59,7 @@ if [ "${#OUT}" -gt "$MAX_JSON_BYTES" ]; then
 fi
 console_level_file="${KAIMO_LOG_CONSOLE_LEVEL_FILE:-/var/run/kaimo/console-log-level}"
 LOCKOUT_STATE_FILE="${KAIMO_SMB_LOCKOUT_STATE_FILE:-/var/run/kaimo/smb-lockout-applied}"
+CACHE_RESET_STATE_FILE="${KAIMO_SMB_CACHE_RESET_STATE_FILE:-/var/run/kaimo/smb-cache-reset-applied}"
 
 # --- Steady state: skip an unchanged reconciliation (sync-applied-state.sh) ---
 # Desired state includes the log-level override; local inputs are the global
@@ -51,7 +72,7 @@ here="${BASH_SOURCE[0]%/*}"; [ "$here" = "${BASH_SOURCE[0]}" ] && here=.
 }
 DESIRED_STATE="$OUT"$'\n'"${KAIMO_LOG_LEVEL-<unset>}"
 WATCHED_FILES="${KAIMO_CONFIG_SYNC_WATCHED_FILES-/opt/samba/var/locks/registry.tdb:/opt/samba/var/locks/account_policy.tdb}"
-WATCHED_FILES="${WATCHED_FILES:+$WATCHED_FILES:}$console_level_file:$LOCKOUT_STATE_FILE"
+WATCHED_FILES="${WATCHED_FILES:+$WATCHED_FILES:}$console_level_file:$LOCKOUT_STATE_FILE:$CACHE_RESET_STATE_FILE"
 if applied_state_unchanged "$DESIRED_STATE" "$WATCHED_FILES"; then
     echo "[sync-config] unchanged since the last verified reconciliation; skipped."
     exit 0
@@ -79,6 +100,13 @@ if ! CONFIG_RECORD="$(printf '%s' "$OUT" | jq -s -e -r '
         length <= 50 and test("^[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*/[0-9]{1,3}$")
         and ((split("/")[1] | tonumber) <= 128);
     def network: type == "string" and (cidr4 or cidr6);
+    def required_keys: [
+        "min_protocol", "max_protocol", "require_signing",
+        "require_encryption", "enabled", "enable_ws_discovery",
+        "enable_audit_log", "log_level", "lockout_enabled",
+        "lockout_attempts", "lockout_minutes", "hosts_allow"];
+    # Optional: absent when the bridge could not read it or a component is older (= unknown).
+    def cache_reset: if has("cache_reset_requested_at") then .cache_reset_requested_at else null end;
     if length != 1 then error("expected exactly one JSON document")
     else .[0]
     end
@@ -86,11 +114,8 @@ if ! CONFIG_RECORD="$(printf '%s' "$OUT" | jq -s -e -r '
        or (exact_keys(["version", "config"]) | not)
        or .version != 1
        or (.config | type) != "object"
-       or (.config | exact_keys([
-            "min_protocol", "max_protocol", "require_signing",
-            "require_encryption", "enabled", "enable_ws_discovery",
-            "enable_audit_log", "log_level", "lockout_enabled",
-            "lockout_attempts", "lockout_minutes", "hosts_allow"]) | not)
+       or (.config | (exact_keys(required_keys)
+            or exact_keys(required_keys + ["cache_reset_requested_at"])) | not)
        or ((.config.min_protocol | type) != "string")
        or (.config.min_protocol | dialect | not)
        or ((.config.max_protocol | type) != "string")
@@ -114,6 +139,8 @@ if ! CONFIG_RECORD="$(printf '%s' "$OUT" | jq -s -e -r '
        or (.config.hosts_allow | type) != "array"
        or (.config.hosts_allow | length) > 256
        or (.config.hosts_allow | all(network) | not)
+       or (.config | has("cache_reset_requested_at")
+            and (.cache_reset_requested_at | int_between(0; 9007199254740991) | not))
     then error("invalid config sync schema")
     else .config | [
         .min_protocol, .max_protocol,
@@ -126,6 +153,7 @@ if ! CONFIG_RECORD="$(printf '%s' "$OUT" | jq -s -e -r '
         (if .lockout_enabled then "1" else "0" end),
         (.lockout_attempts | tostring),
         (.lockout_minutes | tostring),
+        (cache_reset | if . == null then "unknown" else tostring end),
         (.hosts_allow | join(" "))
     ] | @tsv
     end
@@ -135,7 +163,7 @@ if ! CONFIG_RECORD="$(printf '%s' "$OUT" | jq -s -e -r '
 fi
 # hosts_allow stays last: an empty list is an empty trailing field.
 IFS=$'\t' read -r min_proto max_proto req_sign req_enc enabled wsdd_on audit_on app_log_level \
-    lockout_on lockout_attempts lockout_minutes hosts_allow <<<"$CONFIG_RECORD"
+    lockout_on lockout_attempts lockout_minutes cache_reset_at hosts_allow <<<"$CONFIG_RECORD"
 
 dialect_rank() {
     case "$1" in
@@ -280,6 +308,7 @@ fi
 # Loopback always stays allowed: the container health checks connect locally.
 # An empty list removes the parameter (every network allowed).
 hosts_changed=0
+sessions_revoked=0
 if [ -n "$hosts_allow" ]; then
     desired_hosts="127.0.0.1 ::1 $hosts_allow"
     [ "${global_params[hosts allow]-}" = "$desired_hosts" ] || hosts_changed=1
@@ -349,12 +378,43 @@ if [ "$changed" = "1" ]; then
                 echo "[sync-config] cannot disconnect sessions after a hosts allow change." >&2
                 exit 1
             }
+            sessions_revoked=1
         fi
     else
         echo "[sync-config] smbd not yet running - registry will be read at startup."
     fi
 else
     echo "[sync-config] no change."
+fi
+
+# --- Client cache reset (file services tab) ---
+# Windows caches directory listings and file metadata per connection. Samba
+# cannot invalidate a client cache remotely, so every new request value closes
+# every share connection once; clients reconnect transparently and re-read the
+# directories. The applied value lives on tmpfs (missing = 0 = no request):
+# after a container start the first pass only records it (the revoker is a
+# no-op while smbd is not running yet). An unknown request (the bridge could
+# not read it) keeps the applied state. Sessions already closed in this cycle
+# (hosts allow change) are not closed a second time.
+applied_cache_reset="$(cat -- "$CACHE_RESET_STATE_FILE" 2>/dev/null)"
+if [ "$cache_reset_at" != "unknown" ] && [ "${applied_cache_reset:-0}" != "$cache_reset_at" ]; then
+    if [ "$cache_reset_at" = "0" ]; then
+        :
+    elif [ "$sessions_revoked" = "1" ]; then
+        echo "[sync-config] client cache reset: sessions already disconnected in this cycle."
+    else
+        "${KAIMO_SESSION_REVOKER:-/usr/local/bin/revoke-samba-sessions.sh}" "client cache reset requested" || {
+            echo "[sync-config] cannot disconnect sessions for the client cache reset." >&2
+            exit 1
+        }
+        echo "[sync-config] client cache reset applied."
+    fi
+    cache_reset_tmp="${CACHE_RESET_STATE_FILE}.tmp.$$"
+    printf '%s\n' "$cache_reset_at" >"$cache_reset_tmp" && mv -f -- "$cache_reset_tmp" "$CACHE_RESET_STATE_FILE" || {
+        rm -f -- "$cache_reset_tmp"
+        echo "[sync-config] cannot record the applied client cache reset." >&2
+        exit 1
+    }
 fi
 
 # --- WS-Discovery (backlog #7): manage the wsdd responder daemon ---

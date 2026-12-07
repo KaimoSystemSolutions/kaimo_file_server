@@ -1,0 +1,76 @@
+@using Kaimo_File_Server.Core.Domain.Identity
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.Components.Shared
+@using Kaimo_File_Server.Web.Components.ViewModels
+@inherits AppComponentBase
+@inject DateFormatService DateFmt
+
+@*
+    SMB card → "Samba server": the Samba version the container reported through the bridge and
+    the "reset client caches" action. The action is not part of the tab's working copy: it is
+    stored at once (after a confirmation, because it disconnects every SMB session) and the
+    outcome is a toast. Available only while SMB is switched on in the stored state.
+*@
+
+@{
+    var smbOn = VM.IsServiceSavedOn(UserServiceAccess.Smb);
+}
+<div class="fs-card__settings smb-runtime">
+    <span class="fs-card__group ui-label">@Resources.Web_FileServices_SmbRuntime</span>
+    <div class="smb-runtime__row">
+        <span class="fs-field__label">@Resources.Web_FileServices_SambaVersion</span>
+        @if (VM.SambaVersion is { } version)
+        {
+            <span class="smb-runtime__version">@version</span>
+        }
+        else
+        {
+            <span class="smb-runtime__unknown">@Resources.Web_FileServices_SambaVersionUnknown</span>
+        }
+    </div>
+    <div class="smb-runtime__reset">
+        <button type="button" class="btn-secondary btn-secondary--sm" disabled="@(!smbOn || _requesting)" @onclick="() => _confirming = true">
+            @Resources.Web_FileServices_SmbCacheReset
+        </button>
+        <InfoButton Text="@Resources.Web_FileServices_SmbCacheResetHint" IconSize="14" />
+    </div>
+    @if (VM.SmbCacheResetRequestedAtUtc is { } requestedAt)
+    {
+        <span class="fs-card__hint">@string.Format(Resources.Web_FileServices_SmbCacheResetLast, DateFmt.FormatDateTime(requestedAt))</span>
+    }
+</div>
+
+@if (_confirming)
+{
+    <div class="modal-backdrop" @onclick="() => _confirming = false">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="smb-cache-reset-title" @onclick:stopPropagation="true">
+            <h3 class="modal-title" id="smb-cache-reset-title">@Resources.Web_FileServices_SmbCacheResetTitle</h3>
+            <p class="modal-text">@Resources.Web_FileServices_SmbCacheResetText</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" @onclick="() => _confirming = false">@Resources.Web_Common_Cancel</button>
+                <button type="button" class="btn-danger" disabled="@_requesting" @onclick="ResetAsync">@Resources.Web_FileServices_SmbCacheResetConfirm</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+
+    private bool _confirming;
+    private bool _requesting;
+
+    private async Task ResetAsync()
+    {
+        _requesting = true;
+        try
+        {
+            await VM.RequestSmbCacheResetAsync();
+        }
+        finally
+        {
+            _requesting = false;
+            _confirming = false;
+        }
+    }
+}

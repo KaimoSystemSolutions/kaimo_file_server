@@ -216,7 +216,12 @@ service ConfigService {
   rpc GetProtocolSettings(GetProtocolSettingsRequest) returns (ProtocolSettingsReply);
 }
 
-message GetProtocolSettingsRequest {}
+message GetProtocolSettingsRequest {
+  // Version of the running Samba (`smbd --version` without the "Version "
+  // prefix, e.g. "4.24.9"). Informational: the bridge stores it for the file
+  // services tab. Empty when unknown; invalid values are ignored.
+  string samba_version = 1;
+}
 
 message ProtocolSettingsReply {
   // Samba dialect token, directly usable for `server min/max protocol`
@@ -261,6 +266,13 @@ message ProtocolSettingsReply {
   // KAIMO_ACCESS_RESTRICTIONS_DISABLED is set on the bridge. sync-config.sh
   // always prepends loopback for the container health checks.
   repeated string hosts_allow = 12;
+
+  // Latest "reset client caches" request from the file services tab, in unix
+  // milliseconds; 0 = none. sync-config.sh disconnects every SMB session once
+  // per new value, so clients reconnect and drop their cached directory
+  // listings and file metadata. Unset = unknown (the bridge could not read
+  // it, or an older bridge): sync-config.sh then keeps its applied state.
+  optional int64 cache_reset_requested_at = 13;
 }
 
 // Snapshots / "Previous Versions" over SMB (Phase 5). Windows requests the list

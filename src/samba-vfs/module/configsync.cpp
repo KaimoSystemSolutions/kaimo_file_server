@@ -7,6 +7,10 @@
 // The enabled flag (Phase 5) is informational here — the authoritative on/off gate
 // is the bridge's AuthorizeConnect (deny-all when disabled), enforced in the VFS
 // connect hook. wsdd/audit drive their own Samba mechanisms in sync-config.sh.
+// The request reports the running Samba version (KAIMO_SAMBA_VERSION, set by
+// sync-config.sh) for the file services tab; the reply's cache reset request is
+// applied by sync-config.sh and exported only when the bridge set it (unset =
+// unknown, so sync-config.sh keeps its applied state).
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -44,6 +48,10 @@ int main() {
     ctx.set_deadline(std::chrono::system_clock::now() + std::chrono::seconds(10));
 
     GetProtocolSettingsRequest req;
+    // Informational only: a missing or malformed version is simply not reported.
+    const char* version_env = std::getenv("KAIMO_SAMBA_VERSION");
+    if (version_env && kaimo::sync_json::valid_text(version_env, 64))
+        req.set_samba_version(version_env);
     ProtocolSettingsReply reply;
     grpc::Status status = stub->GetProtocolSettings(&ctx, req, &reply);
     if (!status.ok()) {
@@ -57,6 +65,10 @@ int main() {
     const int max_rank = kaimo::sync_json::dialect_rank(reply.max_protocol());
     if (min_rank < 0 || max_rank < 0 || min_rank > max_rank) {
         std::cerr << "kaimo_configsync: invalid protocol range." << std::endl;
+        return 1;
+    }
+    if (reply.has_cache_reset_requested_at() && reply.cache_reset_requested_at() < 0) {
+        std::cerr << "kaimo_configsync: invalid cache reset request." << std::endl;
         return 1;
     }
     // Value checks (ranges, CIDR shape) happen in sync-config.sh before any mutation.
@@ -78,8 +90,10 @@ int main() {
               << ",\"log_level\":" << kaimo::sync_json::quote(reply.log_level())
               << ",\"lockout_enabled\":" << kaimo::sync_json::boolean(reply.lockout_enabled())
               << ",\"lockout_attempts\":" << reply.lockout_attempts()
-              << ",\"lockout_minutes\":" << reply.lockout_minutes()
-              << ",\"hosts_allow\":[";
+              << ",\"lockout_minutes\":" << reply.lockout_minutes();
+    if (reply.has_cache_reset_requested_at())
+        std::cout << ",\"cache_reset_requested_at\":" << reply.cache_reset_requested_at();
+    std::cout << ",\"hosts_allow\":[";
     for (int i = 0; i < reply.hosts_allow_size(); ++i)
         std::cout << (i == 0 ? "" : ",") << kaimo::sync_json::quote(reply.hosts_allow(i));
     std::cout << "]}}\n";

@@ -135,6 +135,7 @@ public partial class SettingsViewModel
             HostLastSeenUtc = await _config.GetFreshAsync<DateTime?>(DataServiceKeys.HostHeartbeatKey, null);
             HostUnreachable = HostLastSeenUtc is not { } lastSeen
                 || DateTime.UtcNow - lastSeen.ToUniversalTime() > DataServiceKeys.HostHeartbeatStaleAfter;
+            await RefreshSmbRuntimeAsync();
             return true;
         }
         catch (Exception ex)

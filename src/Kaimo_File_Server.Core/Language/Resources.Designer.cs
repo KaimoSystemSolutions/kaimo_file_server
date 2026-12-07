@@ -13048,6 +13048,105 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Samba server.
+        /// </summary>
+        public static string Web_FileServices_SmbRuntime {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbRuntime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Samba version.
+        /// </summary>
+        public static string Web_FileServices_SambaVersion {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SambaVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not reported yet.
+        /// </summary>
+        public static string Web_FileServices_SambaVersionUnknown {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SambaVersionUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset client caches.
+        /// </summary>
+        public static string Web_FileServices_SmbCacheReset {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheReset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disconnects every SMB connection once. Clients such as Windows reconnect automatically and re-read folder contents instead of showing cached listings..
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetHint {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last requested: {0}.
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetLast {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetLast", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset SMB client caches?.
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetTitle {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Within a few seconds, every active SMB connection is disconnected and files opened over SMB are closed. Clients reconnect automatically; unsaved changes in such files may be lost..
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetText {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disconnect and reset.
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetConfirm {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cache reset requested. Samba disconnects every SMB connection within a few seconds..
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetRequested {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetRequested", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The cache reset could not be requested..
+        /// </summary>
+        public static string Web_FileServices_SmbCacheResetFailed {
+            get {
+                return ResourceManager.GetString("Web_FileServices_SmbCacheResetFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Network &amp; logging.
         /// </summary>
         public static string Web_FileServices_SmbNetwork {
