@@ -28,7 +28,7 @@
 # an upstream-built module doesn't load into distro Samba
 # (libsmbd-base-samba4.so: cannot open shared object). Solution + production path:
 # Build and operate Samba ourselves so module, smbd, and private libs come from
-# the same build (ABI 49, Samba 4.19.5).
+# the same build (see samba-build.env for the pinned version and ABI).
 
 # ---------- Stage 1: Samba source tree (own layer -> highly cacheable) ----------
 FROM ubuntu:24.04 AS src
@@ -78,7 +78,7 @@ COPY patches/0001-map-vfs-connect-errno.patch /tmp/
 RUN patch -p1 < /tmp/0001-map-vfs-connect-errno.patch \
     && grep -F "map_nt_error_from_unix(connect_errno)" source3/smbd/smb2_service.c
 
-# Samba 4.19.5 labels control-channel PING receipt as INFO but emits it at
+# Samba (through 4.24.9) labels control-channel PING receipt as INFO but emits it at
 # warning level 1. Our accountless Docker healthcheck pings every 15 seconds,
 # so align that message with Samba's actual DBGLVL_INFO (5).
 COPY patches/0002-log-control-ping-at-info.patch /tmp/

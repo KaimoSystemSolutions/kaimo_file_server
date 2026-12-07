@@ -101,7 +101,7 @@ partner.**
 | Layer | Real | Faked |
 |---|---|---|
 | C++ component tests | the header library code | nothing (pure functions, temp files) |
-| Live VFS tests (`live/test_vfs_*.py`) | `smbd` 4.19.5, `vfs_kaimo_bridge.so`, `full_audit`, `smbclient` | `kaimo_authd` → `FakeAuthd` on the Unix socket |
+| Live VFS tests (`live/test_vfs_*.py`) | `smbd` 4.24.9, `vfs_kaimo_bridge.so`, `full_audit`, `smbclient` | `kaimo_authd` → `FakeAuthd` on the Unix socket |
 | authd tests (`live/test_authd_bridge.py`) | `kaimo_authd` binary, Unix socket, event spool, mTLS | `smbd` → the test process speaks the local protocol; `SmbBridge` → `FakeBridge` |
 | Sync client tests (`live/test_sidecar_sync.py`) | `kaimo_authsync` / `sharesync` / `configsync`, mTLS | `SmbBridge` → `FakeBridge` |
 | Standalone runtime scripts (`test-authd-*.py`) | `kaimo_authd`, partly `smbd` | bridge unreachable on purpose |

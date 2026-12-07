@@ -267,7 +267,7 @@ if [ "${audit_on:-0}" = "1" ]; then
     apply "full_audit:prefix"  "%u|%I|%S" || exit 1
     # IMPORTANT: these MUST be valid Samba VFS operation names, or full_audit
     # rejects the list and *fails every TREE_CONNECT* (incl. IPC$ -> no logins).
-    # Samba 4.19 (ABI 49) uses the *at-based names: openat/renameat/unlinkat/mkdirat
+    # Samba 4.19+ (ABI 49 and later) uses the *at-based names: openat/renameat/unlinkat/mkdirat
     # (there is no legacy `open`/`rename`/`unlink`/`mkdir`/`rmdir` op). rmdir is done
     # via unlinkat(AT_REMOVEDIR), so it's covered by unlinkat.
     apply "full_audit:success" "connect disconnect openat close renameat unlinkat mkdirat" || exit 1

@@ -35,7 +35,7 @@ No file content ever crosses gRPC; the control plane carries only decisions and 
 flowchart LR
     subgraph samba[kaimo_samba container]
         sup["supervise-samba.sh (PID 1)"]
-        smbd["smbd 4.19.5<br/>+ vfs_kaimo_bridge.so"]
+        smbd["smbd 4.24.9<br/>+ vfs_kaimo_bridge.so"]
         authd["kaimo_authd<br/>(C++ sidecar)"]
         sync["run-sync.sh loops<br/>authsync / sharesync / configsync"]
         spool[("event spool<br/>/var/lib/kaimo/event-spool")]
@@ -62,8 +62,8 @@ flowchart LR
 
 VFS modules must match the exact `smbd` they are loaded into (`SMB_VFS_INTERFACE_VERSION`), and the
 required internal headers exist only in the Samba source tree. The image therefore builds Samba
-4.19.5 from a SHA-256-verified source archive under `/opt/samba` together with the module.
-`samba-build.env` pins version, archive digest and VFS ABI (49). Two patches in `patches/` map a
+4.24.9 from a SHA-256-verified source archive under `/opt/samba` together with the module.
+`samba-build.env` pins version, archive digest and VFS ABI (52). Two patches in `patches/` map a
 denied tree connect to `NT_STATUS_ACCESS_DENIED` and lower the log level of control pings. The CI
 workflow `.github/workflows/samba-vfs-compatibility.yml` builds the pinned stack and exercises every
 hooked operation through `full_audit`.

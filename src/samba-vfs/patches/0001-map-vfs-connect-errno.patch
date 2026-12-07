@@ -1,8 +1,7 @@
 diff --git a/source3/smbd/smb2_service.c b/source3/smbd/smb2_service.c
-index 776246b..0dd34fe 100644
 --- a/source3/smbd/smb2_service.c
 +++ b/source3/smbd/smb2_service.c
-@@ -625,9 +625,14 @@ static NTSTATUS make_connection_snum(
+@@ -651,10 +651,15 @@ NTSTATUS make_connection_snum(struct smb
  
  	if (SMB_VFS_CONNECT(conn, lp_const_servicename(snum),
  			    conn->session_info->unix_info->unix_name) < 0) {
