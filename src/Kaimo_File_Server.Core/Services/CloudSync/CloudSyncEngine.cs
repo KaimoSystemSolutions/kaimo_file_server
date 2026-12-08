@@ -114,6 +114,8 @@ internal sealed partial class CloudSyncEngine
         _progress.Update(SyncProgress.Text("Web_Jobs_CloudSync_Comparing", "Comparing files…"));
 
         await SyncDirectoryAsync(remotePath.TrimEnd('/'), localPath.TrimEnd('/'), isRoot: true);
+        // Push mirror: remote-only items go only after every upload of this run.
+        await ApplyRemoteDeletesAsync(localPath.TrimEnd('/'));
 
         return _newManifest;
     }
@@ -380,6 +382,7 @@ internal sealed partial class CloudSyncEngine
                 .ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
 
             remoteItems = KeyByLocalName(remoteListing, localItems, remoteDir, localDir);
+            NoteRemoteListing(remoteListing);
         }
         catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
         {
@@ -514,8 +517,9 @@ internal sealed partial class CloudSyncEngine
     private async Task<(bool Local, bool Remote)> ReconcileRemoteOnlyAsync(
         CloudItemMeta remote, string localChild, string remoteChild)
     {
+        // Push leaves remote-only items alone, unless it mirrors (deleted after the walk).
         if (_mode == SyncMode.Push)
-            return (false, false);
+            return MirrorsToRemote ? QueueRemoteDelete(remote, localChild, remoteChild) : (false, false);
 
         // Present remotely, absent locally, and known from the last run:
         // it was deleted locally, so remove it remotely instead of

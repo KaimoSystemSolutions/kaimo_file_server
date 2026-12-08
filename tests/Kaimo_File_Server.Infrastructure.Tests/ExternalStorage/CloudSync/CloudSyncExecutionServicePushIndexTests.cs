@@ -26,7 +26,14 @@ public sealed class CloudSyncExecutionServicePushIndexTests
     private readonly Mock<ICloudConnection> _connection = new();
     private readonly CloudSyncExecutionService _sut;
     private readonly List<SyncManifest?> _received = [];
+    private readonly List<CloudSyncTransferOptions?> _receivedOptions = [];
     private string? _savedManifest;
+
+    // Runs while the provider syncs, e.g. to request a full check in the middle of a run.
+    private Action? DuringRun { get; set; }
+
+    // Runs when a run writes its manifest, before the update is applied: a writer that got in first.
+    private Action? BeforeManifestWrite { get; set; }
 
     public CloudSyncExecutionServicePushIndexTests()
     {
@@ -61,6 +68,14 @@ public sealed class CloudSyncExecutionServicePushIndexTests
                 _definition.Id, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .Callback<Guid, string?, CancellationToken>((_, json, _) => _savedManifest = json)
             .Returns(Task.CompletedTask);
+        definitions.Setup(repository => repository.UpdateManifestAsync(
+                _definition.Id, It.IsAny<Func<string?, string?>>(), It.IsAny<CancellationToken>()))
+            .Returns((Guid _, Func<string?, string?> update, CancellationToken _) =>
+            {
+                BeforeManifestWrite?.Invoke();
+                _savedManifest = update(_savedManifest);
+                return Task.CompletedTask;
+            });
         var storageConnections = new Mock<IStorageConnectionRepository>();
         storageConnections.Setup(repository => repository.GetAsync(
                 storageConnection.Id, It.IsAny<CancellationToken>()))
@@ -72,10 +87,12 @@ public sealed class CloudSyncExecutionServicePushIndexTests
                 It.IsAny<Action<string?, int>?>(), It.IsAny<ICollection<SyncFailure>?>(),
                 It.IsAny<CancellationToken>()))
             .Returns((IFileService _, UserContext _, string _, string _, SyncMode _,
-                CloudSyncTransferOptions? _, SyncManifest? previous, Action<string?, int>? _,
+                CloudSyncTransferOptions? options, SyncManifest? previous, Action<string?, int>? _,
                 ICollection<SyncFailure>? _, CancellationToken _) =>
             {
                 _received.Add(previous);
+                _receivedOptions.Add(options);
+                DuringRun?.Invoke();
                 var index = new SyncManifest();
                 index.RecordFile("/a.txt", 3, new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
                 return Task.FromResult<SyncManifest?>(index);
@@ -137,5 +154,171 @@ public sealed class CloudSyncExecutionServicePushIndexTests
 
         Assert.Null(_received[1]);
         Assert.NotNull(_received[2]);
+    }
+
+    [Fact]
+    public async Task Push_WithFullComparison_NeverGetsAnIndexButKeepsItFreshForASwitchBack()
+    {
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings { PushComparison = PushComparisonMode.Full };
+
+        await RunAsync();
+        await RunAsync();
+        // Switching back to the index trusts the state the last full run left behind.
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings { PushComparison = PushComparisonMode.Index };
+        await RunAsync();
+
+        Assert.Null(_received[0]);
+        Assert.Null(_received[1]);
+        Assert.NotNull(_received[2]);
+    }
+
+    [Fact]
+    public async Task Push_ShorterCheckInterval_RunsWithoutIndexOnceItIsDue()
+    {
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings { PushVerifyIntervalHours = 2 };
+        await RunAsync();
+        AgeLastFullScan(TimeSpan.FromHours(3));
+
+        await RunAsync();
+
+        Assert.Null(_received[1]);
+    }
+
+    [Fact]
+    public async Task Push_LongerCheckInterval_KeepsTrustingAnIndexOlderThanTheDefault()
+    {
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings { PushVerifyIntervalHours = 72 };
+        await RunAsync();
+        AgeLastFullScan(TimeSpan.FromHours(30));
+
+        await RunAsync();
+
+        Assert.NotNull(_received[1]);
+    }
+
+    private void AgeLastFullScan(TimeSpan age)
+    {
+        var manifest = SyncManifest.Deserialize(_savedManifest)!;
+        manifest.FullScanAtUtc = DateTime.UtcNow - age;
+        _savedManifest = manifest.Serialize();
+    }
+
+    [Fact]
+    public async Task Push_PassesTheKnownFileCountOfTheSameTarget_EvenWithoutAUsableIndex()
+    {
+        // The mass-deletion guard of the mirror measures against everything the last run
+        // left on the remote, also when a full comparison does not trust the index.
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings
+        {
+            PushMirror = true,
+            PushComparison = PushComparisonMode.Full
+        };
+
+        await RunAsync();
+        await RunAsync();
+
+        Assert.Equal(0, _receivedOptions[0]!.PushMirrorKnownFiles);
+        Assert.Equal(1, _receivedOptions[1]!.PushMirrorKnownFiles);
+    }
+
+    [Fact]
+    public async Task Push_KnownFileCountOfAnotherTarget_IsNotUsed()
+    {
+        await RunAsync();
+        _definition.RemotePath = "/elsewhere";
+
+        await RunAsync();
+
+        Assert.Equal(0, _receivedOptions[1]!.PushMirrorKnownFiles);
+    }
+
+    [Fact]
+    public async Task Push_AfterAFullCheckWasRequested_RunsWithoutIndexAndRestartsTheInterval()
+    {
+        await RunAsync();
+        _savedManifest = SyncManifest.RequestFullScan(_savedManifest);
+
+        await RunAsync();
+        await RunAsync();
+
+        Assert.Null(_received[1]);
+        Assert.NotNull(_received[2]);
+    }
+
+    [Fact]
+    public async Task Push_AFullCheckRequestedDuringAnIndexedRun_IsKeptForTheNextRun()
+    {
+        await RunAsync();
+        DuringRun = () => _savedManifest = SyncManifest.RequestFullScan(_savedManifest);
+        await RunAsync();
+        DuringRun = null;
+
+        await RunAsync();
+
+        Assert.NotNull(_received[1]);
+        Assert.Null(_received[2]);
+    }
+
+    [Fact]
+    public async Task Push_AFullCheckRequestedWhileTheRunSavesItsIndex_IsKeptForTheNextRun()
+    {
+        // The request lands after the run last looked at the stored manifest but before its write.
+        await RunAsync();
+        BeforeManifestWrite = () => _savedManifest = SyncManifest.RequestFullScan(_savedManifest);
+        await RunAsync();
+        BeforeManifestWrite = null;
+
+        await RunAsync();
+
+        Assert.NotNull(_received[1]);
+        Assert.Null(_received[2]);
+    }
+
+    [Fact]
+    public async Task Push_AFullRun_RestartsTheIntervalWhenNoCheckWasRequestedMeanwhile()
+    {
+        await RunAsync();
+
+        Assert.NotNull(SyncManifest.ReadFullScanAtUtc(_savedManifest));
+    }
+
+    [Fact]
+    public async Task Push_AFullCheckRequestedDuringAFullRun_IsKeptForTheNextRun()
+    {
+        // The full run started before the request, so it cannot count as the requested check.
+        await RunAsync();
+        AgeLastFullScan(SyncManifest.PushFullScanInterval + TimeSpan.FromHours(1));
+        DuringRun = () => _savedManifest = SyncManifest.RequestFullScan(_savedManifest);
+        await RunAsync();
+        DuringRun = null;
+
+        await RunAsync();
+
+        Assert.Null(_received[1]);
+        Assert.Null(_received[2]);
+    }
+
+    [Fact]
+    public async Task Push_TheRunServingAFullCheckRequest_ClearsItAndRecordsItsScan()
+    {
+        await RunAsync();
+        _savedManifest = SyncManifest.RequestFullScan(_savedManifest);
+        DateTime beforeRun = DateTime.UtcNow;
+
+        await RunAsync();
+
+        var header = SyncManifest.ReadPushHeader(_savedManifest);
+        Assert.Null(header.FullScanRequestedAtUtc);
+        Assert.True(header.FullScanAtUtc >= beforeRun);
+    }
+
+    [Fact]
+    public async Task Push_StoresTheTargetTheDetailViewExpects()
+    {
+        await RunAsync();
+
+        Assert.Equal(
+            CloudSyncExecutionService.PushTarget(_definition.ConnectionId, _definition.RemotePath, _share.Id, "projects"),
+            SyncManifest.ReadPushHeader(_savedManifest).Target);
     }
 }

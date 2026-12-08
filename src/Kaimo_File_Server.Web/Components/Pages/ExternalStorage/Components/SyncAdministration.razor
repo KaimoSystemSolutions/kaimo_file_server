@@ -237,6 +237,36 @@ else
                         <label><span>@R("Web_CloudSync_Advanced_MaxUpload")</span><input class="edit-input" type="number" min="0" @bind="_model.MaxUploadRateKbps" @bind:event="oninput" /><small>@R("Web_CloudSync_Advanced_Unlimited_Help")</small></label>
                         <label><span>@R("Web_CloudSync_Advanced_MaxDownload")</span><input class="edit-input" type="number" min="0" @bind="_model.MaxDownloadRateKbps" @bind:event="oninput" /><small>@R("Web_CloudSync_Advanced_Unlimited_Help")</small></label>
                     </div>
+                    @if (_model.Mode == SyncMode.Push)
+                    {
+                        <div class="storage-form-grid sync-push-comparison">
+                            <div class="storage-form-field">
+                                <span id="sync-push-comparison-label">@R("Web_CloudSync_Advanced_PushComparison")</span>
+                                <div class="toggle-button-group" role="radiogroup" aria-labelledby="sync-push-comparison-label">
+                                    @foreach (var comparison in new[] { PushComparisonMode.Index, PushComparisonMode.Full })
+                                    {
+                                        <button type="button" role="radio" aria-checked="@(_model.PushComparison == comparison ? "true" : "false")"
+                                                class="toggle-btn @(_model.PushComparison == comparison ? "toggle-btn--active" : null)"
+                                                @onclick="() => _model.PushComparison = comparison">@R("Web_CloudSync_Advanced_PushComparison_" + comparison)</button>
+                                    }
+                                </div>
+                                <small>@R("Web_CloudSync_Advanced_PushComparison_Help")</small>
+                            </div>
+                            @if (_model.PushComparison == PushComparisonMode.Index)
+                            {
+                                <label><span>@R("Web_CloudSync_Advanced_PushVerifyInterval")</span><input class="edit-input" type="number"
+                                       min="@CloudSyncAdvancedSettings.MinPushVerifyIntervalHours" max="@CloudSyncAdvancedSettings.MaxPushVerifyIntervalHours"
+                                       placeholder="@CloudSyncAdvancedSettings.DefaultPushVerifyIntervalHours"
+                                       aria-invalid="@(PushVerifyIntervalInvalid ? "true" : null)"
+                                       @bind="_model.PushVerifyIntervalHours" @bind:event="oninput" /><small>@R("Web_CloudSync_Advanced_PushVerifyInterval_Help")</small></label>
+                            }
+                        </div>
+                        <label class="storage-form-checkbox">
+                            <span class="toggle-switch"><input type="checkbox" @bind="_model.PushMirror" /><span class="toggle-slider"></span></span>
+                            <span>@R("Web_CloudSync_Advanced_SyncDeletions")</span>
+                            <small>@R("Web_CloudSync_Advanced_SyncDeletions_PushHelp")</small>
+                        </label>
+                    }
                     @if (_model.Mode == SyncMode.TwoWay || _model.Mode == SyncMode.Pull)
                     {
                         <label class="storage-form-checkbox">
@@ -285,6 +315,11 @@ else
                     </a>
                 </Actions>
                 <MoreActions>
+                    @if (selected.Definition.Mode == SyncMode.Push)
+                    {
+                        <MenuItem Icon="refresh.svg" Label="@R("Web_CloudSync_FullCheck_Run")" Disabled="@(_busy || !selected.Definition.Enabled)"
+                                  OnClick="() => RequestFullCheckAsync(selected)" />
+                    }
                     <MenuItem Icon="trash.svg" Label="@R("Web_Action_Delete")" Danger Disabled="@_busy" OnClick="() => _confirmDelete = true" />
                 </MoreActions>
             </DetailHeader>
@@ -330,6 +365,15 @@ else
                 <PropertyRow Label="@R("Web_ExternalStorage_LocalPath")" Value="@VM.DisplayLocalPath(selected.Definition.LocalShareId, selected.Definition.LocalPath)" Mono Copyable />
                 <PropertyRow Label="@R("Web_ExternalStorage_RemotePath")" Value="@selected.Definition.RemotePath" Mono Copyable />
             </DetailSection>
+
+            @if (ExternalStorageSyncViewModel.FullCheckStatus(selected) is { } fullCheck)
+            {
+                <DetailSection Title="@R("Web_CloudSync_FullCheck_Section")">
+                    <PropertyRow Label="@R("Web_CloudSync_Advanced_PushComparison")" Value="@R("Web_CloudSync_Advanced_PushComparison_" + selected.Definition.AdvancedSettings.PushComparison)" />
+                    <PropertyRow Label="@R("Web_CloudSync_FullCheck_Last")" Value="@DateFmt.FormatDateTime(fullCheck.LastUtc, nullText: R("Web_CloudSync_Never"))" />
+                    <PropertyRow Label="@R("Web_CloudSync_FullCheck_Next")" Value="@NextFullCheck(fullCheck)" />
+                </DetailSection>
+            }
 
             @if (!string.IsNullOrWhiteSpace(selected.Definition.Description))
             {

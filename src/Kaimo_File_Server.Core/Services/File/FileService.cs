@@ -142,6 +142,11 @@ public partial class FileService : IFileService
         return access.TryGetValue(normalized, out var allowed) && allowed ? entry : null;
     }
 
+    /// <inheritdoc />
+    /// <remarks>Asks the storage directly, bypassing the ACL filter that <see cref="ListAsync"/> applies.</remarks>
+    public Task<bool> EntryExistsForSyncAsync(string path, UserContext user)
+        => _storage.ExistsAsync(ShareRelativePath.Normalize(path));
+
     // ------------------ Full Operations ------------------
 
     public Task<Stream> ReadFileAsync(string path, UserContext user)

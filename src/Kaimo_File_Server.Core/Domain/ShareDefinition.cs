@@ -424,10 +424,50 @@ namespace Kaimo_File_Server.Core.Domain
         /// snapshot recorded after the previous successful run
         /// (<see cref="SyncDefinitionRuntime.LastSyncManifest"/>): the first run
         /// after enabling this option has no baseline and therefore only copies —
-        /// it never mass-deletes. Ignored for push and pull, which have no
-        /// ambiguity to resolve.
+        /// it never mass-deletes. Pull uses it as a full local mirror of the remote;
+        /// push ignores it (see <see cref="PushMirror"/>).
         /// </summary>
         public bool SyncDeletions { get; set; }
+
+        /// <summary>
+        /// Push only: mirror the local tree to the remote. Whatever exists only remotely (deleted
+        /// locally, or never uploaded) is deleted there after the run's uploads; a run that would
+        /// delete most of the remote deletes nothing. Kept apart from <see cref="SyncDeletions"/>:
+        /// push definitions switched over from two-way or pull may still carry that flag from a
+        /// time it was ignored for push, and must not start deleting remotely on their own.
+        /// </summary>
+        public bool PushMirror { get; set; }
+
+        /// <summary>Shortest allowed push check interval, in hours.</summary>
+        public const int MinPushVerifyIntervalHours = 1;
+
+        /// <summary>Longest allowed push check interval, in hours (30 days).</summary>
+        public const int MaxPushVerifyIntervalHours = 720;
+
+        /// <summary>Push check interval used when none is configured, in hours.</summary>
+        public const int DefaultPushVerifyIntervalHours = 24;
+
+        /// <summary>
+        /// How a push run detects changes: the previous run's local index (default) or a full
+        /// remote listing on every run. Ignored for pull and two-way.
+        /// </summary>
+        public PushComparisonMode PushComparison { get; set; } = PushComparisonMode.Index;
+
+        /// <summary>
+        /// With <see cref="PushComparisonMode.Index"/>: how many hours a push may trust its index
+        /// before a full run (with remote listings) is due; that run catches changes made directly
+        /// on the remote. <c>null</c> means <see cref="DefaultPushVerifyIntervalHours"/>.
+        /// </summary>
+        public int? PushVerifyIntervalHours { get; set; }
+
+        /// <summary>
+        /// The effective push check interval: the configured hours clamped to
+        /// <see cref="MinPushVerifyIntervalHours"/>..<see cref="MaxPushVerifyIntervalHours"/>,
+        /// or the default when none is configured.
+        /// </summary>
+        public TimeSpan ResolvePushVerifyInterval()
+            => TimeSpan.FromHours(Math.Clamp(PushVerifyIntervalHours ?? DefaultPushVerifyIntervalHours,
+                MinPushVerifyIntervalHours, MaxPushVerifyIntervalHours));
 
         public CloudSyncAdvancedSettings Clone() => new()
         {
@@ -435,7 +475,10 @@ namespace Kaimo_File_Server.Core.Domain
             ExcludedExtensions = new HashSet<string>(ExcludedExtensions ?? [], StringComparer.OrdinalIgnoreCase),
             MaxUploadBytesPerSecond = MaxUploadBytesPerSecond,
             MaxDownloadBytesPerSecond = MaxDownloadBytesPerSecond,
-            SyncDeletions = SyncDeletions
+            SyncDeletions = SyncDeletions,
+            PushMirror = PushMirror,
+            PushComparison = PushComparison,
+            PushVerifyIntervalHours = PushVerifyIntervalHours
         };
 
         public bool Equals(CloudSyncAdvancedSettings? other)
@@ -444,6 +487,9 @@ namespace Kaimo_File_Server.Core.Domain
                && MaxUploadBytesPerSecond == other.MaxUploadBytesPerSecond
                && MaxDownloadBytesPerSecond == other.MaxDownloadBytesPerSecond
                && SyncDeletions == other.SyncDeletions
+               && PushMirror == other.PushMirror
+               && PushComparison == other.PushComparison
+               && PushVerifyIntervalHours == other.PushVerifyIntervalHours
                && (ExcludedExtensions ?? []).SetEquals(other.ExcludedExtensions ?? []);
 
         public override bool Equals(object? obj) => Equals(obj as CloudSyncAdvancedSettings);
@@ -455,6 +501,9 @@ namespace Kaimo_File_Server.Core.Domain
             hash.Add(MaxUploadBytesPerSecond);
             hash.Add(MaxDownloadBytesPerSecond);
             hash.Add(SyncDeletions);
+            hash.Add(PushMirror);
+            hash.Add(PushComparison);
+            hash.Add(PushVerifyIntervalHours);
             foreach (var extension in (ExcludedExtensions ?? []).Order(StringComparer.OrdinalIgnoreCase))
                 hash.Add(extension, StringComparer.OrdinalIgnoreCase);
             return hash.ToHashCode();

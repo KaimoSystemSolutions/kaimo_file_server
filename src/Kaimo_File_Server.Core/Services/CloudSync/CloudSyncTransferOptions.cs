@@ -22,6 +22,9 @@ public sealed class CloudSyncTransferOptions
     /// </summary>
     public bool SyncDeletions => _settings.SyncDeletions;
 
+    /// <summary>Push only: mirror deletions to the remote. Mirrors <see cref="CloudSyncAdvancedSettings.PushMirror"/>.</summary>
+    public bool PushMirror => _settings.PushMirror;
+
     /// <summary>
     /// When a deletion is applied to the local endpoint, route it through the
     /// share's recycle bin so the file stays recoverable. Set from the share's
@@ -34,6 +37,13 @@ public sealed class CloudSyncTransferOptions
     /// <see cref="ICloudConnection.SyncAsync"/> parameter so the provider contract stays unchanged.
     /// </summary>
     public SyncRunRecorder? Recorder { get; init; }
+
+    /// <summary>
+    /// Push with <see cref="PushMirror"/> only: how many files the previous run to the
+    /// same target left on the remote, also when its index is no longer trusted for skipping.
+    /// The baseline of the mass-deletion guard; 0 when unknown.
+    /// </summary>
+    public int PushMirrorKnownFiles { get; init; }
 
     public bool ShouldSkip(string name, long size)
     {

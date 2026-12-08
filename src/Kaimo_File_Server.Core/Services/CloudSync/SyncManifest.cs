@@ -12,14 +12,16 @@ namespace Kaimo_File_Server.Core.Services.CloudSync;
 /// every file known to be on the remote, plus the <see cref="Target"/> it describes. The next
 /// push run skips the remote listing of every folder whose local entries all still match it.
 /// </summary>
-public sealed class SyncManifest
+public sealed partial class SyncManifest
 {
     /// <summary>
-    /// How long a push may trust its index before a full run (with remote listings) is due.
+    /// How long a push may trust its index before a full run (with remote listings) is due, when
+    /// the sync configures no interval of its own
+    /// (see <see cref="Kaimo_File_Server.Core.Domain.CloudSyncAdvancedSettings.PushVerifyIntervalHours"/>).
     /// The full run catches what the index cannot see: changes made directly on the remote.
     /// </summary>
-    // ponytail: fixed interval; make it a sync setting if someone needs faster drift detection.
-    public static readonly TimeSpan PushFullScanInterval = TimeSpan.FromHours(24);
+    public static readonly TimeSpan PushFullScanInterval =
+        TimeSpan.FromHours(Kaimo_File_Server.Core.Domain.CloudSyncAdvancedSettings.DefaultPushVerifyIntervalHours);
 
     private readonly Dictionary<string, (long Size, long ModifiedTicks)> _files =
         new(StringComparer.OrdinalIgnoreCase);
@@ -38,6 +40,12 @@ public sealed class SyncManifest
 
     /// <summary>When the last push run that listed the remote side started.</summary>
     public DateTime? FullScanAtUtc { get; set; }
+
+    /// <summary>
+    /// When "Run full check" asked for the next push run to list the remote completely; while
+    /// set, the index is not trusted. <see cref="FullScanAtUtc"/> keeps the last completed check.
+    /// </summary>
+    public DateTime? FullScanRequestedAtUtc { get; set; }
 
     public SyncManifest()
         => Paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -61,15 +69,37 @@ public sealed class SyncManifest
 
     /// <summary>
     /// The manifest when a push run to <paramref name="target"/> may trust it as its index:
-    /// built for that pair, and the periodic full scan is not yet due. Otherwise <c>null</c>.
+    /// built for that pair, no full check requested, and the periodic full scan is not yet due.
+    /// Otherwise <c>null</c>.
     /// </summary>
-    public static SyncManifest? UsablePushIndex(SyncManifest? manifest, string target, DateTime nowUtc)
-        => manifest is { Target: { } built, FullScanAtUtc: { } scanned }
+    /// <param name="fullScanInterval">
+    /// How long the index may be trusted after the last full scan; <c>null</c> means
+    /// <see cref="PushFullScanInterval"/>.
+    /// </param>
+    public static SyncManifest? UsablePushIndex(
+        SyncManifest? manifest, string target, DateTime nowUtc, TimeSpan? fullScanInterval = null)
+        => manifest is { Target: { } built, FullScanAtUtc: { } scanned, FullScanRequestedAtUtc: null }
            && built == target
            && nowUtc >= scanned
-           && nowUtc - scanned < PushFullScanInterval
+           && nowUtc - scanned < (fullScanInterval ?? PushFullScanInterval)
             ? manifest
             : null;
+
+    /// <summary>
+    /// The persisted manifest marked so that the next push run does not trust the index and
+    /// lists the remote completely (see <see cref="FullScanRequestedAtUtc"/>); the index and the
+    /// last scan time are kept. A newer request replaces an older one. <c>null</c> when there is
+    /// no readable manifest (the next run is a full one anyway).
+    /// </summary>
+    /// <param name="requestedAtUtc">When the check was requested; <c>null</c> means now.</param>
+    public static string? RequestFullScan(string? json, DateTime? requestedAtUtc = null)
+    {
+        var manifest = Deserialize(json);
+        if (manifest is null)
+            return null;
+        manifest.FullScanRequestedAtUtc = requestedAtUtc ?? DateTime.UtcNow;
+        return manifest.Serialize();
+    }
 
     /// <summary>
     /// A plain path array without a push index (the format older versions read), else an
@@ -84,6 +114,7 @@ public sealed class SyncManifest
         {
             Target = Target,
             FullScanAtUtc = FullScanAtUtc,
+            FullScanRequestedAtUtc = FullScanRequestedAtUtc,
             Paths = Paths.Where(path => !_files.ContainsKey(path)).ToList(),
             Files = _files.ToDictionary(file => file.Key, file => new[] { file.Value.Size, file.Value.ModifiedTicks })
         });
@@ -113,7 +144,8 @@ public sealed class SyncManifest
             var manifest = new SyncManifest(document.Paths ?? [])
             {
                 Target = document.Target,
-                FullScanAtUtc = document.FullScanAtUtc
+                FullScanAtUtc = document.FullScanAtUtc,
+                FullScanRequestedAtUtc = document.FullScanRequestedAtUtc
             };
             foreach (var (path, stats) in document.Files ?? [])
             {
@@ -132,6 +164,11 @@ public sealed class SyncManifest
     {
         [JsonPropertyName("target")] public string? Target { get; init; }
         [JsonPropertyName("fullScanAtUtc")] public DateTime? FullScanAtUtc { get; init; }
+
+        // Header fields stay ahead of the paths: ReadPushHeader reads only the start of the JSON.
+        [JsonPropertyName("fullScanRequestedAtUtc")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? FullScanRequestedAtUtc { get; init; }
         [JsonPropertyName("paths")] public List<string>? Paths { get; init; }
         [JsonPropertyName("files")] public Dictionary<string, long[]>? Files { get; init; }
     }

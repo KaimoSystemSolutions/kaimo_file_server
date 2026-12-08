@@ -22,7 +22,9 @@ aggregate. `(LocalShareId, LocalPath)` is unique. Both entities live in
 **Modes** (`SyncMode`): `Pull` (remote → local), `Push` (local → remote), `TwoWay`.
 
 **Advanced settings** (`CloudSyncAdvancedSettings`): maximum file size, excluded extensions,
-upload and download bandwidth limits, and `SyncDeletions` (two-way only).
+upload and download bandwidth limits, `SyncDeletions` (two-way: propagate deletions; pull: full
+local mirror), and for push `PushMirror`, `PushComparison` and `PushVerifyIntervalHours` (see
+[Push: local index and mirror](#push-local-index-and-mirror)).
 
 ## Execution
 
@@ -88,6 +90,52 @@ paths that existed after the last converged run (`SyncDefinitionRuntime.LastSync
   (`ShareDefinition.IsRecycleEnabled`). Remote deletions use the provider's delete; a provider that
   cannot delete fails the run instead of resurrecting the item.
 - `.RECYCLE_BIN` and `.kaimo-*` entries are excluded from reconciliation (`ShareEntryPolicy`).
+
+## Push: local index and mirror
+
+A push run records a **local index** in the manifest: the size and modification time of every
+file it knows to be on the remote, plus the target (connection, remote folder, share, local folder)
+the index describes.
+
+- **Comparison** (`PushComparison`): with `Index` (default) a folder whose local entries all match
+  the index is not listed remotely; only changed folders are. With `Full` every run lists the remote.
+- **Full check** (`PushVerifyIntervalHours`, 1–720 h, default 24 h): the index is trusted only that
+  long after the last run that listed the remote. The next run then lists everything again and
+  catches changes made directly on the remote (missing files and older remote copies are uploaded
+  again; a newer remote copy is kept, as in every push).
+  An index built for another target is never used.
+- The sync detail view shows the comparison, the last and the next full check. It reads only the
+  manifest header (`SyncManifest.ReadPushHeader`: target, scan time, pending request, written
+  before the paths), never the whole index. An index stored for another local/remote pair counts
+  as never checked. **Run full check** (push only, in the "more" menu) stores the time of the
+  request (`fullScanRequestedAtUtc`, `SyncManifest.RequestFullScan`) and queues a run; while a
+  request is pending the index is not trusted, so that run lists the remote completely, and the
+  last completed check stays visible. The run clears the request it started with. If a run is
+  already going, it finishes as it started and keeps any newer request, and the full check is
+  queued to follow right after it
+  (`ICloudSyncJobRunner.EnqueueFollowUp`; not after a cancelled run). Both the request and the
+  finishing run write the manifest with `ISyncDefinitionRepository.UpdateManifestAsync`, a
+  compare-and-swap on the stored manifest, so neither overwrites the other with an older copy.
+- **Mirror** (`PushMirror`, shown as "Synchronize deletions" for push): whatever exists only
+  remotely in a listed folder is deleted there. With the index, a folder in which an indexed entry
+  is gone locally is listed, so local deletions reach the remote on the next run; items that only
+  ever existed remotely in an unchanged folder are removed at the next full check. Excluded files
+  (size limit, extensions) and `.RECYCLE_BIN`/`.kaimo-*` entries are never deleted. Neither is an
+  item that exists locally when deletions run (`IFileService.EntryExistsForSyncAsync`, which
+  bypasses the ACL filter): an entry the sync user may no longer see, or one created after its
+  folder was listed, keeps its remote copy.
+  `SyncDeletions` has no effect on push: definitions switched over from two-way or pull may still
+  carry it from a time it was hidden for push.
+- Deletions run **after** every upload of the run, so a file moved locally reaches its new place
+  before the old copy disappears. Each remote folder a deletion changed then gets the local
+  folder's time again (the sync root excepted, as during the walk). A deletion that fails keeps its path in the manifest, so the
+  next run lists that folder again and retries it.
+- **Mass-deletion guard:** a run that would delete at least 20 files and more than half of the
+  remote files deletes nothing and records a failure instead. Files inside a remote folder to be
+  deleted are counted; the remote file count is the larger of what the previous run left on the
+  remote (`CloudSyncTransferOptions.PushMirrorKnownFiles`) and what this run saw. This catches an
+  empty local share (missing mount) and a wrong remote folder. The skipped deletions stay in the
+  manifest and are checked again on every run.
 
 ## Change detection and modification times
 

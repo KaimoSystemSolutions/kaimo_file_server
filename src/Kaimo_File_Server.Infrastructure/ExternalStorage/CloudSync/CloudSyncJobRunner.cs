@@ -28,6 +28,14 @@ public interface ICloudSyncJobRunner
     /// </summary>
     Guid Enqueue(Guid shareId, string localPath, Guid runAsUserId, string title, string detail);
 
+    /// <summary>
+    /// Like <see cref="Enqueue"/>, but a job of the same sync that is already running (and so
+    /// started before this request) is followed by one more run once it ends, unless it was
+    /// cancelled. A job still waiting in the queue is reused, as it has not started yet.
+    /// </summary>
+    Guid EnqueueFollowUp(Guid shareId, string localPath, Guid runAsUserId, string title, string detail)
+        => Enqueue(shareId, localPath, runAsUserId, title, detail);
+
     /// <summary>Requests cooperative cancellation for a running/queued job.</summary>
     bool Cancel(Guid jobId);
 }
@@ -77,13 +85,25 @@ public sealed class CloudSyncJobRunner(
     }
 
     public Guid Enqueue(Guid shareId, string localPath, Guid runAsUserId, string title, string detail)
+        => EnqueueCore(shareId, localPath, runAsUserId, title, detail, followUp: false);
+
+    public Guid EnqueueFollowUp(Guid shareId, string localPath, Guid runAsUserId, string title, string detail)
+        => EnqueueCore(shareId, localPath, runAsUserId, title, detail, followUp: true);
+
+    private Guid EnqueueCore(Guid shareId, string localPath, Guid runAsUserId, string title, string detail, bool followUp)
     {
         var key = (shareId, CloudSyncPaths.Normalize(localPath));
         Guid jobId;
         lock (_gate)
         {
             if (_dedupe.TryGetValue(key, out Guid existing))
+            {
+                // Checked under the same lock that marks a job as running, so the request can
+                // neither miss a job that just started nor attach to one that has not.
+                if (followUp && _jobs.TryGetValue(existing, out var current) && current.IsRunning)
+                    current.FollowUp ??= new FollowUpRequest(runAsUserId, title, detail);
                 return existing;
+            }
 
             jobId = Guid.NewGuid();
             _jobs[jobId] = new JobState(
@@ -131,7 +151,11 @@ public sealed class CloudSyncJobRunner(
     {
         JobState? job;
         lock (_gate)
+        {
             _jobs.TryGetValue(jobId, out job);
+            if (job is not null)
+                job.IsRunning = true;
+        }
         if (job is null)
             return;
 
@@ -220,15 +244,20 @@ public sealed class CloudSyncJobRunner(
 
     private void Complete(JobState job)
     {
+        FollowUpRequest? followUp;
         lock (_gate)
         {
             if (!_jobs.Remove(job.Id))
                 return;
             if (_dedupe.TryGetValue(job.Key, out Guid owner) && owner == job.Id)
                 _dedupe.Remove(job.Key);
+            // A cancelled job (by the user or at shutdown) does not start its follow-up.
+            followUp = job.CancelRequested || _shutdown.IsCancellationRequested ? null : job.FollowUp;
         }
 
         job.Cancellation.Dispose();
+        if (followUp is not null)
+            Enqueue(job.ShareId, job.LocalPath, followUp.RunAsUserId, followUp.Title, followUp.Detail);
         NotifyChanged();
     }
 
@@ -268,7 +297,15 @@ public sealed class CloudSyncJobRunner(
         public bool CancelRequested { get; set; }
         public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
 
+        /// <summary>Taken off the queue; a run requested now must follow it (see EnqueueFollowUp).</summary>
+        public bool IsRunning { get; set; }
+
+        /// <summary>The run to queue once this one ends; <c>null</c> when none was requested.</summary>
+        public FollowUpRequest? FollowUp { get; set; }
+
         public SyncJobSnapshot ToSnapshot()
             => new(Id, Title, Detail, Progress, StartedAt, CancelRequested, ShareId, LocalPath);
     }
+
+    private sealed record FollowUpRequest(Guid RunAsUserId, string Title, string Detail);
 }

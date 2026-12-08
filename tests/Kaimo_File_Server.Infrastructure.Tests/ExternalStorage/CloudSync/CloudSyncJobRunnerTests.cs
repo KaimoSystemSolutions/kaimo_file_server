@@ -8,7 +8,7 @@ using Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync;
 
 namespace Kaimo_File_Server.Infrastructure.Tests.ExternalStorage.CloudSync;
 
-public sealed class CloudSyncJobRunnerTests
+public sealed partial class CloudSyncJobRunnerTests
 {
     private static readonly Guid ShareId = Guid.NewGuid();
     private static readonly Guid UserId = Guid.NewGuid();
@@ -247,7 +247,8 @@ public sealed class CloudSyncJobRunnerTests
             .Returns(async (Guid _, string _, UserContext _,
                 Action<string?, int>? _, CancellationToken _) =>
             {
-                started.SetResult();
+                // A follow-up run of the same sync passes here a second time.
+                started.TrySetResult();
                 await release.Task;
                 return CloudSyncExecutionResult.Completed;
             });

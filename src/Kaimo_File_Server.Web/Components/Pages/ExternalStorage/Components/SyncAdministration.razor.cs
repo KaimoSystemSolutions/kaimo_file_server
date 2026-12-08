@@ -54,6 +54,8 @@ public partial class SyncAdministration
             : SyncNameTaken ? R("Web_ExternalStorage_SyncNameExists")
             : ExternalStorageSyncViewModel.GetFieldError(_model);
     private bool CanSave => ValidationHint is null;
+    private bool PushVerifyIntervalInvalid => _model.PushVerifyIntervalHours
+        is < CloudSyncAdvancedSettings.MinPushVerifyIntervalHours or > CloudSyncAdvancedSettings.MaxPushVerifyIntervalHours;
     /// <summary>Live duplicate-name check against the loaded list; the view model re-checks on save.</summary>
     private bool SyncNameTaken => !string.IsNullOrWhiteSpace(_model.DisplayName)
         && !(_editingId is not null && string.Equals(SelectedItem?.Definition.DisplayName, _model.DisplayName.Trim(), StringComparison.Ordinal))
@@ -152,7 +154,10 @@ public partial class SyncAdministration
             MaxUploadRateKbps = ToUnit(definition.AdvancedSettings.MaxUploadBytesPerSecond, 1024L),
             MaxDownloadRateKbps = ToUnit(definition.AdvancedSettings.MaxDownloadBytesPerSecond, 1024L),
             ExcludedExtensions = string.Join(", ", definition.AdvancedSettings.ExcludedExtensions),
-            SyncDeletions = definition.AdvancedSettings.SyncDeletions
+            SyncDeletions = definition.AdvancedSettings.SyncDeletions,
+            PushMirror = definition.AdvancedSettings.PushMirror,
+            PushComparison = definition.AdvancedSettings.PushComparison,
+            PushVerifyIntervalHours = definition.AdvancedSettings.PushVerifyIntervalHours
         };
         // Only a partial week counts as custom times worth showing straight away.
         _scheduleCustomOpen = _model.ActiveScheduleSlots.Count is > 0 and < CloudSyncSchedule.SlotCount;
@@ -179,6 +184,17 @@ public partial class SyncAdministration
         if (_error is null)
             Toasts.Show(R("Web_ExternalStorage_SyncStarted"), ToastType.Success);
     }
+    private async Task RequestFullCheckAsync(ExternalStorageSyncListItem item)
+    {
+        await ActAsync(() => VM.RequestFullCheckAsync(item.Definition.Id));
+        if (_error is null)
+            Toasts.Show(R("Web_CloudSync_FullCheck_Started"), ToastType.Success);
+    }
+    /// <summary>When the next full check runs: on every run, with the next run once due, or at a time.</summary>
+    private string NextFullCheck(PushFullCheckStatus status)
+        => status.EveryRun ? R("Web_CloudSync_FullCheck_EveryRun")
+            : status.NextUtc is { } next && next > DateTime.UtcNow ? DateFmt.FormatDateTime(next)
+            : R("Web_CloudSync_FullCheck_NextRun");
     private async Task ActAsync(Func<Task> action)
     {
         _busy = true; _error = null;

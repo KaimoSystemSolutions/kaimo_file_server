@@ -161,17 +161,27 @@ public sealed partial class CloudSyncExecutionService(
             bool isTwoWay = definition.Mode == SyncMode.TwoWay;
             bool applyDeletions = isTwoWay && definition.AdvancedSettings.SyncDeletions;
             // Push trusts the previous run's index for the same local/remote pair until the
-            // periodic full scan is due (see SyncManifest.UsablePushIndex).
+            // configured full-check interval is due (see SyncManifest.UsablePushIndex); with a
+            // full comparison it never does, but still records the index so switching back to
+            // the index can trust the state the last full run left behind.
             string? pushTarget = definition.Mode == SyncMode.Push
-                ? $"{storageConnection.Id:D}|{NormalizeRemotePath(folder.RemotePath)}|{share.Id:D}|{normalizedPath}"
+                ? PushTarget(storageConnection.Id, folder.RemotePath, share.Id, normalizedPath)
                 : null;
             DateTime runStartedUtc = DateTime.UtcNow;
-            SyncManifest? previousManifest = applyDeletions || pushTarget is not null
-                ? SyncManifest.Deserialize(
-                    await syncDefinitions.GetManifestAsync(definition.Id, cancellationToken))
+            string? storedManifest = applyDeletions || pushTarget is not null
+                ? await syncDefinitions.GetManifestAsync(definition.Id, cancellationToken)
                 : null;
+            SyncManifest? previousManifest = SyncManifest.Deserialize(storedManifest);
+            // The mirror's mass-deletion guard measures against everything the last run to this
+            // target left on the remote, also when the index is not trusted for this run.
+            int pushKnownFiles = previousManifest is { Target: { } indexed } && indexed == pushTarget
+                ? previousManifest.Files.Count
+                : 0;
             if (pushTarget is not null)
-                previousManifest = SyncManifest.UsablePushIndex(previousManifest, pushTarget, runStartedUtc);
+                previousManifest = definition.AdvancedSettings.PushComparison == PushComparisonMode.Full
+                    ? null
+                    : SyncManifest.UsablePushIndex(previousManifest, pushTarget, runStartedUtc,
+                        definition.AdvancedSettings.ResolvePushVerifyInterval());
             SyncManifest? newManifest;
             var failures = new List<SyncFailure>();
             using var runLog = StartRunLog(definition, share, storageConnection, actor,
@@ -188,7 +198,8 @@ public sealed partial class CloudSyncExecutionService(
                     // enabled, keeping removed files recoverable.
                     new CloudSyncTransferOptions(folder.AdvancedSettings, share.IsRecycleEnabled)
                     {
-                        Recorder = runLog.Recorder
+                        Recorder = runLog.Recorder,
+                        PushMirrorKnownFiles = pushKnownFiles
                     },
                     previousManifest,
                     reportProgress,
@@ -268,12 +279,10 @@ public sealed partial class CloudSyncExecutionService(
             // delete-propagation baseline; every mode, for the browser's local-only
             // detection). A connection that returns none keeps the previous one.
             if (newManifest is not null && pushTarget is not null)
-            {
-                // A run without a usable index listed the remote: it restarts the interval.
-                newManifest.Target = pushTarget;
-                newManifest.FullScanAtUtc = previousManifest?.FullScanAtUtc ?? runStartedUtc;
-            }
-            if (newManifest is not null)
+                await SavePushManifestAsync(definition.Id, newManifest, pushTarget,
+                    SyncManifest.ReadPushHeader(storedManifest).FullScanRequestedAtUtc, previousManifest, runStartedUtc,
+                    cancellationToken);
+            else if (newManifest is not null)
                 await syncDefinitions.SaveManifestAsync(
                     definition.Id, newManifest.Serialize(), cancellationToken);
 

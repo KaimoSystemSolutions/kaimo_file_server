@@ -246,7 +246,16 @@ public sealed partial class ExternalStorageSyncViewModel(
                          ?? throw new InvalidOperationException(Text(
                              "Web_ExternalStorage_SyncMissing", "The sync no longer exists."));
         await GetAuthorizedShareAsync(definition.LocalShareId, ManagementPermission.SyncManually);
+        return EnqueueRun(definition, followUp: false);
+    }
 
+    /// <summary>
+    /// Queues a run of <paramref name="definition"/> for the current actor. A follow-up also runs
+    /// once after a run of the same sync that is already going (see
+    /// <see cref="ICloudSyncJobRunner.EnqueueFollowUp"/>).
+    /// </summary>
+    private Guid EnqueueRun(SyncDefinition definition, bool followUp)
+    {
         // A home folder is shown by its owner's username; the job keeps the stored path.
         string shownPath = ShownLocalPath(definition.LocalShareId, definition.LocalPath);
         string title = string.Format(
@@ -254,12 +263,10 @@ public sealed partial class ExternalStorageSyncViewModel(
             string.IsNullOrWhiteSpace(definition.DisplayName)
                 ? shownPath
                 : definition.DisplayName);
-        return syncJobRunner.Enqueue(
-            definition.LocalShareId,
-            definition.LocalPath,
-            _actor!.User.Id,
-            title,
-            definition.DescribePaths(shownPath));
+        string detail = definition.DescribePaths(shownPath);
+        return followUp
+            ? syncJobRunner.EnqueueFollowUp(definition.LocalShareId, definition.LocalPath, _actor!.User.Id, title, detail)
+            : syncJobRunner.Enqueue(definition.LocalShareId, definition.LocalPath, _actor!.User.Id, title, detail);
     }
 
     /// <summary>
@@ -408,6 +415,11 @@ public sealed partial class ExternalStorageSyncViewModel(
             return Text("Web_CloudSync_Schedule_Error_Empty", "Select at least one hour before enabling the timer.");
         if (model.MaxFileSizeMb is < 0 || model.MaxUploadRateKbps is < 0 || model.MaxDownloadRateKbps is < 0)
             return Text("Web_CloudSync_Advanced_Error_Negative", "Advanced limits cannot be negative.");
+        // Only validated where the editor shows the field: push with the local index.
+        if (model is { Mode: SyncMode.Push, PushComparison: PushComparisonMode.Index }
+            && model.PushVerifyIntervalHours is < CloudSyncAdvancedSettings.MinPushVerifyIntervalHours
+                or > CloudSyncAdvancedSettings.MaxPushVerifyIntervalHours)
+            return Text("Web_CloudSync_Advanced_Error_PushVerifyInterval", "Enter a check interval between 1 and 720 hours.");
         return null;
     }
 
@@ -508,7 +520,7 @@ public sealed partial class ExternalStorageSyncViewModel(
         ActiveSlots = new HashSet<int>(model.ActiveScheduleSlots.Where(CloudSyncSchedule.IsValidSlot))
     };
 
-    private static CloudSyncAdvancedSettings BuildAdvancedSettings(ExternalStorageSyncEditModel model) => new()
+    internal static CloudSyncAdvancedSettings BuildAdvancedSettings(ExternalStorageSyncEditModel model) => new()
     {
         MaxFileSizeBytes = ToBytes(model.MaxFileSizeMb, 1024L * 1024),
         MaxUploadBytesPerSecond = ToBytes(model.MaxUploadRateKbps, 1024L),
@@ -517,7 +529,10 @@ public sealed partial class ExternalStorageSyncViewModel(
             .Split([',', ';', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(extension => extension.StartsWith('.') ? extension : $".{extension}")
             .ToHashSet(StringComparer.OrdinalIgnoreCase),
-        SyncDeletions = model.SyncDeletions
+        SyncDeletions = model.SyncDeletions,
+        PushMirror = model.PushMirror,
+        PushComparison = model.PushComparison,
+        PushVerifyIntervalHours = model.PushVerifyIntervalHours
     };
 
     private static long? ToBytes(long? value, long multiplier)
@@ -559,4 +574,13 @@ public sealed class ExternalStorageSyncEditModel
 
     /// <summary>Propagate deletions in two-way mode instead of restoring them.</summary>
     public bool SyncDeletions { get; set; }
+
+    /// <summary>Push only: mirror the local tree, deleting remote-only items.</summary>
+    public bool PushMirror { get; set; }
+
+    /// <summary>Push only: compare via the local index or list the remote completely.</summary>
+    public PushComparisonMode PushComparison { get; set; } = PushComparisonMode.Index;
+
+    /// <summary>Push with the local index: hours between full checks; <c>null</c> = default.</summary>
+    public int? PushVerifyIntervalHours { get; set; }
 }

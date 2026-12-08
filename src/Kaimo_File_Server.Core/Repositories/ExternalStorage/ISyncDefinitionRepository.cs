@@ -78,6 +78,18 @@ public interface ISyncDefinitionRepository
         string? manifestJson,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Replaces the manifest with <paramref name="update"/> applied to the manifest as stored at
+    /// the moment of the write, so a concurrent writer (a finishing run, "Run full check") is
+    /// never overwritten with a value computed from an older copy. <paramref name="update"/> may
+    /// run more than once and must not have side effects beyond its result; returning its input
+    /// unchanged writes nothing.
+    /// </summary>
+    Task UpdateManifestAsync(
+        Guid syncDefinitionId,
+        Func<string?, string?> update,
+        CancellationToken cancellationToken = default);
+
     Task MarkFailedAsync(
         Guid syncDefinitionId,
         DateTime failedAtUtc,

@@ -51,6 +51,11 @@ public sealed partial class CloudSyncReconciliationTests
 
         public bool HasFile(string path) => _files.ContainsKey(Normalize(path));
 
+        public bool HasDir(string path) => _dirs.Contains(Normalize(path));
+
+        /// <summary>Ordered "upload:path" / "delete:path" events, to assert when deletions run.</summary>
+        public List<string> Writes { get; } = [];
+
         public string ReadText(string path)
             => System.Text.Encoding.UTF8.GetString(_files[Normalize(path)].Data);
 
@@ -87,6 +92,7 @@ public sealed partial class CloudSyncReconciliationTests
             using var ms = new MemoryStream();
             data.CopyTo(ms);
             _files[key] = (ms.ToArray(), modifiedTime);
+            Writes.Add($"upload:{key}");
             return Task.CompletedTask;
         }
 
@@ -146,6 +152,7 @@ public sealed partial class CloudSyncReconciliationTests
             string key = Normalize(path);
             if (HardFailDeletes.Contains(key))
                 throw new UnauthorizedAccessException($"delete denied for {key}");
+            Writes.Add($"delete:{key}");
             if (isDirectory)
             {
                 _dirs.RemoveWhere(d => d == key || d.StartsWith(key + "/", StringComparison.Ordinal));

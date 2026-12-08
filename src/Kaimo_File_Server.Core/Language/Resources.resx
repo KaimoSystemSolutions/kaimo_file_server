@@ -2799,6 +2799,57 @@
   <data name="Web_CloudSync_Advanced_SyncDeletions_PullHelp" xml:space="preserve">
     <value>Mirror the remote exactly: files and folders that no longer exist remotely — including ones created locally that were never uploaded — are deleted locally, so the local copy stays a 1:1 mirror. If the share has a recycle bin, deleted items are moved there and stay recoverable.</value>
   </data>
+  <data name="Web_CloudSync_Advanced_SyncDeletions_PushHelp" xml:space="preserve">
+    <value>Mirror the local folder to the remote: files and folders that no longer exist locally — and ones that only ever existed remotely — are deleted on the remote after the run's uploads. With the local index, items that only ever existed remotely are removed at the next full check. If a run would delete more than half of the files on the remote (at least 20), it deletes nothing and reports an error instead.</value>
+  </data>
+  <data name="Web_CloudSync_MirrorGuard_Tripped" xml:space="preserve">
+    <value>Deletions skipped: this run would delete {0} of {1} files on the remote. Check the local folder; nothing was deleted on the remote.</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Section" xml:space="preserve">
+    <value>Full check</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Last" xml:space="preserve">
+    <value>Last full check</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Next" xml:space="preserve">
+    <value>Next full check</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_EveryRun" xml:space="preserve">
+    <value>On every run</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_NextRun" xml:space="preserve">
+    <value>With the next run</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Run" xml:space="preserve">
+    <value>Run full check</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Started" xml:space="preserve">
+    <value>Full check requested. The next run compares against the complete remote.</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_PushOnly" xml:space="preserve">
+    <value>A full check is only available for push syncs.</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison" xml:space="preserve">
+    <value>Comparison</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison_Index" xml:space="preserve">
+    <value>Local index</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison_Full" xml:space="preserve">
+    <value>Full comparison</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison_Help" xml:space="preserve">
+    <value>Local index: folders that did not change locally since the last run are not listed on the remote, which makes runs much faster. Changes made directly on the remote are only detected by the periodic full check. Full comparison: every run lists the remote completely.</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushVerifyInterval" xml:space="preserve">
+    <value>Full check every (hours)</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushVerifyInterval_Help" xml:space="preserve">
+    <value>How long the local index is trusted before a run compares against the remote completely again. Between 1 and 720 hours; leave empty for the default of 24 hours.</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_Error_PushVerifyInterval" xml:space="preserve">
+    <value>Enter a check interval between 1 and 720 hours.</value>
+  </data>
   <data name="Web_CloudSync_Schedule" xml:space="preserve">
     <value>Automatic sync</value>
   </data>

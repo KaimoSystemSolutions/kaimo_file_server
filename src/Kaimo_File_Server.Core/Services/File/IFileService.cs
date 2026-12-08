@@ -92,6 +92,25 @@ namespace Kaimo_File_Server.Core.Services.File
                 return null; // the parent itself is missing
             }
         }
+        /// <summary>
+        /// Sync only: whether an entry exists at <paramref name="path"/> at all, including one
+        /// that <see cref="ListAsync"/> hides from <paramref name="user"/> because of permissions.
+        /// Lets a mirroring push tell an entry it may not see from one that was deleted, so it
+        /// never deletes the remote copy of the former. Not an authorization check: its result
+        /// must never be shown to a user. Implementations without permissions use this default.
+        /// </summary>
+        async Task<bool> EntryExistsForSyncAsync(string path, UserContext user)
+        {
+            try
+            {
+                return await FindEntryAsync(path, user) is not null;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return true; // the parent may not be listed: whatever is there must be kept
+            }
+        }
+
         Task RenameAsync(string oldPath, string newPath, UserContext user);
         Task<long> GetDirectorySizeAsync(string relativePath, UserContext userContext);
         Task UnzipAsync(string zipPath, string targetPath, UserContext user);

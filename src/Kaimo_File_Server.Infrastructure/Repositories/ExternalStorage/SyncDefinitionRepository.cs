@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Kaimo_File_Server.Infrastructure.Repositories.ExternalStorage;
 
 /// <summary>EF Core persistence for first-class sync configuration and runtime state.</summary>
-public sealed class SyncDefinitionRepository(IDbContextFactory<ApplicationDbContext> dbFactory)
+public sealed partial class SyncDefinitionRepository(IDbContextFactory<ApplicationDbContext> dbFactory)
     : ISyncDefinitionRepository
 {
     public async Task<List<SyncDefinitionAdminEntry>> GetAllAsync(

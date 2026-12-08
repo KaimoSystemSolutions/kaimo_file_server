@@ -2799,6 +2799,57 @@
   <data name="Web_CloudSync_Advanced_SyncDeletions_PullHelp" xml:space="preserve">
     <value>Spiegelt das Remote exakt: Dateien und Ordner, die remote nicht mehr vorhanden sind – auch lokal erstellte, die nie hochgeladen wurden – werden lokal gelöscht, sodass die lokale Kopie ein 1-zu-1-Spiegel bleibt. Hat der Share einen Papierkorb, werden gelöschte Elemente dorthin verschoben und bleiben wiederherstellbar.</value>
   </data>
+  <data name="Web_CloudSync_Advanced_SyncDeletions_PushHelp" xml:space="preserve">
+    <value>Spiegelt den lokalen Ordner auf das Remote: Dateien und Ordner, die lokal nicht mehr vorhanden sind – und solche, die es nur remote gibt –, werden nach den Uploads des Laufs auf dem Remote gelöscht. Mit lokalem Index werden Elemente, die es nur remote gibt, bei der nächsten vollständigen Prüfung entfernt. Würde ein Lauf mehr als die Hälfte der Dateien auf dem Remote löschen (mindestens 20), löscht er nichts und meldet stattdessen einen Fehler.</value>
+  </data>
+  <data name="Web_CloudSync_MirrorGuard_Tripped" xml:space="preserve">
+    <value>Löschungen übersprungen: Dieser Lauf würde {0} von {1} Dateien auf dem Remote löschen. Prüfe den lokalen Ordner; auf dem Remote wurde nichts gelöscht.</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Section" xml:space="preserve">
+    <value>Vollständige Prüfung</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Last" xml:space="preserve">
+    <value>Letzte vollständige Prüfung</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Next" xml:space="preserve">
+    <value>Nächste vollständige Prüfung</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_EveryRun" xml:space="preserve">
+    <value>Bei jedem Lauf</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_NextRun" xml:space="preserve">
+    <value>Beim nächsten Lauf</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Run" xml:space="preserve">
+    <value>Vollständig prüfen</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_Started" xml:space="preserve">
+    <value>Vollständige Prüfung angefordert. Der nächste Lauf gleicht mit dem kompletten Remote ab.</value>
+  </data>
+  <data name="Web_CloudSync_FullCheck_PushOnly" xml:space="preserve">
+    <value>Eine vollständige Prüfung gibt es nur für Push-Syncs.</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison" xml:space="preserve">
+    <value>Vergleich</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison_Index" xml:space="preserve">
+    <value>Lokaler Index</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison_Full" xml:space="preserve">
+    <value>Vollständiger Abgleich</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushComparison_Help" xml:space="preserve">
+    <value>Lokaler Index: Ordner, die sich lokal seit dem letzten Lauf nicht geändert haben, werden auf dem Remote nicht aufgelistet. Das macht Läufe deutlich schneller. Änderungen direkt auf dem Remote werden erst bei der regelmäßigen vollständigen Prüfung erkannt. Vollständiger Abgleich: Jeder Lauf listet das Remote komplett auf.</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushVerifyInterval" xml:space="preserve">
+    <value>Vollständige Prüfung alle (Stunden)</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_PushVerifyInterval_Help" xml:space="preserve">
+    <value>Wie lange dem lokalen Index vertraut wird, bevor ein Lauf wieder vollständig mit dem Remote abgleicht. Zwischen 1 und 720 Stunden; leer lassen für den Standard von 24 Stunden.</value>
+  </data>
+  <data name="Web_CloudSync_Advanced_Error_PushVerifyInterval" xml:space="preserve">
+    <value>Gib ein Prüfintervall zwischen 1 und 720 Stunden ein.</value>
+  </data>
   <data name="Web_CloudSync_Schedule" xml:space="preserve">
     <value>Automatische Synchronisierung</value>
   </data>

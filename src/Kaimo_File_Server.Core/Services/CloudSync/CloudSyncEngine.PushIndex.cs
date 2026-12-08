@@ -9,8 +9,10 @@ namespace Kaimo_File_Server.Core.Services.CloudSync;
 /// Push runs with the previous run's index (see <see cref="SyncManifest.Files"/>): a folder whose
 /// local entries all match it was not touched locally since that run, so its remote listing is
 /// skipped and only its subfolders are descended. A folder with any difference is reconciled
-/// exactly like a full run. What the index cannot see (changes made directly on the remote) is
-/// caught by the periodic full run, see <see cref="SyncManifest.PushFullScanInterval"/>.
+/// exactly like a full run; with the mirror on, so is a folder in which an indexed entry is gone
+/// locally (see CloudSyncEngine.PushMirror.cs). What the index cannot see (changes made directly
+/// on the remote) is caught by the periodic full run, see
+/// <see cref="Kaimo_File_Server.Core.Domain.CloudSyncAdvancedSettings.PushVerifyIntervalHours"/>.
 /// </summary>
 internal sealed partial class CloudSyncEngine
 {
@@ -45,7 +47,8 @@ internal sealed partial class CloudSyncEngine
         }
 
         var synced = items.Where(item => IsSyncedEntry(item, $"{localDir}/{item.Name}")).ToList();
-        if (!synced.All(item => IsIndexed(item, $"{localDir}/{item.Name}")))
+        if (!synced.All(item => IsIndexed(item, $"{localDir}/{item.Name}"))
+            || HasIndexedEntryMissingLocally(localDir, items))
             return (null, items);
 
         // Same progress as the regular path: skipped files count as done, internal entries not at all.

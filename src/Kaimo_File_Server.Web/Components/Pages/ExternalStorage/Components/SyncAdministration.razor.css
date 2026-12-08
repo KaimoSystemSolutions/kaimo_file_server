@@ -37,8 +37,12 @@
 .storage-editor ::deep .detail-tabs { margin: 0 -18px 0; padding: 0 10px; }
 .storage-tab-panel { padding: 17px 0 4px; }
 .storage-form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.storage-form-grid label { display: grid; gap: 5px; color: var(--text-secondary); font-size: 12px; }
+/* A labelled field; .storage-form-field is one whose control is not a single input (e.g. a segmented choice).
+   12px is the metadata/hint size of DESIGN_SPEC §6, which defines no font-size token. */
+.storage-form-grid label,
+.storage-form-field { display: grid; gap: var(--space-1); color: var(--text-secondary); font-size: 12px; }
 .storage-form-grid small { color: var(--text-tertiary); font-size: 10.5px; }
+.sync-push-comparison { margin-top: var(--space-3); }
 .storage-tab-panel.cloud-schedule-section { margin: 0; border: 0; border-radius: 0; background: transparent; }
 .storage-tab-panel.cloud-sync-advanced h4 { margin: 0; }
 .storage-tab-panel.cloud-sync-advanced > p { margin: 4px 0 14px; color: var(--text-secondary); font-size: 12px; }

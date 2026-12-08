@@ -97,6 +97,45 @@ public class CloudSyncPushAclRegressionTests : IDisposable
         Assert.Contains("/r/theirs.txt", otherRemote.Uploads);
     }
 
+    [Fact]
+    public async Task Push_Mirror_KeepsTheRemoteCopyOfAFolderTheSyncUserCanNoLongerSee()
+    {
+        // Losing read access is not a local deletion: the mirror must not delete what it cannot see.
+        var share = new ShareDefinition("team", _root, _dept.Id);
+        WriteFile("data/open/a.txt");
+        WriteFile("data/secret/b.txt");
+        var remote = new RecordingRemote();
+        await MirrorAsync(share, remote);
+        Assert.Contains("/r/secret/b.txt", remote.Uploads);
+
+        Deny("data/secret", FilePermission.ListReadData);
+        await MirrorAsync(share, remote);
+
+        Assert.Empty(remote.Deletes);
+    }
+
+    [Fact]
+    public async Task Push_Mirror_StillDeletesAFolderDeletedLocally()
+    {
+        var share = new ShareDefinition("team", _root, _dept.Id);
+        WriteFile("data/open/a.txt");
+        WriteFile("data/gone/b.txt");
+        var remote = new RecordingRemote();
+        await MirrorAsync(share, remote);
+
+        Directory.Delete(Path.Combine(_root, "data", "gone"), recursive: true);
+        await MirrorAsync(share, remote);
+
+        Assert.Equal(["/r/gone"], remote.Deletes);
+    }
+
+    private async Task MirrorAsync(ShareDefinition share, RecordingRemote remote)
+    {
+        ICloudConnection connection = remote;
+        await connection.SyncAsync(CreateFileService(share), Member(), "/r", "data", SyncMode.Push,
+            new CloudSyncTransferOptions(new CloudSyncAdvancedSettings { PushMirror = true }));
+    }
+
     // A full run, then the indexed run that skips unchanged folders; both must hold the same rules.
     private async Task<RecordingRemote> PushTwiceAsync(ShareDefinition share, UserContext user, string localPath)
     {
@@ -174,7 +213,20 @@ public class CloudSyncPushAclRegressionTests : IDisposable
 
         public List<string> Uploads { get; } = [];
         public List<string> Folders { get; } = [];
+        public List<string> Deletes { get; } = [];
         public string ServiceName => "recording";
+
+        public Task DeleteAsync(string path, bool isDirectory, CancellationToken cancellationToken = default)
+        {
+            Deletes.Add(path);
+            string prefix = path + "/";
+            foreach (var key in _items.Keys
+                         .Where(key => key.Equals(path, StringComparison.OrdinalIgnoreCase)
+                                       || key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                         .ToList())
+                _items.Remove(key);
+            return Task.CompletedTask;
+        }
 
         public Task Dispose() => Task.CompletedTask;
 
