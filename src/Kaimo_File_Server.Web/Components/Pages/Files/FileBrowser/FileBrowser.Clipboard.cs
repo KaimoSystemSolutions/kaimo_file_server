@@ -172,6 +172,7 @@ public partial class FileBrowser
         var failed = new List<string>();
         List<string> originalsKept = [];
         bool cancelled = false;
+        bool storageFull = false;
 
         try
         {
@@ -211,6 +212,11 @@ public partial class FileBrowser
         {
             cancelled = true;
         }
+        catch (IOException ex) when (Kaimo_File_Server.Core.Helpers.StorageErrors.IsDiskFull(ex))
+        {
+            // Every further item would fail the same way; a cut keeps its originals.
+            storageFull = true;
+        }
         catch (Exception)
         {
             Toast.Show(T("Web_Transfer_Error_Failed"), ToastType.Error);
@@ -225,6 +231,10 @@ public partial class FileBrowser
         if (cancelled)
         {
             Toast.Show(T("Web_Transfer_Error_Cancelled"), ToastType.Info);
+        }
+        else if (storageFull)
+        {
+            Toast.Show(T("Web_Error_StorageFull"), ToastType.Error);
         }
         else if (originalsKept.Count > 0)
         {
@@ -270,6 +280,10 @@ public partial class FileBrowser
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (IOException ex) when (Kaimo_File_Server.Core.Helpers.StorageErrors.IsDiskFull(ex))
+        {
+            throw; // ends the batch: PasteWithinShareAsync reports the full storage
         }
         catch (Exception)
         {

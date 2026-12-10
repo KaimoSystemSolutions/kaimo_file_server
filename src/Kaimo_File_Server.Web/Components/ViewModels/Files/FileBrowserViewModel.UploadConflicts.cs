@@ -1,6 +1,7 @@
 ﻿using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Core.Storage;
 using System.Security.Cryptography;
@@ -22,6 +23,9 @@ public partial class FileBrowserViewModel
 
     public enum UploadResult { Uploaded, SkippedIdentical, Discarded, Held, Failed }
 
+    /// <summary>An <see cref="UploadResult"/> with the reason shown to the user when it failed.</summary>
+    public readonly record struct UploadOutcome(UploadResult Result, string? Error = null);
+
     /// <summary>A staged upload waiting for the user to decide how to resolve a name collision.</summary>
     public sealed class PendingUploadConflict
     {
@@ -42,8 +46,31 @@ public partial class FileBrowserViewModel
         public required IFileService FileService { get; init; }
     }
 
-    private static readonly string UploadStagingRoot =
+    // Not /tmp in production: that is the container's writable layer on the Docker root disk,
+    // invisible to the free-space monitor. Program.cs points it below the application data.
+    private static string UploadStagingRoot =
         Path.Combine(Path.GetTempPath(), "kaimo-upload-conflicts");
+
+    public static string StagingRootFor(string applicationDataPath)
+        => Path.Combine(applicationDataPath, ".kaimo-upload-conflicts");
+
+    /// <summary>
+    /// Moves the staging folder below the application data and removes what a crashed process
+    /// left there: staged conflicts belong to a live circuit, none survives a restart.
+    /// Call once at startup, before any circuit exists.
+    /// </summary>
+    public static void ConfigureUploadStaging(string applicationDataPath)
+    {
+        UploadStagingRoot = StagingRootFor(applicationDataPath);
+        DeleteStagedLeftovers(UploadStagingRoot);
+    }
+
+    public static void DeleteStagedLeftovers(string stagingRoot)
+    {
+        if (!Directory.Exists(stagingRoot)) return;
+        foreach (var file in Directory.EnumerateFiles(stagingRoot))
+            TryDeleteStaged(file);
+    }
 
     private readonly object _uploadLock = new();
     private readonly HashSet<string> _reservedUploadPaths = new(StringComparer.OrdinalIgnoreCase);
@@ -94,15 +121,21 @@ public partial class FileBrowserViewModel
     public async Task<UploadResult> UploadWithConflictHandlingAsync(
         string fileName, Stream stream, CancellationToken ct = default, string? relativeDir = null,
         DateTime? lastModifiedUtc = null)
+        => (await UploadWithConflictHandlingDetailedAsync(fileName, stream, ct, relativeDir, lastModifiedUtc)).Result;
+
+    /// <summary>As <see cref="UploadWithConflictHandlingAsync"/>, with the failure reason.</summary>
+    public async Task<UploadOutcome> UploadWithConflictHandlingDetailedAsync(
+        string fileName, Stream stream, CancellationToken ct = default, string? relativeDir = null,
+        DateTime? lastModifiedUtc = null)
     {
         if (_fileService is null || CurrentShare is null || string.IsNullOrWhiteSpace(fileName))
-            return UploadResult.Failed;
+            return new(UploadResult.Failed);
 
         // Sanitize before the collision probe so a conflict is detected on the stored name.
         fileName = WindowsFileNameHelper.Sanitize(fileName);
 
         var user = await GetCurrentUserContextAsync();
-        if (user is null) return UploadResult.Failed;
+        if (user is null) return new(UploadResult.Failed);
 
         var target = ShareRelativePath.Normalize(GetCurrentPath(fileName, relativeDir));
 
@@ -136,7 +169,7 @@ public partial class FileBrowserViewModel
             try
             {
                 var r = await UploadFileAsync(fileName, stream, ct, relativeDir, lastModifiedUtc);
-                return r.Success ? UploadResult.Uploaded : UploadResult.Failed;
+                return new(r.Success ? UploadResult.Uploaded : UploadResult.Failed, r.Error);
             }
             finally
             {
@@ -146,6 +179,12 @@ public partial class FileBrowserViewModel
 
         // ---- Collision: stage the incoming bytes and hash them. ----
         Directory.CreateDirectory(UploadStagingRoot);
+        // The staged copy lands below the system data, which the free-space reserve protects too.
+        if (_diskSpace is not null && !_diskSpace.HasRoomFor(UploadStagingRoot))
+        {
+            existingContent?.Dispose();
+            return new(UploadResult.Failed, Resources.Web_Error_StorageFull);
+        }
         var tempPath = Path.Combine(UploadStagingRoot, Guid.NewGuid().ToString("N") + ".upload");
         string incomingHash;
         long incomingSize;
@@ -154,16 +193,19 @@ public partial class FileBrowserViewModel
             await using var fs = new FileStream(
                 tempPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
                 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await stream.CopyToAsync(fs, ct);
+            await stream.CopyToAsync(
+                _diskSpace is null ? fs : new ReserveCheckingStream(fs, _diskSpace, UploadStagingRoot), ct);
             await fs.FlushAsync(ct);
             fs.Position = 0;
             incomingHash = await ComputeSha256Async(fs);
             incomingSize = fs.Length;
         }
-        catch
+        catch (Exception ex)
         {
             existingContent?.Dispose();
             TryDeleteStaged(tempPath);
+            if (ex is IOException io && StorageErrors.IsDiskFull(io))
+                return new(UploadResult.Failed, Resources.Web_Error_StorageFull);
             throw; // cancellation/IO surfaces to the batch loop
         }
 
@@ -175,7 +217,7 @@ public partial class FileBrowserViewModel
             if (string.Equals(existingHash, incomingHash, StringComparison.OrdinalIgnoreCase))
             {
                 TryDeleteStaged(tempPath);
-                return UploadResult.SkippedIdentical;
+                return new(UploadResult.SkippedIdentical);
             }
         }
         else
@@ -203,12 +245,12 @@ public partial class FileBrowserViewModel
         if (sticky is { } act)
         {
             await ApplyConflictActionAsync(conflict, act, user);
-            return act == UploadConflictAction.Discard ? UploadResult.Discarded : UploadResult.Uploaded;
+            return new(act == UploadConflictAction.Discard ? UploadResult.Discarded : UploadResult.Uploaded);
         }
 
         lock (_uploadLock) _pendingConflicts.Add(conflict);
         NotifyConflictsChanged();
-        return UploadResult.Held;
+        return new(UploadResult.Held);
     }
 
     /// <summary>Resolves one held conflict (called from the conflict dialog). With
@@ -342,6 +384,6 @@ public partial class FileBrowserViewModel
     private static void TryDeleteStaged(string path)
     {
         try { if (File.Exists(path)) File.Delete(path); }
-        catch { /* a leaked staging temp is cleaned on dispose */ }
+        catch { /* a leaked staging temp is cleaned on dispose or at the next start */ }
     }
 }

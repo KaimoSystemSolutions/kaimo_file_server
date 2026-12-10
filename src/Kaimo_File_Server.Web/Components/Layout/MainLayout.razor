@@ -212,6 +212,7 @@
                 <span>@Text("Web_Demo_ReadOnlyNotice", "Read-only demo — your changes are not saved.")</span>
             </div>
         }
+        <StorageSpaceBanner Visible="_canManageSettings" />
         @if (_mustChangePassword)
         {
             <div class="demo-readonly-notice" role="alert">

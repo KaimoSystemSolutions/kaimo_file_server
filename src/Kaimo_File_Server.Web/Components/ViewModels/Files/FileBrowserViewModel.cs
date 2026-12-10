@@ -35,6 +35,8 @@ public partial class FileBrowserViewModel : IFileBrowserViewModel, IDisposable
     private readonly ISyncDefinitionRepository _syncRepo;
     private readonly IShareLinkRepository _shareLinkRepo;
     private readonly ICloudSyncJobRunner? _syncJobs;
+    // Free-space reserve for the upload-conflict staging folder (null in tests and tools).
+    private readonly Core.Storage.DiskSpaceGuard? _diskSpace;
 
     private readonly ISearchService _searchService;
 
@@ -66,8 +68,10 @@ public partial class FileBrowserViewModel : IFileBrowserViewModel, IDisposable
         ISyncDefinitionRepository syncRepo,
         IShareLinkRepository shareLinkRepo,
         ICloudSyncJobRunner? syncJobs = null,
-        CloudAccessMountResolver? mountResolver = null)
+        CloudAccessMountResolver? mountResolver = null,
+        Core.Storage.DiskSpaceGuard? diskSpace = null)
     {
+        _diskSpace = diskSpace;
         _mountResolver = mountResolver;
         _fileServiceFactory = fileServiceFactory;
         _shareRepo = shareRepo;

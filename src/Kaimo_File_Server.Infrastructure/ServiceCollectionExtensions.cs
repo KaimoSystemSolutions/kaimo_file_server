@@ -131,6 +131,8 @@ namespace Kaimo_File_Server.Infrastructure
             services.AddScoped<IManagementAuthService, ManagementAuthService>();
             services.AddScoped<HomeDirectoryService>();
             services.AddSingleton<ICloudSyncPathUpdater, CloudSyncPathUpdater>();
+            // Free-space reserve for every local write (FileSystemStorage) and the storage monitor.
+            services.AddSingleton(_ => new Core.Storage.DiskSpaceGuard());
             services.AddSingleton<ICloudAccessMountGuard, CloudAccessMountGuard>();
             services.AddSingleton<ICloudSyncOperationCoordinator, DatabaseCloudSyncOperationCoordinator>();
             services.AddSingleton<IStorageConnectionCredentialLeaseManager, DatabaseStorageConnectionCredentialLeaseManager>();

@@ -148,6 +148,25 @@ public static class NotificationEvents
             [("error", Truncate(error, 500))],
             "cert-renewal");
 
+    /// <remarks>
+    /// Keyed per volume and level: a volume that goes from low to critical mails twice, the
+    /// rule's throttle stops repeats of the same level (for example after a restart).
+    /// </remarks>
+    /// <param name="systemData">
+    /// The system data rather than a pool: writes are not blocked there, so the mail must not say so.
+    /// </param>
+    public static NotificationEvent StorageLowSpace(
+        string volumeName, string volumePath, bool critical, long freeBytes, long totalBytes, bool systemData = false)
+    {
+        var level = critical ? "critical" : "low";
+        var percent = totalBytes > 0 ? (int)Math.Round(freeBytes * 100.0 / totalBytes) : 0;
+        return Build(C.StorageLowSpace, null, Roles(),
+            [("volume.name", volumeName), ("volume.path", volumePath), ("volume.system", systemData ? "true" : "false"),
+             ("level", level),
+             ("free", FormatSize(freeBytes)), ("freePercent", percent.ToString(System.Globalization.CultureInfo.InvariantCulture))],
+            "storage:" + volumePath + ":" + level);
+    }
+
     private static NotificationEvent Build(
         string type, Guid? actorId, Dictionary<string, Guid> roles, (string Key, string Value)[] payload,
         string? dedupKey = null)

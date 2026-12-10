@@ -65,6 +65,17 @@ public partial class AuthzGrpcService
         if (!exists && request.WantsCreate && !IsWindowsValidLeaf(normalized))
             return Deny($"create denied: '{normalized}' is not valid on Windows");
 
+        // smbd writes files itself, past FileSystemStorage: the free-space reserve is enforced
+        // here. Folders, reads and deletes stay allowed so space can be freed. On a folder the
+        // write bits mean "add file" / "add subfolder": new files are refused at their own open.
+        // ponytail: an already open write handle keeps writing; deny in the VFS pwrite hook if
+        // that ever matters. The client sees ACCESS_DENIED, not DISK_FULL (no status in the reply).
+        bool storageFull = _diskSpace is not null && !_diskSpace.HasRoomFor(share.Path);
+        if (storageFull &&
+            (!exists && request.WantsCreate && !request.CreateDirectory ||
+             !isDir && (specific & DataWriteAccess) != 0))
+            return Deny($"open denied: the storage of share '{share.Name}' reached its free-space reserve");
+
         string? traversalDeny = await CheckTraversalAsync(
             user, share.Id, normalized, cancellationToken);
         if (traversalDeny is not null)
@@ -113,6 +124,8 @@ public partial class AuthzGrpcService
                 granted |= Synchronize;
             if (reservedUserTarget && wantsMaximum)
                 granted &= ~UserContentMutationAccess;
+            if (storageFull && wantsMaximum && !isDir)
+                granted &= ~DataWriteAccess;
         }
 
         if (allow)

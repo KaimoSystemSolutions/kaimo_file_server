@@ -32,6 +32,7 @@ var baseStoragePath = builder.Configuration.GetValue<string>("Storage:RootPath")
 var applicationDataPath = builder.Configuration.GetValue<string>("Storage:ApplicationDataPath") ?? "/data/kaimo-system";
 var poolStoragePaths = Directory.GetDirectories(baseStoragePath).Select(path => path).ToList();
 Kaimo_File_Server.Infrastructure.Services.Pools.SharePoolMoveService.DeleteStaleReservations(poolStoragePaths);
+Kaimo_File_Server.Web.Components.ViewModels.FileBrowserViewModel.ConfigureUploadStaging(applicationDataPath);
 
 builder.Services.AddCoreServices(poolStoragePaths, applicationDataPath);
 
@@ -45,6 +46,7 @@ builder.AddKaimoWebServices(applicationDataPath);
 builder.AddKaimoViewModels(poolStoragePaths);
 var dataProtectionCertificatePath = builder.AddKaimoDataProtection(applicationDataPath);
 builder.AddKaimoBackgroundJobs(applicationDataPath);
+builder.AddKaimoStorageMonitor(poolStoragePaths, applicationDataPath);
 
 var app = builder.Build();
 

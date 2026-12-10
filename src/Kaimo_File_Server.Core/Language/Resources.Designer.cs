@@ -295,6 +295,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Storage.
+        /// </summary>
+        public static string Notification_Category_storage {
+            get {
+                return ResourceManager.GetString("Notification_Category_storage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Synchronization.
         /// </summary>
         public static string Notification_Category_sync {
@@ -651,6 +660,24 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Notification_Event_sharelink_upload_received_Desc {
             get {
                 return ResourceManager.GetString("Notification_Event_sharelink_upload_received_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Storage running low.
+        /// </summary>
+        public static string Notification_Event_storage_low_space {
+            get {
+                return ResourceManager.GetString("Notification_Event_storage_low_space", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A storage pool or the system data is getting full, or new writes were blocked to keep the server running..
+        /// </summary>
+        public static string Notification_Event_storage_low_space_Desc {
+            get {
+                return ResourceManager.GetString("Notification_Event_storage_low_space_Desc", resourceCulture);
             }
         }
         
@@ -10969,6 +10996,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The storage is full. New files are refused until an administrator frees up space..
+        /// </summary>
+        public static string Web_Error_StorageFull {
+            get {
+                return ResourceManager.GetString("Web_Error_StorageFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A file or directory with this share name already exists in the selected storage pool..
         /// </summary>
         public static string Web_Error_StoragePoolDestinationExists {
@@ -17368,6 +17404,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The server&apos;s storage is full.
+        /// </summary>
+        public static string Web_PublicUpload_StorageFull {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_StorageFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to File too large.
         /// </summary>
         public static string Web_PublicUpload_TooLarge {
@@ -23475,6 +23520,78 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Shares_VirtualShares {
             get {
                 return ResourceManager.GetString("Web_Shares_VirtualShares", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Writes blocked.
+        /// </summary>
+        public static string Web_Storage_Level_Critical {
+            get {
+                return ResourceManager.GetString("Web_Storage_Level_Critical", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Getting full.
+        /// </summary>
+        public static string Web_Storage_Level_Low {
+            get {
+                return ResourceManager.GetString("Web_Storage_Level_Low", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enough space.
+        /// </summary>
+        public static string Web_Storage_Level_Ok {
+            get {
+                return ResourceManager.GetString("Web_Storage_Level_Ok", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is full: {1} free. New files are refused on all transports until space is freed..
+        /// </summary>
+        public static string Web_StorageAlert_Critical {
+            get {
+                return ResourceManager.GetString("Web_StorageAlert_Critical", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The system data is full: {0} free. The database and sign-in may fail; files are still accepted. Free up space or move the system data to a larger disk..
+        /// </summary>
+        public static string Web_StorageAlert_CriticalSystemData {
+            get {
+                return ResourceManager.GetString("Web_StorageAlert_CriticalSystemData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is getting full: {1} free ({2} %)..
+        /// </summary>
+        public static string Web_StorageAlert_Low {
+            get {
+                return ResourceManager.GetString("Web_StorageAlert_Low", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Storage settings.
+        /// </summary>
+        public static string Web_StorageAlert_Open {
+            get {
+                return ResourceManager.GetString("Web_StorageAlert_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System data.
+        /// </summary>
+        public static string Web_StorageAlert_SystemData {
+            get {
+                return ResourceManager.GetString("Web_StorageAlert_SystemData", resourceCulture);
             }
         }
         

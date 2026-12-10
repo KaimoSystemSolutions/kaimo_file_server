@@ -188,6 +188,17 @@ public sealed class PublicUploadLinkTests
     }
 
     [Fact]
+    public async Task Upload_StorageReserveReached_ReportsStorageFull()
+    {
+        _fs.Setup(f => f.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), _creator, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new Kaimo_File_Server.Core.Storage.InsufficientStorageException("full"));
+
+        var result = await Uploader().UploadAsync(_link, "a.txt", 1, _ => new MemoryStream(new byte[1]));
+
+        Assert.Equal(PublicUploadStatus.StorageFull, result.Status);
+    }
+
+    [Fact]
     public async Task Upload_IntoExistingSubFolder_MergesAndNeverOverwrites()
     {
         using var disk = UseDisk();

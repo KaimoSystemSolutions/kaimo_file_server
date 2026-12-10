@@ -83,13 +83,18 @@ public sealed class FileBrowserViewModelFolderUploadTests : IDisposable
             .Setup(r => r.ListForSharesAsync(It.IsAny<IEnumerable<Guid>>()))
             .ReturnsAsync(new List<ShareLink>());
 
-        _sut = new FileBrowserViewModel(
-            _fileServiceFactory.Object, _shareRepo.Object, new Mock<IDbContextFactory<ApplicationDbContext>>().Object,
-            _userContextFactory.Object, new Mock<IManagementAuthService>().Object, _authState.Object,
-            NullLogger<FileBrowserViewModel>.Instance, new Mock<ISearchService>().Object, new Mock<IUserRepository>().Object,
-            new FileDownloadTicketStore(), new ZipDownloadTicketStore(), new DemoModeOptions(), _syncRepo.Object,
-            shareLinkRepo.Object);
+        _shareLinkRepo = shareLinkRepo;
+        _sut = CreateSut();
     }
+
+    private readonly Mock<IShareLinkRepository> _shareLinkRepo;
+
+    private FileBrowserViewModel CreateSut(DiskSpaceGuard? diskSpace = null) => new(
+        _fileServiceFactory.Object, _shareRepo.Object, new Mock<IDbContextFactory<ApplicationDbContext>>().Object,
+        _userContextFactory.Object, new Mock<IManagementAuthService>().Object, _authState.Object,
+        NullLogger<FileBrowserViewModel>.Instance, new Mock<ISearchService>().Object, new Mock<IUserRepository>().Object,
+        new FileDownloadTicketStore(), new ZipDownloadTicketStore(), new DemoModeOptions(), _syncRepo.Object,
+        _shareLinkRepo.Object, diskSpace: diskSpace);
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -286,5 +291,98 @@ public sealed class FileBrowserViewModelFolderUploadTests : IDisposable
         _fileService.Verify(s => s.WriteFileAsync(
             "x_y.txt", It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task UploadFileAsync_StorageReserveReached_SaysTheStorageIsFull()
+    {
+        await _sut.LoadShareAsync("share");
+        _fileService.Setup(s => s.WriteFileAsync(
+                It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InsufficientStorageException("full"));
+
+        var result = await _sut.UploadFileAsync("a.txt", new MemoryStream([1]));
+
+        Assert.False(result.Success);
+        Assert.Equal(Kaimo_File_Server.Core.Language.Resources.Web_Error_StorageFull, result.Error);
+    }
+
+    // ═══════════════════ Storage full (free-space reserve) ═══════════════════
+
+    private static readonly string StorageFull = Kaimo_File_Server.Core.Language.Resources.Web_Error_StorageFull;
+    private const long GiB = 1024L * 1024 * 1024;
+
+    [Fact]
+    public async Task UploadWithConflictHandlingDetailedAsync_WriteRefused_ReportsStorageFull()
+    {
+        await _sut.LoadShareAsync("share");
+        _fileService.Setup(s => s.WriteFileAsync(
+                It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<FileTimes>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InsufficientStorageException("full"));
+        _fileService.Setup(s => s.WriteFileAsync(
+                It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InsufficientStorageException("full"));
+
+        var outcome = await _sut.UploadWithConflictHandlingDetailedAsync("a.txt", new MemoryStream([1]));
+
+        Assert.Equal(FileBrowserViewModel.UploadResult.Failed, outcome.Result);
+        Assert.Equal(StorageFull, outcome.Error);
+    }
+
+    [Fact]
+    public async Task UploadWithConflictHandlingDetailedAsync_Collision_StagingVolumeFull_IsRefusedWithoutStaging()
+    {
+        // A conflicting upload is staged below the system data, which the reserve protects too.
+        var sut = CreateSut(new DiskSpaceGuard(_ => (10 * GiB, 1000 * GiB)));
+        await sut.LoadShareAsync("share");
+        _fileService
+            .Setup(s => s.ReadFileAsync("a.txt", It.IsAny<UserContext>(), true))
+            .ReturnsAsync(() => new MemoryStream([9]));
+        var body = new MemoryStream([1, 2, 3]);
+
+        var outcome = await sut.UploadWithConflictHandlingDetailedAsync("a.txt", body);
+
+        Assert.Equal(FileBrowserViewModel.UploadResult.Failed, outcome.Result);
+        Assert.Equal(StorageFull, outcome.Error);
+        Assert.Empty(sut.PendingConflicts);
+        Assert.Equal(0, body.Position); // nothing was copied to the staging folder
+    }
+
+    [Fact]
+    public async Task ArchiveAsync_StorageFull_SaysSo()
+    {
+        await _sut.LoadShareAsync("share");
+        _fileService.Setup(s => s.ArchiveAsync(It.IsAny<List<string>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<UserContext>()))
+            .ThrowsAsync(new InsufficientStorageException("full"));
+
+        var result = await _sut.ArchiveAsync([new FileMetadata { Name = "a.txt", Path = "a.txt", Acl = [] }], ".zip");
+
+        Assert.Equal(StorageFull, result.Error);
+    }
+
+    [Fact]
+    public async Task UnzipAsync_StorageFull_SaysSo()
+    {
+        await _sut.LoadShareAsync("share");
+        _fileService.Setup(s => s.UnzipAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<UserContext>()))
+            .ThrowsAsync(new InsufficientStorageException("full"));
+
+        var result = await _sut.UnzipAsync(new FileMetadata { Name = "a.zip", Path = "a.zip", Acl = [] });
+
+        Assert.Equal(StorageFull, result.Error);
+    }
+
+    [Fact]
+    public async Task RestoreVersionAsync_StorageFull_SaysSo()
+    {
+        await _sut.LoadShareAsync("share");
+        _fileService.Setup(s => s.RestoreFileVersionAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<UserContext>()))
+            .ThrowsAsync(new InsufficientStorageException("full"));
+        _fileService.Setup(s => s.RestoreFileVersionAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<UserContext>(), It.IsAny<bool>()))
+            .ThrowsAsync(new InsufficientStorageException("full"));
+
+        var result = await _sut.RestoreVersionAsync(new FileMetadata { Name = "a.txt", Path = "a.txt", Acl = [] }, DateTime.UtcNow);
+
+        Assert.Equal(StorageFull, result.Error);
     }
 }

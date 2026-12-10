@@ -19,6 +19,8 @@ public enum PublicUploadStatus
     Unavailable,
     Cancelled,
     Failed,
+    /// <summary>The server's free-space reserve is reached (see DiskSpaceGuard).</summary>
+    StorageFull,
 }
 
 /// <summary>Result of <see cref="PublicUploadService.UploadAsync"/>; <paramref name="StoredName"/> is the final file name.</summary>
@@ -145,9 +147,13 @@ public sealed class PublicUploadService(
                 return new(PublicUploadStatus.Cancelled);
 
             logger.LogWarning(ex, "Public upload via link {LinkId} failed for '{Name}'", link.Id, name);
-            return new(ex is IOException { Message: var m } && m.Contains("exceeds", StringComparison.OrdinalIgnoreCase)
-                ? PublicUploadStatus.TooLarge
-                : PublicUploadStatus.Failed);
+            return new(ex switch
+            {
+                IOException io when Core.Helpers.StorageErrors.IsDiskFull(io) => PublicUploadStatus.StorageFull,
+                IOException { Message: var m } when m.Contains("exceeds", StringComparison.OrdinalIgnoreCase)
+                    => PublicUploadStatus.TooLarge,
+                _ => PublicUploadStatus.Failed,
+            });
         }
         finally
         {

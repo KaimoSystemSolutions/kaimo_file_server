@@ -62,6 +62,8 @@ public partial class FileBrowserViewModel
             {
                 OperationCanceledException => OperationResult.Fail(Resources.Web_Upload_Aborted),
                 UnauthorizedAccessException => OperationResult.Fail(Resources.Web_Error_AccessDenied),
+                IOException ioEx when Core.Helpers.StorageErrors.IsDiskFull(ioEx)
+                    => OperationResult.Fail(Resources.Web_Error_StorageFull),
                 IOException ioEx when ioEx.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase)
                     => OperationResult.Fail(Resources.Web_Error_FileExists),
                 _ => OperationResult.Fail(Resources.Web_Error_UploadFailed)

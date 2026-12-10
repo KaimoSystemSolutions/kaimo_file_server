@@ -56,6 +56,7 @@ public partial class Notifications
         "filebackup" => "archive.svg",
         "devices" => "refresh.svg",
         "certificates" => "globe.svg",
+        "storage" => "folder.svg",
         _ => "mail.svg",
     };
 

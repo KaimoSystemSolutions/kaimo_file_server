@@ -1,5 +1,6 @@
 using System.Formats.Tar;
 using System.IO.Compression;
+using Kaimo_File_Server.Core.Storage;
 
 namespace Kaimo_File_Server.Infrastructure.Storage;
 
@@ -12,27 +13,37 @@ public partial class FileSystemStorage
 
         if (File.Exists(fullTargetPath))
             throw new IOException($"File already exists: '{targetPath}'");
+        if (format is not (".zip" or ".tar.gz"))
+            throw new NotSupportedException($"Archive format '{format}' is not supported.");
+        // The archive size is unknown up front: checked now and again while it is written.
+        _diskSpace?.EnsureRoomFor(_rootPath, 0);
 
         await Task.Run(() =>
         {
-            switch (format)
+            Stream file = new FileStream(fullTargetPath, FileMode.CreateNew, FileAccess.ReadWrite);
+            if (_diskSpace is not null)
+                file = new ReserveCheckingStream(file, _diskSpace, _rootPath);
+            try
             {
-                case ".zip":
-                    CreateZip(sourcePaths, fullTargetPath);
-                    break;
-                case ".tar.gz":
-                    CreateTarGz(sourcePaths, fullTargetPath);
-                    break;
-                default:
-                    throw new NotSupportedException($"Archive format '{format}' is not supported.");
+                if (format == ".zip")
+                    CreateZip(sourcePaths, file);
+                else
+                    CreateTarGz(sourcePaths, file);
+            }
+            catch
+            {
+                // Created by this call: never leave a half-written archive behind.
+                file.Dispose();
+                try { File.Delete(fullTargetPath); } catch { /* keep the original exception */ }
+                throw;
             }
         });
     }
 
 
-    private void CreateZip(List<string> sourcePaths, string targetPath)
+    private void CreateZip(List<string> sourcePaths, Stream target)
     {
-        using var zip = ZipFile.Open(targetPath, ZipArchiveMode.Create);
+        using var zip = new ZipArchive(target, ZipArchiveMode.Create);
     
         foreach (var sourcePath in sourcePaths)
         {
@@ -55,9 +66,9 @@ public partial class FileSystemStorage
         }
     }
     
-    private void CreateTarGz(List<string> sourcePaths, string targetPath)
+    private void CreateTarGz(List<string> sourcePaths, Stream target)
     {
-        using var fileStream = File.Create(targetPath);
+        using var fileStream = target;
         using var gzipStream = new GZipStream(fileStream, CompressionLevel.Optimal);
         using var tarWriter = new TarWriter(gzipStream);
     
@@ -92,7 +103,10 @@ public partial class FileSystemStorage
 
         await Task.Run(() =>
         {
-            ZipFile.ExtractToDirectory(fullZipPath, fullTargetPath);
+            using var zip = ZipFile.OpenRead(fullZipPath);
+            // The declared uncompressed sizes: a small archive can unpack to far more.
+            _diskSpace?.EnsureRoomFor(_rootPath, zip.Entries.Sum(e => e.Length));
+            zip.ExtractToDirectory(fullTargetPath);
         });
     }
 }

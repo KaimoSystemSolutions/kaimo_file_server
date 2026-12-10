@@ -168,6 +168,19 @@ public static class DefaultMailTemplates
             "<p>Das HTTPS-Zertifikat von {{ server.name }} konnte nicht erneuert werden.</p><p><code>{{ error }}</code></p>"),
         [(C.CertificateRenewalFailed, "en")] = new("HTTPS certificate renewal failed",
             "<p>The HTTPS certificate of {{ server.name }} could not be renewed.</p><p><code>{{ error }}</code></p>"),
+
+        [(C.StorageLowSpace, "de")] = new("{% if level == \"critical\" %}Speicher voll{% else %}Speicher wird knapp{% endif %}: {{ volume.name }}",
+            "<p>Auf <strong>{{ volume.name }}</strong> (<code>{{ volume.path }}</code>) sind nur noch {{ free }} frei ({{ freePercent }} %).</p>"
+            + "{% if volume.system == \"true\" %}<p>Hier liegen die Datenbank und die Protokolle. Läuft der Platz aus, können Anmeldung und Datenbank ausfallen. Dateien in den Speicherpools sind nicht betroffen und werden weiter angenommen.</p>"
+            + "{% elsif level == \"critical\" %}<p><strong>{{ server.name }} nimmt keine neuen Dateien mehr an</strong> (Web, App, WebDAV, SMB, Sync), damit die Datenbank und die Anmeldung weiterlaufen. Löschen und Lesen funktionieren weiterhin.</p>"
+            + "{% else %}<p>Ist die Reserve erreicht, nimmt {{ server.name }} keine neuen Dateien mehr an.</p>{% endif %}"
+            + "<p>Platz schaffen: Papierkörbe leeren, alte Dateiversionen entfernen oder den Speicher erweitern.</p>" + LoginLink),
+        [(C.StorageLowSpace, "en")] = new("{% if level == \"critical\" %}Storage full{% else %}Storage running low{% endif %}: {{ volume.name }}",
+            "<p>Only {{ free }} ({{ freePercent }} %) is left on <strong>{{ volume.name }}</strong> (<code>{{ volume.path }}</code>).</p>"
+            + "{% if volume.system == \"true\" %}<p>The database and the logs live here. If it runs out of space, sign-in and the database may fail. Files in the storage pools are not affected and are still accepted.</p>"
+            + "{% elsif level == \"critical\" %}<p><strong>{{ server.name }} no longer accepts new files</strong> (web, app, WebDAV, SMB, sync), so the database and sign-in keep working. Deleting and reading still work.</p>"
+            + "{% else %}<p>Once the reserve is reached, {{ server.name }} stops accepting new files.</p>{% endif %}"
+            + "<p>To free up space: empty recycle bins, remove old file versions or extend the storage.</p>" + LoginLink),
     };
 
     /// <summary>The built-in template, falling back to German and then to a generic text.</summary>

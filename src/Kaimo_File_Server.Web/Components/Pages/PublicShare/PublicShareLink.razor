@@ -438,6 +438,7 @@ else if (_state == State.Upload)
             PublicUploadStatus.QuotaExceeded => T("Web_PublicUpload_QuotaExceeded", "Upload limit reached"),
             PublicUploadStatus.Unavailable => T("Web_PublicUpload_Unavailable", "This link no longer accepts uploads"),
             PublicUploadStatus.Cancelled => T("Web_PublicUpload_Cancelled", "Cancelled"),
+            PublicUploadStatus.StorageFull => T("Web_PublicUpload_StorageFull", "The server's storage is full"),
             _ => T("Web_PublicUpload_Failed", "Upload failed"),
         };
     }

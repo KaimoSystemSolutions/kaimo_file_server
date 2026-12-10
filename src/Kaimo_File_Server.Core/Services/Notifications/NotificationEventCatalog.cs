@@ -29,6 +29,7 @@ public static class NotificationEventCatalog
     public const string DeviceRegistered = "device.registered";
     public const string CertificateRenewed = "certificate.renewed";
     public const string CertificateRenewalFailed = "certificate.renewal_failed";
+    public const string StorageLowSpace = "storage.low_space";
 
     /// <summary>Placeholders available in every template, in addition to the event's own.</summary>
     public static readonly IReadOnlyList<NotificationPlaceholder> CommonPlaceholders =
@@ -134,6 +135,13 @@ public static class NotificationEventCatalog
         new(CertificateRenewalFailed, "certificates", [],
             [P("error", "Access to the certificate store was denied.")],
             [Holders("ManageCertificates")],
+            DefaultThrottleMinutes: 1440),
+        // level: low (warning) | critical (on a pool Kaimo refuses new writes until space is freed);
+        // volume.system: "true" for the system data (database, logs), where nothing is blocked
+        new(StorageLowSpace, "storage", [],
+            [P("volume.name", "pool01"), P("volume.path", "/data/storage/pool01"), P("volume.system", "false"), P("level", "low"),
+             P("free", "92.4 GB"), P("freePercent", "9")],
+            [Holders("ManageSystemSettings")],
             DefaultThrottleMinutes: 1440),
     ];
 

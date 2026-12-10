@@ -18,6 +18,8 @@ public partial class FileSystemStorage : IStorageEngine
     private readonly Guid _shareId;
     private readonly IServiceProvider? _serviceProvider;
     private readonly ILogger _logger;
+    // Free-space reserve (null in tests and tools that build the engine without DI).
+    private readonly DiskSpaceGuard? _diskSpace;
 
     /// <summary>
     /// Creates a storage engine bound to a specific share.
@@ -30,6 +32,7 @@ public partial class FileSystemStorage : IStorageEngine
         _serviceProvider = serviceProvider;
         _logger = serviceProvider?.GetService<ILogger<FileSystemStorage>>()
             ?? (ILogger)NullLogger<FileSystemStorage>.Instance;
+        _diskSpace = serviceProvider?.GetService<DiskSpaceGuard>();
         Directory.CreateDirectory(_rootPath);
     }
 
@@ -103,15 +106,26 @@ public partial class FileSystemStorage : IStorageEngine
     }
 
     public Task WriteAsync(string path, Stream data, CancellationToken cancellationToken = default)
-        => WriteAtomicallyAsync(path, (file, token) => data.CopyToAsync(file, token), flushToDisk: true, cancellationToken);
+        => WriteAtomicallyAsync(path, (file, token) => data.CopyToAsync(file, token),
+            flushToDisk: true, KnownLength(data), cancellationToken);
 
     public Task WriteAsync(
         string path, Func<Stream, CancellationToken, Task> writeContent, CancellationToken cancellationToken = default)
-        => WriteAtomicallyAsync(path, writeContent, flushToDisk: false, cancellationToken);
+        => WriteAtomicallyAsync(path, writeContent, flushToDisk: false, expectedBytes: 0, cancellationToken);
+
+    private static long KnownLength(Stream data)
+    {
+        try { return data.CanSeek ? Math.Max(0, data.Length - data.Position) : 0; }
+        catch (NotSupportedException) { return 0; }
+    }
 
     private async Task WriteAtomicallyAsync(
-        string path, Func<Stream, CancellationToken, Task> writeContent, bool flushToDisk, CancellationToken cancellationToken)
+        string path, Func<Stream, CancellationToken, Task> writeContent, bool flushToDisk, long expectedBytes,
+        CancellationToken cancellationToken)
     {
+        // Before anything touches the disk; deletes are never checked.
+        _diskSpace?.EnsureRoomFor(_rootPath, expectedBytes);
+
         var fullPath = ToAbsolutePath(path);
         var parentPath = Path.GetDirectoryName(fullPath)!;
         Directory.CreateDirectory(parentPath);
@@ -130,7 +144,11 @@ public partial class FileSystemStorage : IStorageEngine
                 tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 81920, FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
-                await writeContent(file, cancellationToken);
+                // A body of unknown length (REST/WebDAV request, cloud-sync pull) is re-checked
+                // while it streams, so one large write cannot run the volume past the reserve.
+                await writeContent(
+                    _diskSpace is null ? file : new ReserveCheckingStream(file, _diskSpace, _rootPath),
+                    cancellationToken);
                 await file.FlushAsync(cancellationToken);
                 if (flushToDisk)
                     file.Flush(flushToDisk: true);

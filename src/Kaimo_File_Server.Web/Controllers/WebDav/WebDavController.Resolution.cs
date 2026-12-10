@@ -94,6 +94,8 @@ public partial class WebDavController
         catch (KeyNotFoundException) { return new StatusCodeResult(StatusCodes.Status404NotFound); }
         catch (InvalidOperationException) { return new StatusCodeResult(StatusCodes.Status409Conflict); }
         catch (RemoteShareUnavailableException) { return new StatusCodeResult(StatusCodes.Status503ServiceUnavailable); }
+        // Full disk or the free-space reserve (DiskSpaceGuard): RFC 4918 Insufficient Storage.
+        catch (IOException ex) when (Core.Helpers.StorageErrors.IsDiskFull(ex)) { return new StatusCodeResult(StatusCodes.Status507InsufficientStorage); }
         // A storage-level failure (e.g. the target directory is not writable by the
         // container's user) is not the client's fault — report 409 rather than letting
         // it surface as an unhandled 500.

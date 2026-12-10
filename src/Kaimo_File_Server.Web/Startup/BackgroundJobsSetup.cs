@@ -4,6 +4,7 @@ using Kaimo_File_Server.Web.Services.Https;
 using Microsoft.AspNetCore.DataProtection;
 using Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync;
 using Kaimo_File_Server.Infrastructure.Services.Files;
+using Kaimo_File_Server.Infrastructure.Services.Pools;
 using Kaimo_File_Server.Infrastructure.Services.Versioning;
 
 namespace Kaimo_File_Server.Web.Startup;
@@ -58,5 +59,20 @@ internal static class BackgroundJobsSetup
         builder.Services.AddHostedService<Kaimo_File_Server.Infrastructure.Backup.Restic.BackupSchedulerService>();
         builder.Services.AddScoped<Kaimo_File_Server.Infrastructure.Backup.Restic.BackupCatalogService>();
         builder.Services.AddScoped<Kaimo_File_Server.Web.Components.ViewModels.Backup.BackupViewModel>();
+    }
+
+    /// <summary>
+    /// Free-space monitor of the pools and the system data: mails administrators and feeds the
+    /// admin banner. Single owner (Web host only), like the recycle-bin janitor.
+    /// </summary>
+    public static void AddKaimoStorageMonitor(
+        this WebApplicationBuilder builder, IReadOnlyList<string> poolStoragePaths, string applicationDataPath)
+    {
+        builder.Services.AddSingleton(sp => new StorageSpaceMonitor(
+            sp.GetRequiredService<Kaimo_File_Server.Core.Storage.DiskSpaceGuard>(),
+            sp.GetRequiredService<Kaimo_File_Server.Core.Services.Notifications.INotificationPublisher>(),
+            StorageSpaceMonitor.VolumesFor(poolStoragePaths, applicationDataPath, StorageSpaceMonitor.ReadMounts()),
+            sp.GetRequiredService<ILogger<StorageSpaceMonitor>>()));
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<StorageSpaceMonitor>());
     }
 }

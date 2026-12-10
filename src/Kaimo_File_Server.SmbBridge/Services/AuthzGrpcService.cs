@@ -56,6 +56,8 @@ public sealed partial class AuthzGrpcService : AuthzService.AuthzServiceBase
     private const uint FileGenericWrite = 0x00120116;
     private const uint FileGenericExecute = 0x001200A0;
     private const uint SupportedSpecificAccess = FileGenericAll;
+    // Access that adds bytes to a file (blocked while the storage is at its reserve).
+    private const uint DataWriteAccess = FileWriteData | FileAppendData;
     private const uint UserContentMutationAccess =
         FileWriteData | FileAppendData | FileWriteEa |
         FileWriteAttributes | WriteDac | WriteOwner;
@@ -88,6 +90,7 @@ public sealed partial class AuthzGrpcService : AuthzService.AuthzServiceBase
     private readonly ILogger<AuthzGrpcService> _logger;
     private readonly ICloudSyncOperationCoordinator? _cloudSyncOperations;
     private readonly ICloudAccessMountGuard? _mountGuard;
+    private readonly Core.Storage.DiskSpaceGuard? _diskSpace;
 
     public AuthzGrpcService(
         IUserRepository users,
@@ -97,9 +100,11 @@ public sealed partial class AuthzGrpcService : AuthzService.AuthzServiceBase
         ISmbConfigStore config,
         ILogger<AuthzGrpcService> logger,
         ICloudSyncOperationCoordinator? cloudSyncOperations = null,
-        ICloudAccessMountGuard? mountGuard = null)
+        ICloudAccessMountGuard? mountGuard = null,
+        Core.Storage.DiskSpaceGuard? diskSpace = null)
     {
         _mountGuard = mountGuard;
+        _diskSpace = diskSpace;
         _users = users;
         _shares = shares;
         _auth = auth;

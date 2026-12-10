@@ -176,6 +176,10 @@ public partial class FileBrowserViewModel
         {
             return OperationResult.Fail(Resources.Web_Error_AccessDenied);
         }
+        catch (IOException ex) when (Core.Helpers.StorageErrors.IsDiskFull(ex))
+        {
+            return OperationResult.Fail(Resources.Web_Error_StorageFull);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to restore version {Ts} of {Path}", snapshotTimestampUtc, file.Path);

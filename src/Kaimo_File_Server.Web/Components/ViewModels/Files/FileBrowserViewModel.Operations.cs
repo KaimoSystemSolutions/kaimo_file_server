@@ -315,6 +315,10 @@ public partial class FileBrowserViewModel
         {
             return OperationResult.Fail(Resources.Web_Error_AccessDenied);
         }
+        catch (IOException ex) when (Core.Helpers.StorageErrors.IsDiskFull(ex))
+        {
+            return OperationResult.Fail(Resources.Web_Error_StorageFull);
+        }
         catch (IOException ex) when (ex.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
         {
             return OperationResult.Fail(string.Format(Resources.Web_Error_ArchiveExists, $"archiv{format}"));
@@ -365,6 +369,10 @@ public partial class FileBrowserViewModel
         catch (InvalidDataException)
         {
             return OperationResult.Fail(Resources.Web_Error_NotValidZip);
+        }
+        catch (IOException ex) when (Core.Helpers.StorageErrors.IsDiskFull(ex))
+        {
+            return OperationResult.Fail(Resources.Web_Error_StorageFull);
         }
         catch (IOException ex) when (ex.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
         {

@@ -5,7 +5,9 @@
 @using Kaimo_File_Server.Core.Services
 @using Kaimo_File_Server.Web.DynamicHelpers
 @using Kaimo_File_Server.Infrastructure.Services.Pools
+@using Kaimo_File_Server.Core.Storage
 @inject AssetProvider Icons
+@inject IServiceProvider Services
 @inject DateFormatService DateFmt
 
 <div class="detail-section">
@@ -42,7 +44,11 @@
                         </div>
                         @if (pool.Available)
                         {
-                            <span class="storage-pool-percent">@string.Format(T("Web_Settings_Storage_UsedPercent", "{0} % used"), Pct(pool.UsedPercent))</span>
+                            var level = SpaceLevel(_monitor?.Volumes, pool);
+                            <div class="storage-pool-status">
+                                <StatusBadge Tone="@LevelTone(level)" Label="@LevelLabel(level)" />
+                                <span class="storage-pool-percent">@string.Format(T("Web_Settings_Storage_UsedPercent", "{0} % used"), Pct(pool.UsedPercent))</span>
+                            </div>
                         }
                     </div>
 
@@ -134,6 +140,33 @@
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
     private static string Pct(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    // Registered in the Web host only; absent in tests and tools.
+    private StorageSpaceMonitor? _monitor;
+
+    protected override void OnInitialized() => _monitor = Services.GetService<StorageSpaceMonitor>();
+
+    /// <summary>
+    /// The monitor's level (same probe as the write block, so badge and block agree), else the
+    /// card's own figures. Those include root-reserved blocks and can read slightly higher.
+    /// </summary>
+    public static DiskSpaceLevel SpaceLevel(IReadOnlyList<StorageVolumeState>? volumes, StorageUsageInfo pool)
+        => volumes?.FirstOrDefault(v => v.Volume.Path == pool.StoragePath)?.Status.Level
+           ?? DiskSpaceGuard.Classify(pool.FreeBytes, pool.TotalBytes);
+
+    public static StatusTone LevelTone(DiskSpaceLevel level) => level switch
+    {
+        DiskSpaceLevel.Critical => StatusTone.Negative,
+        DiskSpaceLevel.Low => StatusTone.Warning,
+        _ => StatusTone.Positive,
+    };
+
+    public static string LevelLabel(DiskSpaceLevel level) => level switch
+    {
+        DiskSpaceLevel.Critical => Resources.Web_Storage_Level_Critical,
+        DiskSpaceLevel.Low => Resources.Web_Storage_Level_Low,
+        _ => Resources.Web_Storage_Level_Ok,
+    };
 
     // Pools whose "usage by origin" details are expanded (per visit, not persisted).
     private readonly HashSet<string> _openOrigins = new();

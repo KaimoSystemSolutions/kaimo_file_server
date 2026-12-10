@@ -269,10 +269,10 @@ public partial class FileBrowser
 
                     if (local is not null)
                     {
-                        var outcome = await local.UploadWithConflictHandlingAsync(
+                        var outcome = await local.UploadWithConflictHandlingDetailedAsync(
                             file.Name, progressStream, job.CancellationToken, relativeDir,
                             file.LastModified.UtcDateTime);
-                        switch (outcome)
+                        switch (outcome.Result)
                         {
                             case FileBrowserViewModel.UploadResult.SkippedIdentical:
                                 skippedCount++;
@@ -282,6 +282,8 @@ public partial class FileBrowser
                                 break;
                             case FileBrowserViewModel.UploadResult.Failed:
                                 failedFiles.Add(displayName);
+                                if (!string.IsNullOrWhiteSpace(outcome.Error))
+                                    failureReasons.Add(outcome.Error);
                                 break;
                             // Uploaded / Discarded need no per-file bookkeeping.
                         }
