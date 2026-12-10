@@ -8341,6 +8341,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enter a check interval between 1 and 720 hours..
+        /// </summary>
+        public static string Web_CloudSync_Advanced_Error_PushVerifyInterval {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_Advanced_Error_PushVerifyInterval", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Excluded file extensions.
         /// </summary>
         public static string Web_CloudSync_Advanced_ExcludedExtensions {
@@ -8395,6 +8404,60 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Comparison.
+        /// </summary>
+        public static string Web_CloudSync_Advanced_PushComparison {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Full comparison.
+        /// </summary>
+        public static string Web_CloudSync_Advanced_PushComparison_Full {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison_Full", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local index: folders that did not change locally since the last run are not listed on the remote, which makes runs much faster. Changes made directly on the remote are only detected by the periodic full check. Full comparison: every run lists the remote completely..
+        /// </summary>
+        public static string Web_CloudSync_Advanced_PushComparison_Help {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local index.
+        /// </summary>
+        public static string Web_CloudSync_Advanced_PushComparison_Index {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison_Index", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Full check every (hours).
+        /// </summary>
+        public static string Web_CloudSync_Advanced_PushVerifyInterval {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_Advanced_PushVerifyInterval", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to How long the local index is trusted before a run compares against the remote completely again. Between 1 and 720 hours; leave empty for the default of 24 hours..
+        /// </summary>
+        public static string Web_CloudSync_Advanced_PushVerifyInterval_Help {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_Advanced_PushVerifyInterval_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Synchronize deletions.
         /// </summary>
         public static string Web_CloudSync_Advanced_SyncDeletions {
@@ -8422,155 +8485,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Mirror the local folder to the remote: files and folders that no longer exist lo....
+        ///   Looks up a localized string similar to Mirror the local folder to the remote: files and folders that no longer exist locally — and ones that only ever existed remotely — are deleted on the remote after the run&apos;s uploads. With the local index, items that only ever existed remotely are removed at the next full check. If a run would delete more than half of the files on the remote (at least 20), it deletes nothing and reports an error instead..
         /// </summary>
         public static string Web_CloudSync_Advanced_SyncDeletions_PushHelp {
             get {
                 return ResourceManager.GetString("Web_CloudSync_Advanced_SyncDeletions_PushHelp", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Deletions skipped: this run would delete {0} of {1} files on the remote. Check t....
-        /// </summary>
-        public static string Web_CloudSync_MirrorGuard_Tripped {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_MirrorGuard_Tripped", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Full check.
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_Section {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_Section", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Last full check.
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_Last {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_Last", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Next full check.
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_Next {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_Next", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to On every run.
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_EveryRun {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_EveryRun", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to With the next run.
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_NextRun {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_NextRun", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Run full check.
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_Run {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_Run", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Full check requested. The next run compares against the complete remote..
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_Started {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_Started", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to A full check is only available for push syncs..
-        /// </summary>
-        public static string Web_CloudSync_FullCheck_PushOnly {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_FullCheck_PushOnly", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Comparison.
-        /// </summary>
-        public static string Web_CloudSync_Advanced_PushComparison {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Local index.
-        /// </summary>
-        public static string Web_CloudSync_Advanced_PushComparison_Index {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison_Index", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Full comparison.
-        /// </summary>
-        public static string Web_CloudSync_Advanced_PushComparison_Full {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison_Full", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Local index: folders that did not change locally since the last run are not list....
-        /// </summary>
-        public static string Web_CloudSync_Advanced_PushComparison_Help {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_Advanced_PushComparison_Help", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Full check every (hours).
-        /// </summary>
-        public static string Web_CloudSync_Advanced_PushVerifyInterval {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_Advanced_PushVerifyInterval", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to How long the local index is trusted before a run compares against the remote com....
-        /// </summary>
-        public static string Web_CloudSync_Advanced_PushVerifyInterval_Help {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_Advanced_PushVerifyInterval_Help", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter a check interval between 1 and 720 hours..
-        /// </summary>
-        public static string Web_CloudSync_Advanced_Error_PushVerifyInterval {
-            get {
-                return ResourceManager.GetString("Web_CloudSync_Advanced_Error_PushVerifyInterval", resourceCulture);
             }
         }
         
@@ -8778,6 +8697,87 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_CloudSync_FailedItemsMore {
             get {
                 return ResourceManager.GetString("Web_CloudSync_FailedItemsMore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On every run.
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_EveryRun {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_EveryRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last full check.
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_Last {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_Last", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next full check.
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_Next {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_Next", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to With the next run.
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_NextRun {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_NextRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A full check is only available for push syncs..
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_PushOnly {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_PushOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run full check.
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_Run {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_Run", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Full check.
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_Section {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_Section", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Full check requested. The next run compares against the complete remote..
+        /// </summary>
+        public static string Web_CloudSync_FullCheck_Started {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_FullCheck_Started", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deletions skipped: this run would delete {0} of {1} files on the remote. Check the local folder; nothing was deleted on the remote..
+        /// </summary>
+        public static string Web_CloudSync_MirrorGuard_Tripped {
+            get {
+                return ResourceManager.GetString("Web_CloudSync_MirrorGuard_Tripped", resourceCulture);
             }
         }
         
