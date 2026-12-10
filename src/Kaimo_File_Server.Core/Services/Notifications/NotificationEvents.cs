@@ -165,11 +165,17 @@ public static class NotificationEvents
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 
-    /// <summary><c>hh:mm:ss</c>; runs of a day or longer keep counting the hours.</summary>
+    /// <summary>
+    /// <c>1 h 2 min 5 s</c>, leading zero units left out; runs of a day or longer keep counting
+    /// the hours. The unit symbols read the same in every template language.
+    /// </summary>
     public static string FormatDuration(TimeSpan duration)
     {
         var seconds = Math.Max(0, (long)duration.TotalSeconds);
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}");
+        var (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+        return h > 0 ? FormattableString.Invariant($"{h} h {m} min {s} s")
+            : m > 0 ? FormattableString.Invariant($"{m} min {s} s")
+            : FormattableString.Invariant($"{s} s");
     }
 
     public static string FormatSize(long bytes)

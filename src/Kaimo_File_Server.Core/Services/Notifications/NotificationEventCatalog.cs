@@ -99,7 +99,7 @@ public static class NotificationEventCatalog
             DefaultThrottleMinutes: 360),
         new(FileBackupSucceeded, "filebackup", [NotificationContextRoles.JobCreator],
             [P("job.name", "Projekte nachts"), P("repository.name", "NAS Keller"), P("backup.trigger", "Scheduled"),
-             P("filesNew", "128"), P("filesChanged", "17"), P("dataAdded", "1.4 GB"), P("duration", "00:12:34")],
+             P("filesNew", "128"), P("filesChanged", "17"), P("dataAdded", "1.4 GB"), P("duration", "12 min 34 s")],
             [Role(NotificationContextRoles.JobCreator), Holders("ManageBackupJobs")]),
         new(FileBackupWarnings, "filebackup", [NotificationContextRoles.JobCreator],
             [P("job.name", "Projekte nachts"), P("repository.name", "NAS Keller"), P("warningCount", "3")],

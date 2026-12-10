@@ -51,7 +51,7 @@ public partial class ResticBackupDatabaseTests
         Assert.Equal("12", payload["filesNew"]);
         Assert.Equal("3", payload["filesChanged"]);
         Assert.Equal("2 KB", payload["dataAdded"]);
-        Assert.Matches(@"^\d{2}:\d{2}:\d{2}$", payload["duration"]);
+        Assert.Matches(@"^(\d+ h )?(\d+ min )?\d+ s$", payload["duration"]);
         // Keyed per job so a throttle configured on the rule takes effect.
         Assert.Equal("filebackup-succeeded:" + jobId.ToString("N"), e.DedupKey);
         Assert.DoesNotContain(fixture.Published, e => e.Type is NotificationEventCatalog.FileBackupFailed or NotificationEventCatalog.FileBackupWarnings);
@@ -116,7 +116,17 @@ public partial class ResticBackupDatabaseTests
         Assert.Equal(creator, roles[NotificationContextRoles.JobCreator]);
         var payload = Payload(e);
         Assert.Equal("1.5 KB", payload["dataAdded"]);
-        Assert.Equal("01:02:05", payload["duration"]);
+        Assert.Equal("1 h 2 min 5 s", payload["duration"]);
         Assert.Equal("filebackup-succeeded:" + jobId.ToString("N"), e.DedupKey);
     }
+
+    [Theory]
+    [InlineData(0, "0 s")]
+    [InlineData(45, "45 s")]
+    [InlineData(754, "12 min 34 s")]
+    [InlineData(3600, "1 h 0 min 0 s")]
+    [InlineData(90061, "25 h 1 min 1 s")]
+    [InlineData(-5, "0 s")]
+    public void FormatDuration_NamesItsUnits(int seconds, string expected)
+        => Assert.Equal(expected, NotificationEvents.FormatDuration(TimeSpan.FromSeconds(seconds)));
 }
