@@ -9,7 +9,8 @@
     Settings tab for brute-force protection: thresholds of the credential login (web UI, client
     API, WebDAV), of share-link passwords and of the SMB account lockout. One save writes all
     values; out-of-range fields are marked individually. The SMB values are stored but not
-    enforced yet, which that card states with a badge and a note. Each area is a card with
+    enforced yet, which that card states with a badge and a note. Saving and discarding go
+    through the save banner, which appears once a value differs from the stored one. Each area is a card with
     an icon header; field icons name what is counted (user, address, link) or limited (duration).
 *@
 
@@ -36,24 +37,29 @@ else
             <LoginProtectionNumberField Id="login-protection-max-attempts" Icon="user.svg"
                                         Label="@R("Web_LoginProtection_MaxAttempts")"
                                         Hint="@R("Web_LoginProtection_MaxAttempts_Hint")" Max="LoginProtectionSettings.MaxAttemptsLimit"
-                                        Error="@VM.ErrorFor(nameof(VM.MaxAttempts))" @bind-Value="VM.MaxAttempts" />
+                                        Error="@VM.ErrorFor(nameof(VM.MaxAttempts))" @bind-Value="VM.MaxAttempts"
+                                        Mark="@VM.Baseline.Mark(s => s.MaxAttempts)" />
             <LoginProtectionNumberField Id="login-protection-lockout-minutes" Icon="history.svg"
                                         Label="@R("Web_LoginProtection_LockoutMinutes")"
                                         Hint="@R("Web_LoginProtection_LockoutMinutes_Hint")" Max="LoginProtectionSettings.MaxLockoutMinutes"
-                                        Error="@VM.ErrorFor(nameof(VM.LockoutMinutes))" @bind-Value="VM.LockoutMinutes" />
+                                        Error="@VM.ErrorFor(nameof(VM.LockoutMinutes))" @bind-Value="VM.LockoutMinutes"
+                                        Mark="@VM.Baseline.Mark(s => s.LockoutMinutes)" />
             <LoginProtectionNumberField Id="login-protection-account-factor" Icon="hash.svg"
                                         Label="@R("Web_LoginProtection_AccountWideFactor")"
                                         Hint="@AccountWideFactorHint"
                                         Max="LoginProtectionSettings.MaxAccountWideFactor"
-                                        Error="@VM.ErrorFor(nameof(VM.AccountWideFactor))" @bind-Value="VM.AccountWideFactor" />
+                                        Error="@VM.ErrorFor(nameof(VM.AccountWideFactor))" @bind-Value="VM.AccountWideFactor"
+                                        Mark="@VM.Baseline.Mark(s => s.AccountWideFactor)" />
             <LoginProtectionNumberField Id="login-protection-ip-max-attempts" Icon="globe.svg"
                                         Label="@R("Web_LoginProtection_IpMaxAttempts")"
                                         Hint="@R("Web_LoginProtection_IpMaxAttempts_Hint")" Max="LoginProtectionSettings.MaxAttemptsLimit"
-                                        Error="@VM.ErrorFor(nameof(VM.IpMaxAttempts))" @bind-Value="VM.IpMaxAttempts" />
+                                        Error="@VM.ErrorFor(nameof(VM.IpMaxAttempts))" @bind-Value="VM.IpMaxAttempts"
+                                        Mark="@VM.Baseline.Mark(s => s.IpMaxAttempts)" />
             <LoginProtectionNumberField Id="login-protection-ip-lockout-minutes" Icon="history.svg"
                                         Label="@R("Web_LoginProtection_IpLockoutMinutes")"
                                         Hint="@R("Web_LoginProtection_IpLockoutMinutes_Hint")" Max="LoginProtectionSettings.MaxLockoutMinutes"
-                                        Error="@VM.ErrorFor(nameof(VM.IpLockoutMinutes))" @bind-Value="VM.IpLockoutMinutes" />
+                                        Error="@VM.ErrorFor(nameof(VM.IpLockoutMinutes))" @bind-Value="VM.IpLockoutMinutes"
+                                        Mark="@VM.Baseline.Mark(s => s.IpLockoutMinutes)" />
         </div>
         <p class="form-hint login-protection-note">@R("Web_LoginProtection_ProxyHint")</p>
     </section>
@@ -64,22 +70,25 @@ else
             <LoginProtectionNumberField Id="login-protection-link-per-address" Icon="globe.svg"
                                         Label="@R("Web_LoginProtection_ShareLinkPerAddress")"
                                         Hint="@R("Web_LoginProtection_ShareLinkPerAddress_Hint")" Max="LoginProtectionSettings.MaxAttemptsLimit"
-                                        Error="@VM.ErrorFor(nameof(VM.ShareLinkMaxAttemptsPerAddress))" @bind-Value="VM.ShareLinkMaxAttemptsPerAddress" />
+                                        Error="@VM.ErrorFor(nameof(VM.ShareLinkMaxAttemptsPerAddress))" @bind-Value="VM.ShareLinkMaxAttemptsPerAddress"
+                                        Mark="@VM.Baseline.Mark(s => s.ShareLinkMaxAttemptsPerAddress)" />
             <LoginProtectionNumberField Id="login-protection-link-per-link" Icon="share.svg"
                                         Label="@R("Web_LoginProtection_ShareLinkPerLink")"
                                         Hint="@R("Web_LoginProtection_ShareLinkPerLink_Hint")" Max="LoginProtectionSettings.MaxAttemptsLimit"
-                                        Error="@VM.ErrorFor(nameof(VM.ShareLinkMaxAttemptsPerLink))" @bind-Value="VM.ShareLinkMaxAttemptsPerLink" />
+                                        Error="@VM.ErrorFor(nameof(VM.ShareLinkMaxAttemptsPerLink))" @bind-Value="VM.ShareLinkMaxAttemptsPerLink"
+                                        Mark="@VM.Baseline.Mark(s => s.ShareLinkMaxAttemptsPerLink)" />
             <LoginProtectionNumberField Id="login-protection-link-lockout-minutes" Icon="history.svg"
                                         Label="@R("Web_LoginProtection_LockoutMinutes")"
                                         Hint="@R("Web_LoginProtection_ShareLinkLockoutMinutes_Hint")" Max="LoginProtectionSettings.MaxLockoutMinutes"
-                                        Error="@VM.ErrorFor(nameof(VM.ShareLinkLockoutMinutes))" @bind-Value="VM.ShareLinkLockoutMinutes" />
+                                        Error="@VM.ErrorFor(nameof(VM.ShareLinkLockoutMinutes))" @bind-Value="VM.ShareLinkLockoutMinutes"
+                                        Mark="@VM.Baseline.Mark(s => s.ShareLinkLockoutMinutes)" />
         </div>
     </section>
 
     <section class="detail-section login-protection-card">
         @CardHead("connection_smb.svg", "Web_LoginProtection_Smb_Title", "Web_LoginProtection_Smb_Desc")
         <div class="toggle-row login-protection-toggle">
-            <span class="toggle-label-text">@R("Web_LoginProtection_Smb_Enabled")</span>
+            <span class="toggle-label-text">@R("Web_LoginProtection_Smb_Enabled") <UnsavedMark Mark="@VM.Baseline.Mark(s => s.SmbLockoutEnabled)" /></span>
             <label class="toggle-switch">
                 <input type="checkbox" @bind="VM.SmbLockoutEnabled" aria-label="@R("Web_LoginProtection_Smb_Enabled")" />
                 <span class="toggle-slider"></span>
@@ -91,18 +100,18 @@ else
                                         Label="@R("Web_LoginProtection_SmbAttempts")"
                                         Hint="@R("Web_LoginProtection_SmbAttempts_Hint")" Max="LoginProtectionSettings.MaxAttemptsLimit"
                                         Disabled="!VM.SmbLockoutEnabled"
-                                        Error="@VM.ErrorFor(nameof(VM.SmbLockoutAttempts))" @bind-Value="VM.SmbLockoutAttempts" />
+                                        Error="@VM.ErrorFor(nameof(VM.SmbLockoutAttempts))" @bind-Value="VM.SmbLockoutAttempts"
+                                        Mark="@VM.Baseline.Mark(s => s.SmbLockoutAttempts)" />
             <LoginProtectionNumberField Id="login-protection-smb-lockout-minutes" Icon="history.svg"
                                         Label="@R("Web_LoginProtection_LockoutMinutes")"
                                         Hint="@R("Web_LoginProtection_SmbLockoutMinutes_Hint")" Max="LoginProtectionSettings.MaxLockoutMinutes"
                                         Disabled="!VM.SmbLockoutEnabled"
-                                        Error="@VM.ErrorFor(nameof(VM.SmbLockoutMinutes))" @bind-Value="VM.SmbLockoutMinutes" />
+                                        Error="@VM.ErrorFor(nameof(VM.SmbLockoutMinutes))" @bind-Value="VM.SmbLockoutMinutes"
+                                        Mark="@VM.Baseline.Mark(s => s.SmbLockoutMinutes)" />
         </div>
     </section>
 
-    <div class="settings-actions">
-        <button type="button" class="btn-primary" disabled="@VM.IsSaving" @onclick="VM.SaveAsync">@Resources.Web_Settings_Button_Save</button>
-    </div>
+    <SaveBanner Dirty="@VM.HasUnsavedChanges" ShowOffLegend="@VM.Baseline.HasSwitchedOff" OnSave="VM.SaveAsync" OnDiscard="VM.Discard" />
 }
 
 @code {

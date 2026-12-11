@@ -15,8 +15,14 @@
     letter-spacing: var(--label-spacing);
 }
 
+/* Carries the round change outline: on the native radio itself it would be drawn square. */
 .domain-list__radio {
+    display: inline-flex;
     justify-self: center;
+    border-radius: 50%;
+}
+
+.domain-list__radio input {
     width: 16px;
     height: 16px;
     margin: 0;

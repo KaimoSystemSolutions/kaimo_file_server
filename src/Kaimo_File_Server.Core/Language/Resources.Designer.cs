@@ -12850,15 +12850,6 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to All changes saved.
-        /// </summary>
-        public static string Web_FileServices_AllSaved {
-            get {
-                return ResourceManager.GetString("Web_FileServices_AllSaved", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Blocked.
         /// </summary>
         public static string Web_FileServices_Blocked {
@@ -12931,15 +12922,6 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Saved: default for new users ({0}).
-        /// </summary>
-        public static string Web_FileServices_DefaultSaved {
-            get {
-                return ResourceManager.GetString("Web_FileServices_DefaultSaved", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Which services the server offers and how they are set up. Who may use which service is set under “Service access”..
         /// </summary>
         public static string Web_FileServices_Description {
@@ -12949,16 +12931,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Switch off.
-        /// </summary>
-        public static string Web_FileServices_DisableConfirm {
-            get {
-                return ResourceManager.GetString("Web_FileServices_DisableConfirm", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} of {1} users lose access to {2}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save..
+        ///   Looks up a localized string similar to {2} is switched off for everyone: {0} of {1} users lose access. Their checkmarks under “Service access” are kept and apply again once the service is switched back on..
         /// </summary>
         public static string Web_FileServices_DisableText {
             get {
@@ -12967,20 +12940,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Users lose access to {0}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save..
+        ///   Looks up a localized string similar to {0} is switched off for everyone: users lose access. Their checkmarks under “Service access” are kept and apply again once the service is switched back on..
         /// </summary>
         public static string Web_FileServices_DisableTextNoCount {
             get {
                 return ResourceManager.GetString("Web_FileServices_DisableTextNoCount", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Switch off {0} for everyone?.
-        /// </summary>
-        public static string Web_FileServices_DisableTitle {
-            get {
-                return ResourceManager.GetString("Web_FileServices_DisableTitle", resourceCulture);
             }
         }
         
@@ -13021,15 +12985,6 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Every checkbox is saved at once. Dimmed columns are switched off globally; their checkmarks are kept and apply again once the service is switched on under “File services”..
-        /// </summary>
-        public static string Web_FileServices_InstantSaveHint {
-            get {
-                return ResourceManager.GetString("Web_FileServices_InstantSaveHint", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Save and continue.
         /// </summary>
         public static string Web_FileServices_LeaveSave {
@@ -13044,15 +12999,6 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_FileServices_LeaveStay {
             get {
                 return ResourceManager.GetString("Web_FileServices_LeaveStay", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The file services have unsaved changes in {0}. What should happen to them?.
-        /// </summary>
-        public static string Web_FileServices_LeaveText {
-            get {
-                return ResourceManager.GetString("Web_FileServices_LeaveText", resourceCulture);
             }
         }
         
@@ -13075,7 +13021,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Choose which file services each user may use. Changes are saved immediately. A service that is off globally stays blocked for everyone; members of the Admins group always keep the web login..
+        ///   Looks up a localized string similar to Choose which file services each user may use. Changes take effect once you save them. A service that is off globally stays blocked for everyone; members of the Admins group always keep the web login..
         /// </summary>
         public static string Web_FileServices_MatrixDescription {
             get {
@@ -13125,24 +13071,6 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_FileServices_SambaVersionUnknown {
             get {
                 return ResourceManager.GetString("Web_FileServices_SambaVersionUnknown", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Saved: {0} may use {1}.
-        /// </summary>
-        public static string Web_FileServices_Saved_Allowed {
-            get {
-                return ResourceManager.GetString("Web_FileServices_Saved_Allowed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Saved: {0} may no longer use {1}.
-        /// </summary>
-        public static string Web_FileServices_Saved_Revoked {
-            get {
-                return ResourceManager.GetString("Web_FileServices_Saved_Revoked", resourceCulture);
             }
         }
         
@@ -13350,42 +13278,6 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_FileServices_SmbSecurity {
             get {
                 return ResourceManager.GetString("Web_FileServices_SmbSecurity", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Not saved.
-        /// </summary>
-        public static string Web_FileServices_Unsaved {
-            get {
-                return ResourceManager.GetString("Web_FileServices_Unsaved", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} changes not saved yet · {1}.
-        /// </summary>
-        public static string Web_FileServices_UnsavedCount {
-            get {
-                return ResourceManager.GetString("Web_FileServices_UnsavedCount", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 1 change not saved yet · {0}.
-        /// </summary>
-        public static string Web_FileServices_UnsavedCountOne {
-            get {
-                return ResourceManager.GetString("Web_FileServices_UnsavedCountOne", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to This change is not saved yet. Use “Save” at the bottom to apply it..
-        /// </summary>
-        public static string Web_FileServices_UnsavedHint {
-            get {
-                return ResourceManager.GetString("Web_FileServices_UnsavedHint", resourceCulture);
             }
         }
         
@@ -17728,6 +17620,96 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Changed, not saved yet.
+        /// </summary>
+        public static string Web_SaveBanner_ChangedMark {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_ChangedMark", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save anyway.
+        /// </summary>
+        public static string Web_SaveBanner_ConfirmSave {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_ConfirmSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving will have these effects:.
+        /// </summary>
+        public static string Web_SaveBanner_ConfirmText {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_ConfirmText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save changes?.
+        /// </summary>
+        public static string Web_SaveBanner_ConfirmTitle {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_ConfirmTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unsaved changes.
+        /// </summary>
+        public static string Web_SaveBanner_Label {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_Label", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This page has unsaved changes. What should happen to them?.
+        /// </summary>
+        public static string Web_SaveBanner_LeaveText {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_LeaveText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switched off when saved.
+        /// </summary>
+        public static string Web_SaveBanner_LegendOff {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_LegendOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Changes not saved yet.
+        /// </summary>
+        public static string Web_SaveBanner_Unsaved {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_Unsaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} changes not saved yet.
+        /// </summary>
+        public static string Web_SaveBanner_UnsavedCount {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_UnsavedCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 change not saved yet.
+        /// </summary>
+        public static string Web_SaveBanner_UnsavedCountOne {
+            get {
+                return ResourceManager.GetString("Web_SaveBanner_UnsavedCountOne", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Please select a scope..
         /// </summary>
         public static string Web_Scope_SelectScope {
@@ -19182,6 +19164,24 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Selection_None {
             get {
                 return ResourceManager.GetString("Web_Selection_None", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Service access saved · {0} changes.
+        /// </summary>
+        public static string Web_ServiceAccess_Saved {
+            get {
+                return ResourceManager.GetString("Web_ServiceAccess_Saved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1} lose access.
+        /// </summary>
+        public static string Web_ServiceAccess_WarnRevoked {
+            get {
+                return ResourceManager.GetString("Web_ServiceAccess_WarnRevoked", resourceCulture);
             }
         }
         
@@ -23569,7 +23569,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} is getting full: {1} free ({2} %)..
+        ///   Looks up a localized string similar to {0} almost full: {1} free ({2} %).
         /// </summary>
         public static string Web_StorageAlert_Low {
             get {
@@ -23592,6 +23592,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_StorageAlert_SystemData {
             get {
                 return ResourceManager.GetString("Web_StorageAlert_SystemData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Storage almost full.
+        /// </summary>
+        public static string Web_StorageAlert_Title {
+            get {
+                return ResourceManager.GetString("Web_StorageAlert_Title", resourceCulture);
             }
         }
         

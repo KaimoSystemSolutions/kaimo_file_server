@@ -55,7 +55,7 @@ public class VersioningSettingsTabTests
         cut.Find("#versioning-budget").Change("25");
         cut.Find("#versioning-patterns").Input("*.bak\n\n  *.log  ");
         cut.Find("#versioning-enabled").Change(false);
-        cut.Find(".versioning-save").Click();
+        cut.Find(".save-banner__save").Click();
 
         Assert.NotNull(_saved);
         Assert.False(_saved.Enabled);
@@ -74,11 +74,30 @@ public class VersioningSettingsTabTests
         using var ctx = CreateContext();
         _store.Setup(s => s.SetAsync(It.IsAny<VersioningPolicy>())).ThrowsAsync(new IOException("disk full"));
         var cut = ctx.Render<VersioningSettingsTab>(p => p.Add(c => c.CanManage, true));
+        cut.Find("#versioning-max-age").Change("7");
 
-        cut.Find(".versioning-save").Click();
+        cut.Find(".save-banner__save").Click();
 
         Assert.Equal(ToastType.Error, Assert.Single(_toasts.Toasts).Type);
         Assert.NotEmpty(cut.FindAll(".error-banner"));
+    }
+
+    // The save banner shows up only once a value differs from the stored policy.
+    [Fact]
+    public void SaveBanner_AppearsOnEdit_AndDiscardRestores()
+    {
+        using var ctx = CreateContext(new VersioningPolicy { MaxAgeDays = 45 });
+        var cut = ctx.Render<VersioningSettingsTab>(p => p.Add(c => c.CanManage, true));
+        Assert.DoesNotContain("save-banner-dock--visible", cut.Find(".save-banner-dock").ClassName);
+
+        cut.Find("#versioning-max-age").Change("7");
+        Assert.Contains("save-banner-dock--visible", cut.Find(".save-banner-dock").ClassName);
+
+        cut.Find(".save-banner__discard").Click();
+
+        Assert.Equal("45", cut.Find("#versioning-max-age").GetAttribute("value"));
+        Assert.DoesNotContain("save-banner-dock--visible", cut.Find(".save-banner-dock").ClassName);
+        _store.Verify(st => st.SetAsync(It.IsAny<VersioningPolicy>()), Times.Never);
     }
 
     [Fact]
@@ -88,7 +107,7 @@ public class VersioningSettingsTabTests
         var cut = ctx.Render<VersioningSettingsTab>(p => p.Add(c => c.CanManage, true));
 
         cut.Find(".versioning-default-patterns").Click();
-        cut.Find(".versioning-save").Click();
+        cut.Find(".save-banner__save").Click();
 
         Assert.Equal(VersioningPolicy.DefaultExcludePatterns, _saved!.ExcludePatterns);
     }
@@ -99,7 +118,8 @@ public class VersioningSettingsTabTests
         using var ctx = CreateContext();
         var cut = ctx.Render<VersioningSettingsTab>(p => p.Add(c => c.CanManage, false));
 
-        Assert.True(cut.Find(".versioning-save").HasAttribute("disabled"));
+        Assert.True(cut.Find(".save-banner__save").HasAttribute("disabled"));
+        Assert.DoesNotContain("save-banner-dock--visible", cut.Find(".save-banner-dock").ClassName);
         _store.Verify(s => s.SetAsync(It.IsAny<VersioningPolicy>()), Times.Never);
     }
 
@@ -109,10 +129,13 @@ public class VersioningSettingsTabTests
         using var ctx = CreateContext();
         _store.Setup(s => s.SetAsync(It.IsAny<VersioningPolicy>())).ThrowsAsync(new InvalidOperationException("db"));
         var cut = ctx.Render<VersioningSettingsTab>(p => p.Add(c => c.CanManage, true));
+        cut.Find("#versioning-max-age").Change("7");
 
-        cut.Find(".versioning-save").Click();
+        cut.Find(".save-banner__save").Click();
 
         Assert.NotEmpty(cut.FindAll(".error-banner"));
+        // A failed save keeps the input, so the banner stays.
+        Assert.Contains("save-banner-dock--visible", cut.Find(".save-banner-dock").ClassName);
     }
 
     [Fact]

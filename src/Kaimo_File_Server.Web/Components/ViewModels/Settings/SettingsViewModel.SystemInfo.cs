@@ -207,16 +207,17 @@ public partial class SettingsViewModel
     public string? HomesSharePath { get; private set; }
 
     /// <summary>Global switch: when off, no user has a home folder (per-user settings are kept).</summary>
-    public bool HomesEnabled { get; private set; }
+    public bool HomesEnabled { get; set; }
 
     private async Task LoadHomesAsync()
     {
         var share = _homes is null ? null : await _homes.GetHomesShareAsync();
         HomesPoolPath = share is null ? null : Path.GetDirectoryName(share.Path);
         HomesSharePath = share?.Path;
-        HomesEnabled = share?.IsEnabled == true;
         HomesTargetPool = HomesPoolPath ?? "";
-        HomesRecycleLimits = share?.GetRecycleLimits();
+        // Runs after every home-folder action too; an edit that is not saved yet survives it.
+        HomesEnabledBaseline.Rebase(() => HomesEnabled = share?.IsEnabled == true);
+        HomesRecycleBaseline.Rebase(() => HomesRecycleLimits = share?.GetRecycleLimits());
     }
 
     /// <summary>Enables or disables home folders for every user at once.</summary>

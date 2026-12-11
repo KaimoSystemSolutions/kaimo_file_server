@@ -6,15 +6,15 @@
 
 @*
     "Service access" tab → per-user matrix. The first row below the header is the default for
-    newly created users; then one row per user. Every checkbox saves at once and reports the
-    outcome as a toast. A column whose service is off globally (stored state) is dimmed but
-    stays editable; an administrator's web cell is locked on.
+    newly created users; then one row per user. Every checkbox edits a working copy that the
+    tab's save banner writes; a changed cell is outlined (yellow = changed, red = access taken
+    away). A column whose service is off globally (stored state) is dimmed but stays editable;
+    an administrator's web cell is locked on.
 *@
 
 <div class="detail-section">
     <span class="detail-label">@R("Web_Settings_Tab_ServiceAccess")</span>
     <p class="settings-description">@R("Web_FileServices_MatrixDescription")</p>
-    <div class="detail-info fs-instant-hint" role="note">@R("Web_FileServices_InstantSaveHint")</div>
 
     @if (Access.IsLoading)
     {
@@ -51,9 +51,11 @@
                 {
                     var name = R($"Web_FileServices_Service_{service}");
                     <span role="cell" class="fs-cell @(VM.IsServiceSavedOn(service) ? "" : "fs-cell--off")">
-                        <input type="checkbox" checked="@Access.DefaultAccess.HasFlag(service)"
-                               aria-label="@string.Format(R("Web_FileServices_DefaultCellLabel"), name)"
-                               @onchange="e => Access.SetDefaultAsync(service, e.Value is true)" />
+                        <span class="fs-check @Ring(Access.IsDefaultChanged(service), Access.IsDefaultRevoked(service))">
+                            <input type="checkbox" checked="@Access.DefaultAccess.HasFlag(service)"
+                                   aria-label="@string.Format(R("Web_FileServices_DefaultCellLabel"), name)"
+                                   @onchange="e => Change(() => Access.SetDefault(service, e.Value is true))" />
+                        </span>
                     </span>
                 }
             </div>
@@ -88,8 +90,10 @@
                             }
                             else
                             {
-                                <input type="checkbox" checked="@row.Has(service)" aria-label="@label"
-                                       @onchange="e => Access.SetAsync(row, service, e.Value is true)" />
+                                <span class="fs-check @Ring(row.IsChanged(service), row.IsRevoked(service))">
+                                    <input type="checkbox" checked="@row.Has(service)" aria-label="@label"
+                                           @onchange="e => Change(() => Access.Set(row, service, e.Value is true))" />
+                                </span>
                             }
                         </span>
                     }
@@ -106,8 +110,19 @@
 @code {
     [Parameter, EditorRequired] public FileServiceAccessViewModel Access { get; set; } = default!;
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+    /// <summary>A cell was edited; lets the tab refresh its save banner.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
 
     private string? _filter;
+
+    private Task Change(Action edit)
+    {
+        edit();
+        return OnChanged.InvokeAsync();
+    }
+
+    private static string Ring(bool changed, bool revoked)
+        => revoked ? "change-ring--off" : changed ? "change-ring--changed" : "";
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
 }

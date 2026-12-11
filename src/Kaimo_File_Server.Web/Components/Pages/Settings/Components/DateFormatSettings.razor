@@ -1,19 +1,22 @@
 @using System.Globalization
 @using Kaimo_File_Server.Core.Language
 @using Kaimo_File_Server.Web.Services
-@inject NavigationManager Nav
 @inject DateFormatService DateFmt
 
+@{
+    var dateMark = VM.RegionBaseline.Mark(r => r.DateFormat);
+    var timeMark = VM.RegionBaseline.Mark(r => r.TimeFormat);
+}
 <div class="detail-section">
-    <span class="detail-label">@Resources.Web_Settings_DateFormat_Detail</span>
+    <span class="detail-label">@Resources.Web_Settings_DateFormat_Detail <UnsavedMark Mark="dateMark" /></span>
 
     <div class="dateformat-options" role="radiogroup" aria-label="@Resources.Web_Settings_DateFormat_Detail">
         @foreach (var fmt in SettingsViewModel.AvailableDateFormats)
         {
             var selected = VM.SelectedDateFormat == fmt.Key;
-            <label class="dateformat-card @(selected ? "is-selected" : "")">
+            <label class="dateformat-card @(selected ? $"is-selected {dateMark.RingClass()}" : "")">
                 <input class="dateformat-card-input" type="radio" name="dateformat"
-                       checked="@selected" @onchange="() => VM.SelectedDateFormat = fmt.Key" />
+                       checked="@selected" @onchange="() => Select(() => VM.SelectedDateFormat = fmt.Key)" />
                 <span class="dateformat-card-head">
                     <span class="dateformat-card-name">@Label(fmt.Value)</span>
                     @if (selected)
@@ -27,15 +30,15 @@
         }
     </div>
 
-    <span class="detail-label">@Resources.Web_Settings_TimeFormat_Detail</span>
+    <span class="detail-label">@Resources.Web_Settings_TimeFormat_Detail <UnsavedMark Mark="timeMark" /></span>
 
     <div class="dateformat-options" role="radiogroup" aria-label="@Resources.Web_Settings_TimeFormat_Detail">
         @foreach (var fmt in SettingsViewModel.AvailableTimeFormats)
         {
             var selected = VM.SelectedTimeFormat == fmt.Key;
-            <label class="dateformat-card @(selected ? "is-selected" : "")">
+            <label class="dateformat-card @(selected ? $"is-selected {timeMark.RingClass()}" : "")">
                 <input class="dateformat-card-input" type="radio" name="timeformat"
-                       checked="@selected" @onchange="() => VM.SelectedTimeFormat = fmt.Key" />
+                       checked="@selected" @onchange="() => Select(() => VM.SelectedTimeFormat = fmt.Key)" />
                 <span class="dateformat-card-head">
                     <span class="dateformat-card-name">@Label(fmt.Value)</span>
                     @if (selected)
@@ -50,21 +53,18 @@
     </div>
 
     <p class="form-hint">@R("Web_Settings_Region_UserOverrideHint")</p>
-
-    <div class="settings-row dateformat-actions">
-        <button class="btn-primary" @onclick="Save">@Resources.Web_Settings_Button_Save</button>
-    </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
 
-    // Language + date/time format are saved together; a full reload re-renders every
-    // page and the layout with the new culture and display format.
-    private async Task Save()
+    /// <summary>A value was edited; lets the tab refresh its save banner.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task Select(Action set)
     {
-        if (await VM.SaveRegionAsync()) Nav.NavigateTo(Nav.Uri, forceLoad: true);
-        else StateHasChanged();
+        set();
+        return OnChanged.InvokeAsync();
     }
 
     private static string Label(string key) => Resources.ResourceManager.GetString(key) ?? key;

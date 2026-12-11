@@ -13,12 +13,14 @@
     }
     else
     {
-    <div class="service-row">
-        <div class="service-info"><span class="service-name">Elasticsearch</span><span class="service-status service-status--@(VM.SearchEsEffective ? "running" : "stopped")">@EsStatusLabel()</span></div>
+    var esMark = VM.SearchBaseline.Mark(s => s.Elasticsearch);
+    var localMark = VM.SearchBaseline.Mark(s => s.Local);
+    <div class="service-row @esMark.RingClass()">
+        <div class="service-info"><span class="service-name">Elasticsearch <UnsavedMark Mark="esMark" /></span><span class="service-status service-status--@(VM.SearchEsEffective ? "running" : "stopped")">@EsStatusLabel()</span></div>
         <label class="toggle-switch" title="@R("Web_Settings_Search_Toggle")"><input type="checkbox" checked="@VM.SearchEsEnabled" @onchange="e => VM.ToggleSearchEngine(SearchEngine.Elasticsearch, e.Value is true)" /><span class="toggle-slider"></span></label>
     </div>
-    <div class="service-row">
-        <div class="service-info"><span class="service-name">@R("Web_Settings_Search_LocalName")</span><span class="service-status service-status--@(VM.SearchLocalEffective ? "running" : "stopped")">@(VM.SearchLocalEffective ? R("Web_Settings_Search_StatusActive") : R("Web_Settings_Search_StatusInactive"))</span></div>
+    <div class="service-row @localMark.RingClass()">
+        <div class="service-info"><span class="service-name">@R("Web_Settings_Search_LocalName") <UnsavedMark Mark="localMark" /></span><span class="service-status service-status--@(VM.SearchLocalEffective ? "running" : "stopped")">@(VM.SearchLocalEffective ? R("Web_Settings_Search_StatusActive") : R("Web_Settings_Search_StatusInactive"))</span></div>
         <label class="toggle-switch" title="@R("Web_Settings_Search_LocalToggle")"><input type="checkbox" checked="@VM.SearchLocalEnabled" @onchange="e => VM.ToggleSearchEngine(SearchEngine.Local, e.Value is true)" /><span class="toggle-slider"></span></label>
     </div>
     <div class="info-card">
@@ -35,7 +37,6 @@
         <div class="info-row"><span class="info-key">@R("Web_Settings_Search_ActiveMode")</span><span class="info-val">@ActiveModeLabel()</span></div>
     </div>
     <div class="settings-row settings-actions">
-        <button class="btn-primary" @onclick="Save">@Resources.Web_Settings_Button_Save</button>
         <button class="btn-icon" title="@R("Web_Settings_Search_RefreshStatus")" @onclick="Refresh">@Icons.SVG("refresh.svg", new SvgOptions(Width: 16, Height: 16, StrokeWidth: 2))</button>
     </div>
     <span class="detail-label settings-subheading">@R("Web_Settings_Search_ReindexTitle")</span>
@@ -63,16 +64,20 @@
     }
 </div>
 
+<SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.Search)"
+            ShowOffLegend="@VM.HasSwitchedOff(SettingsForm.Search)"
+            OnSave="() => VM.SaveFormAsync(SettingsForm.Search)"
+            OnDiscard="() => VM.DiscardForm(SettingsForm.Search)" />
+
 @implements IDisposable
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
-    private async Task Save() { await VM.SaveSearchAsync(); StateHasChanged(); }
     private async Task Refresh() { await VM.LoadSearchStateAsync(); StateHasChanged(); }
     private async Task StartReindex() { await VM.StartReindexAsync(); StateHasChanged(); }
     private void CancelReindex() { VM.CancelReindex(); StateHasChanged(); }
     // The toggles mirror the share edit/status/recycle-bin toggles: checked + @onchange instead
-    // of @bind. They only update the desired engine; it is persisted on the Save button.
+    // of @bind. They only update the desired engine; it is persisted through the save banner.
     private string EsStatusLabel() => VM.SearchEsEffective ? R("Web_Settings_Search_StatusActive") : VM.SearchEsEnabled && !VM.SearchEsReachable ? R("Web_Settings_Search_StatusUnreachable") : R("Web_Settings_Search_StatusInactive");
     private static string EngineLabel(SearchEngine engine) => engine switch
     {

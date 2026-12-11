@@ -35,13 +35,12 @@
             </div>
             <div class="toggle-row">
                 <span class="toggle-label-text label-with-info">
-                    @T("Web_Settings_Homes_Enabled", "Home folders enabled")
-                    <InfoButton Text="@T("Web_Settings_Homes_EnabledHint", "When off, no user has a home folder on any access path and the per-user switch is hidden. Files and per-user settings are kept.")" />
+                    @T("Web_Settings_Homes_Enabled", "Home folders enabled") <UnsavedMark Mark="@VM.HomesEnabledBaseline.Mark(on => on)" />
+                    <InfoButton Text="@DisabledHint" />
                 </span>
                 <label class="toggle-switch">
-                    <input type="checkbox" checked="@VM.HomesEnabled" disabled="@Busy"
-                           aria-label="@T("Web_Settings_Homes_Enabled", "Home folders enabled")"
-                           @onchange="e => SetEnabled(e.Value is true)" />
+                    <input type="checkbox" @bind="VM.HomesEnabled" disabled="@Busy"
+                           aria-label="@T("Web_Settings_Homes_Enabled", "Home folders enabled")" />
                     <span class="toggle-slider"></span>
                 </label>
             </div>
@@ -67,9 +66,17 @@
                                 GlobalMaxSizeBytes="VM.RecycleGlobalMaxSizeBytes"
                                 Hint="@T("Web_Settings_Homes_RecycleSizeHint", "Per home folder. When a home's recycle bin grows larger, its oldest deleted items are removed first. Checked hourly.")"
                                 Disabled="Busy"
-                                OnSave="SaveRecycleLimits" />
+                                Saved="VM.HomesRecycleBaseline.Saved"
+                                OnEdited="edited => VM.HomesRecycleLimits = edited" />
         }
     </div>
+
+    @* The switch and the recycle limits are the form; moving the folders to another pool acts at once. *@
+    <SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.HomeFolders)"
+                ShowOffLegend="@VM.HasSwitchedOff(SettingsForm.HomeFolders)"
+                Warnings="SwitchOffWarnings"
+                OnSave="() => VM.SaveFormAsync(SettingsForm.HomeFolders)"
+                OnDiscard="() => VM.DiscardForm(SettingsForm.HomeFolders)" />
 
     @if (_confirmMove)
     {
@@ -104,9 +111,11 @@
 
     private bool IsCurrentPool => string.Equals(VM.HomesTargetPool, VM.HomesPoolPath, StringComparison.Ordinal);
 
-    private Task SetEnabled(bool enabled) => RunAsync(() => VM.SetHomesEnabledAsync(enabled));
+    private static string DisabledHint => T("Web_Settings_Homes_EnabledHint", "When off, no user has a home folder on any access path and the per-user switch is hidden. Files and per-user settings are kept.");
 
-    private Task SaveRecycleLimits(RecycleLimits limits) => RunAsync(() => VM.SaveHomesRecycleLimitsAsync(limits));
+    // Cuts every user off from their home folder, so saving asks first.
+    private IReadOnlyList<string> SwitchOffWarnings()
+        => VM.HasSwitchedOff(SettingsForm.HomeFolders) ? [DisabledHint] : [];
 
     private Task Move()
     {

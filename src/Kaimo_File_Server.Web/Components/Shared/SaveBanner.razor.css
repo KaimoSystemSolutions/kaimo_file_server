@@ -1,0 +1,82 @@
+/* The dock takes no room while hidden; once visible it reserves the banner's height at the end
+   of the form, so the last field never stays covered when scrolled to the bottom. The banner
+   itself hangs from the dock's bottom edge and sticks to the bottom of the scrolling pane. */
+.save-banner-dock {
+    position: sticky;
+    bottom: var(--space-4);
+    z-index: 5;
+    height: 0;
+    transition: height 180ms ease;
+}
+
+.save-banner-dock--visible {
+    height: calc(var(--space-6) + 40px);
+}
+
+.save-banner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transform: translateY(var(--space-3));
+    visibility: hidden;
+    transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
+}
+
+.save-banner-dock--visible .save-banner {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition: opacity 180ms ease, transform 180ms ease, visibility 0s;
+}
+
+.save-banner--invalid {
+    border-color: var(--danger);
+}
+
+.save-banner__state {
+    display: inline-flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    min-width: 200px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.save-banner__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.save-banner__legend {
+    color: var(--text-secondary);
+}
+
+.save-banner__error {
+    font-weight: 500;
+    color: var(--danger);
+}
+
+.save-banner__warnings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-5);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}

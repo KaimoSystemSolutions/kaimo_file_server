@@ -2,8 +2,8 @@
 
 @if (VM.CanManageSettings)
 {
-<div class="detail-section logging-global-section">
-    <span class="detail-label">@Resources.Web_Settings_Logging_Detail</span>
+<div class="detail-section logging-global-section change-field">
+    <span class="detail-label">@Resources.Web_Settings_Logging_Detail <UnsavedMark Mark="@VM.LoggingBaseline.Mark(level => level)" /></span>
     <p class="settings-description">@Resources.Web_Settings_Logging_Desc</p>
     @if (VM.LogLevelEnvironmentOverride is not null)
     {
@@ -16,9 +16,12 @@
         <select class="edit-input settings-select" @bind="VM.LogLevel">
             @foreach (var level in SettingsViewModel.LogLevels) { <option value="@level">@level</option> }
         </select>
-        <button class="btn-primary" @onclick="Save">@Resources.Web_Settings_Button_Save</button>
     </div>
 </div>
+<SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.Logging)"
+            ShowOffLegend="@VM.HasSwitchedOff(SettingsForm.Logging)"
+            OnSave="() => VM.SaveFormAsync(SettingsForm.Logging)"
+            OnDiscard="() => VM.DiscardForm(SettingsForm.Logging)" />
 }
 
 @if (VM.CanViewLogs)
@@ -28,5 +31,4 @@
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
-    private async Task Save() { await VM.SaveLoggingAsync(); StateHasChanged(); }
 }

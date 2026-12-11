@@ -1,0 +1,125 @@
+@* Free-space alert for administrators (ManageSystemSettings), fed by StorageSpaceMonitor: a
+   warning icon in the top bar next to the running jobs, with a popup listing every pool or
+   system-data volume that is getting full (warning) or at its reserve (critical; on a pool
+   Kaimo then refuses new writes). The popup floats over the page, so the layout never moves.
+   It opens by itself for a new or escalated alert; closed, only the icon stays. *@
+@using System.Globalization
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Services.Notifications
+@using Kaimo_File_Server.Core.Storage
+@using Kaimo_File_Server.Infrastructure.Services.Pools
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+@implements IDisposable
+@inject IServiceProvider Services
+
+@{ var alerts = Alerts(Volumes ?? _monitor?.Volumes ?? [], Visible).ToList(); }
+@if (alerts.Count > 0)
+{
+    var critical = alerts.Any(a => a.Status.Level == DiskSpaceLevel.Critical);
+    var title = Resources.ResourceManager.GetString("Web_StorageAlert_Title", CultureInfo.CurrentUICulture) ?? "Storage almost full";
+    <div class="storage-alert">
+        <button type="button" class="storage-alert-toggle @(critical ? "storage-alert-toggle--critical" : "")"
+                title="@title" aria-label="@title" aria-expanded="@(_open ? "true" : "false")"
+                @onclick="Toggle">
+            @Assets.SVG("warning.svg", new SvgOptions(Width: 18, Height: 18, StrokeWidth: 2, Color: "currentColor"))
+            @if (alerts.Count > 1)
+            {
+                <span class="storage-alert-count">@alerts.Count</span>
+            }
+        </button>
+
+        @if (_open)
+        {
+            <section class="storage-alert-panel @(critical ? "storage-alert-panel--critical" : "")"
+                     role="@(critical ? "alert" : "status")" aria-label="@title">
+                <header class="storage-alert-header">
+                    <strong>@title</strong>
+                    <button type="button" class="btn-icon storage-alert-close" title="@Resources.Web_Common_Close"
+                            aria-label="@Resources.Web_Common_Close" @onclick="Close">
+                        @Assets.SVG("close.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2))
+                    </button>
+                </header>
+                <ul class="storage-alert-list">
+                    @foreach (var state in alerts)
+                    {
+                        <li class="storage-alert-item storage-alert-item--@(state.Status.Level == DiskSpaceLevel.Critical ? "critical" : "low")">
+                            <span class="storage-alert-dot" aria-hidden="true"></span>
+                            <span>@Message(state)</span>
+                        </li>
+                    }
+                </ul>
+                <footer class="storage-alert-footer">
+                    <a class="btn btn-secondary btn-secondary--sm" href="/settings?tab=storage" @onclick="Close">@Resources.Web_StorageAlert_Open</a>
+                </footer>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Whether the signed-in user administers the system (global ManageSystemSettings).</summary>
+    [Parameter] public bool Visible { get; set; }
+
+    /// <summary>Volumes to show instead of the monitor's (null = StorageSpaceMonitor); used by tests.</summary>
+    [Parameter] public IReadOnlyList<StorageVolumeState>? Volumes { get; set; }
+
+    // Registered in the Web host only; absent in tests and tools.
+    private StorageSpaceMonitor? _monitor;
+    private bool _open;
+    // Volumes and levels the user has already been shown; a change (new volume, escalation) reopens.
+    private string _seen = "";
+
+    protected override void OnInitialized()
+    {
+        _monitor = Services.GetService<StorageSpaceMonitor>();
+        if (_monitor is not null) _monitor.Changed += OnChanged;
+    }
+
+    protected override void OnParametersSet() => OpenOnNewAlert();
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        OpenOnNewAlert();
+        StateHasChanged();
+    });
+
+    private void OpenOnNewAlert()
+    {
+        var alerts = Alerts(Volumes ?? _monitor?.Volumes ?? [], Visible).ToList();
+        var signature = string.Join('|', alerts.Select(a => $"{a.Volume.Path}:{a.Status.Level}"));
+        if (signature == _seen) return;
+        _seen = signature;
+        _open = alerts.Count > 0;
+    }
+
+    private void Toggle() => _open = !_open;
+
+    private void Close() => _open = false;
+
+    public void Dispose()
+    {
+        if (_monitor is not null) _monitor.Changed -= OnChanged;
+    }
+
+    public static IEnumerable<StorageVolumeState> Alerts(IReadOnlyList<StorageVolumeState> volumes, bool visible)
+        => visible ? volumes.Where(v => v.Status.Level != DiskSpaceLevel.Ok) : [];
+
+    public static string Message(StorageVolumeState state)
+    {
+        var name = state.Volume.IsSystemData ? Resources.Web_StorageAlert_SystemData : state.Volume.Name;
+        // Decimal separator of the UI language (40,9 GB in German); mails keep the invariant format.
+        var free = NotificationEvents.FormatSize(state.Status.FreeBytes, CultureInfo.CurrentCulture);
+        // Only pool writes are blocked: full system data on its own disk endangers the
+        // database and sign-in, while files are still accepted.
+        if (state.Status.Level == DiskSpaceLevel.Critical)
+            return state.Volume.IsSystemData
+                ? string.Format(CultureInfo.CurrentCulture, Resources.Web_StorageAlert_CriticalSystemData, free)
+                : string.Format(CultureInfo.CurrentCulture, Resources.Web_StorageAlert_Critical, name, free);
+
+        var percent = state.Status.TotalBytes > 0
+            ? (int)Math.Round(state.Status.FreeBytes * 100.0 / state.Status.TotalBytes)
+            : 0;
+        return string.Format(CultureInfo.CurrentCulture, Resources.Web_StorageAlert_Low, name, free, percent);
+    }
+}

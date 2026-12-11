@@ -9,6 +9,7 @@ using Kaimo_File_Server.Web.Controllers.WebDav;
 using Kaimo_File_Server.Web.DynamicHelpers;
 using Kaimo_File_Server.Web.Middleware;
 using Kaimo_File_Server.Web.Services.Https;
+using Kaimo_File_Server.Web.Services.Ui;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
@@ -111,6 +112,31 @@ public partial class SettingsViewModel
             var key = MKey(id, scope);
             if (allOn) _members.Remove(key); else _members.Add(key);
         }
+    }
+
+    // ── Unsaved changes (marks of the matrix and the order list) ──
+
+    /// <summary>Mark of one cell.</summary>
+    public ChangeMark ContextCellMark(string commandId, ContextMenuScope scope) => MembershipMark([MKey(commandId, scope)]);
+
+    /// <summary>Mark of a whole category; red once it has lost its last command.</summary>
+    public ChangeMark ContextScopeMark(ContextMenuScope scope) => MembershipMark([.. _order.Select(id => MKey(id, scope))]);
+
+    /// <summary>Mark of a whole command; red once it is in no category any more.</summary>
+    public ChangeMark ContextCommandMark(string commandId) => MembershipMark([.. ContextScopes.Select(s => MKey(commandId, s))]);
+
+    /// <summary>The command stands at another position than in the stored order.</summary>
+    public ChangeMark ContextOrderMark(string commandId)
+        => ContextMenuBaseline.Saved.Order is { } saved
+            ? ChangeMarks.Of(saved.IndexOf(commandId), _order.IndexOf(commandId))
+            : ChangeMark.None;
+
+    private ChangeMark MembershipMark(string[] keys)
+    {
+        if (ContextMenuBaseline.Saved.Members is not { } saved
+            || keys.All(key => saved.Contains(key) == _members.Contains(key))) return ChangeMark.None;
+        // Something differs: red only if it was on somewhere and is on nowhere now.
+        return keys.Any(saved.Contains) && !keys.Any(_members.Contains) ? ChangeMark.Off : ChangeMark.Changed;
     }
 
     public void SelectPreviewScope(ContextMenuScope scope) => PreviewScope = scope;

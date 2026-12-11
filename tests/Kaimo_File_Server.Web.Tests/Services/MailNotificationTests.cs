@@ -688,6 +688,33 @@ public sealed class MailNotificationTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task MailServerTab_MarksEdits_AlsoOnTheHiddenSubTab_AndDiscardResets()
+    {
+        await _smtp.SetAsync(new SmtpSettings { Enabled = true, Host = "smtp.example.test", FromAddress = "files@example.test" });
+        using var ctx = PageContext(ManagementPermission.ManageMailServer);
+        var cut = ctx.Render<Kaimo_File_Server.Web.Components.Pages.Settings.Components.MailServerSettings>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#smtp-host")), TimeSpan.FromSeconds(5));
+        Assert.Empty(cut.FindAll(".unsaved-mark"));
+
+        cut.Find("#smtp-host").Change("smtp.other.test");
+        Assert.Single(cut.FindAll("label .unsaved-mark"));
+        cut.FindAll(".detail-tab")[2].Click();
+        Assert.Single(cut.FindAll(".detail-tab .unsaved-mark"));
+
+        // The master switch is on in the stored state: switching it off is red and explained.
+        cut.Find(".mail-server__card input").Change(false);
+        Assert.Single(cut.FindAll(".mail-server__card.change-ring--off"));
+        Assert.Single(cut.FindAll(".save-banner__legend"));
+
+        cut.Find(".save-banner__discard").Click();
+
+        Assert.Empty(cut.FindAll(".unsaved-mark"));
+        Assert.True(cut.Find(".mail-server__card input").HasAttribute("checked"));
+        cut.FindAll(".detail-tab")[0].Click();
+        Assert.Equal("smtp.example.test", cut.Find("#smtp-host").GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task NotificationsPage_RendersAllTabs()
     {
         await _dispatcher.SeedDefaultRulesAsync(default);
@@ -775,8 +802,8 @@ public sealed class MailNotificationTests : DatabaseTestBase
         cut.FindAll(".mail-server__tabs .detail-tab")[3].Click();
         Assert.NotEmpty(cut.FindAll("#smtp-rate"));
 
-        // Save and the test mail stay reachable on every tab.
-        Assert.NotEmpty(cut.FindAll(".settings-actions .btn-primary"));
+        // Save (the tab's save banner) and the test mail stay reachable on every tab.
+        Assert.NotEmpty(cut.FindAll(".save-banner__save"));
         Assert.NotEmpty(cut.FindAll("#smtp-test-to"));
     }
 

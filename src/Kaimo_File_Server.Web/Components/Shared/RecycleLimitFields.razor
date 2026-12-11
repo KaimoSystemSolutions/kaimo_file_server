@@ -1,6 +1,8 @@
 @*
     Recycle-bin limit editor (shared UI library): maximum size (inherit / custom / unlimited,
-    entered as MB or GB) and retention in days, with its own save button.
+    entered as MB or GB) and retention in days. With its own save button (OnSave), or as part
+    of a save-banner form (OnEdited reports every edit, Saved holds the stored value for the
+    unsaved-change marks).
 
     IsGlobalDefault renders only the size (empty = unlimited) for the global default; the
     saved value is then Custom with the size, or Unlimited.
@@ -13,16 +15,16 @@
 <div class="recycle-limits">
     @* Own field wrapper instead of .form-group: that one renders uppercase labels and stretches
        inputs in its column flex, which does not match the panels this is embedded in. *@
-    <div class="recycle-limits__field">
+    <div class="recycle-limits__field change-field">
         <label class="settings-field-label label-with-info" for="@(IsGlobalDefault ? $"{_id}-size" : $"{_id}-mode")">
-            @SizeLabel
+            @SizeLabel <UnsavedMark Mark="@MarkOf(l => (l.Mode, l.MaxSizeBytes))" />
             <InfoButton Text="@SizeHint" />
         </label>
         <div class="recycle-limits__row">
             @if (!IsGlobalDefault)
             {
                 <select id="@($"{_id}-mode")" class="edit-input recycle-limits__mode"
-                        @bind="_mode" disabled="@Disabled">
+                        @bind="_mode" @bind:after="EditedAsync" disabled="@Disabled">
                     <option value="@RecycleLimitMode.Inherit">@InheritLabel</option>
                     <option value="@RecycleLimitMode.Custom">@T("Web_Recycle_Mode_Custom", "Custom size")</option>
                     <option value="@RecycleLimitMode.Unlimited">@T("Web_Recycle_Mode_Unlimited", "Unlimited")</option>
@@ -33,9 +35,9 @@
                 <input id="@($"{_id}-size")" class="edit-input recycle-limits__number" type="number" min="1" step="any"
                        aria-label="@(IsGlobalDefault ? SizeLabel : T("Web_Recycle_Mode_Custom", "Custom size"))"
                        placeholder="@(IsGlobalDefault ? T("Web_Recycle_Mode_Unlimited", "Unlimited") : null)"
-                       @bind="_size" disabled="@Disabled" />
+                       @bind="_size" @bind:after="EditedAsync" disabled="@Disabled" />
                 <select class="edit-input recycle-limits__unit" aria-label="@T("Web_Recycle_Unit", "Unit")"
-                        @bind="_unit" disabled="@Disabled">
+                        @bind="_unit" @bind:after="EditedAsync" disabled="@Disabled">
                     <option value="@Mb">MB</option>
                     <option value="@Gb">GB</option>
                 </select>
@@ -45,32 +47,35 @@
 
     @if (!IsGlobalDefault)
     {
-        <div class="recycle-limits__field">
+        <div class="recycle-limits__field change-field">
             <label class="settings-field-label label-with-info" for="@($"{_id}-days")">
-                @T("Web_Recycle_Retention", "Retention (days)")
+                @T("Web_Recycle_Retention", "Retention (days)") <UnsavedMark Mark="@MarkOf(l => l.RetentionDays)" />
                 <InfoButton Text="@T("Web_Recycle_RetentionHint", "Deleted items are removed permanently after this many days. Leave empty to keep them until the size limit applies.")" />
             </label>
             <div class="recycle-limits__row">
                 <input id="@($"{_id}-days")" class="edit-input recycle-limits__number" type="number"
                        min="1" max="@ShareDefinition.MaxRecycleRetentionDays" step="1"
                        placeholder="@T("Web_Recycle_RetentionNever", "Never")"
-                       @bind="_days" disabled="@Disabled" />
+                       @bind="_days" @bind:after="EditedAsync" disabled="@Disabled" />
             </div>
         </div>
     }
 
-    <div class="recycle-limits__actions">
-        <button type="button" class="btn-primary" disabled="@(Disabled || _saving)" @onclick="Save">
-            @(_saving ? "…" : Resources.Web_Common_Save)
-        </button>
-    </div>
+    @if (!OnEdited.HasDelegate)
+    {
+        <div class="recycle-limits__actions">
+            <button type="button" class="btn-primary" disabled="@(Disabled || _saving)" @onclick="Save">
+                @(_saving ? "…" : Resources.Web_Common_Save)
+            </button>
+        </div>
+    }
 </div>
 
 @code {
     private const long Mb = 1L << 20;
     private const long Gb = 1L << 30;
 
-    /// <summary>The stored limits; the fields are reset whenever this value changes.</summary>
+    /// <summary>The limits to show (stored, or the working copy of the form); the fields are reset whenever this value changes.</summary>
     [Parameter, EditorRequired] public RecycleLimits Value { get; set; } = default!;
 
     /// <summary>Global default in bytes (0 = unlimited), shown on the "inherit" option.</summary>
@@ -84,6 +89,12 @@
     [Parameter] public bool Disabled { get; set; }
 
     [Parameter] public EventCallback<RecycleLimits> OnSave { get; set; }
+
+    /// <summary>Save-banner forms: receives the limits after every edit; hides the save button.</summary>
+    [Parameter] public EventCallback<RecycleLimits> OnEdited { get; set; }
+
+    /// <summary>Save-banner forms: the stored limits, to mark fields that differ from them.</summary>
+    [Parameter] public RecycleLimits? Saved { get; set; }
 
     private readonly string _id = "recycle-" + Guid.NewGuid().ToString("N")[..8];
     private RecycleLimits? _shown;
@@ -105,18 +116,32 @@
             : (Math.Round((decimal)bytes / Mb, 2), Mb);
     }
 
+    private RecycleLimits Entered()
+    {
+        long? bytes = _size is { } size ? (long)Math.Round(size * _unit) : null;
+        return IsGlobalDefault
+            ? new RecycleLimits(bytes is null ? RecycleLimitMode.Unlimited : RecycleLimitMode.Custom, bytes, null)
+            : new RecycleLimits(_mode, _mode == RecycleLimitMode.Custom ? bytes : null, _days);
+    }
+
     private async Task Save()
     {
         _saving = true;
-        try
-        {
-            long? bytes = _size is { } size ? (long)Math.Round(size * _unit) : null;
-            await OnSave.InvokeAsync(IsGlobalDefault
-                ? new RecycleLimits(bytes is null ? RecycleLimitMode.Unlimited : RecycleLimitMode.Custom, bytes, null)
-                : new RecycleLimits(_mode, _mode == RecycleLimitMode.Custom ? bytes : null, _days));
-        }
+        try { await OnSave.InvokeAsync(Entered()); }
         finally { _saving = false; }
     }
+
+    private Task EditedAsync()
+    {
+        if (!OnEdited.HasDelegate) return Task.CompletedTask;
+        // The form hands this value back as Value; taken as shown, it does not reformat the
+        // fields while the user is still editing (e.g. 1024 MB into 1 GB).
+        _shown = Entered();
+        return OnEdited.InvokeAsync(_shown);
+    }
+
+    private ChangeMark MarkOf<TField>(Func<RecycleLimits, TField> field)
+        => Saved is null ? ChangeMark.None : ChangeMarks.Of(field(Saved), field(Value));
 
     private string SizeLabel => IsGlobalDefault
         ? T("Web_Recycle_DefaultMaxSize", "Default maximum size per recycle bin")

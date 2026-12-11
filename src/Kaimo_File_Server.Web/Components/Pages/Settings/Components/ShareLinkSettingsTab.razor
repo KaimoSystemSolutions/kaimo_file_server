@@ -29,6 +29,7 @@
     <div class="toggle-row sharelink-toggle-row">
         <span class="label-with-info">
             @T("Web_ShareLinkSettings_RestrictToDefaultDomain", "Open links only under the default domain")
+            <UnsavedMark Mark="RestrictMark" />
             <InfoButton Text="@T("Web_ShareLinkSettings_RestrictToDefaultDomainHint", "Download and upload links are unavailable under any other address. Without a default domain, links open under every address.")" />
         </span>
         <label class="toggle-switch">
@@ -44,7 +45,7 @@
     </p>
 
     <div class="toggle-row sharelink-toggle-row">
-        <span class="toggle-label-text">@T("Web_Settings_AllowDownloadLinks", "Enable download links")</span>
+        <span class="toggle-label-text">@T("Web_Settings_AllowDownloadLinks", "Enable download links") <UnsavedMark Mark="DownloadMark" /></span>
         <label class="toggle-switch">
             <input type="checkbox" @bind="_allowDownloadLinks"
                    aria-label="@T("Web_Settings_AllowDownloadLinks", "Enable download links")" />
@@ -58,7 +59,7 @@
     </p>
 
     <div class="toggle-row sharelink-toggle-row">
-        <span class="toggle-label-text">@T("Web_Settings_AllowUploadLinks", "Enable upload links")</span>
+        <span class="toggle-label-text">@T("Web_Settings_AllowUploadLinks", "Enable upload links") <UnsavedMark Mark="UploadMark" /></span>
         <label class="toggle-switch">
             <input type="checkbox" @bind="_allowUploadLinks"
                    aria-label="@T("Web_Settings_AllowUploadLinks", "Enable upload links")" />
@@ -66,16 +67,15 @@
         </label>
     </div>
 
-    <label class="sharelink-check">
-        <span>@T("Web_ShareLinkSettings_MaxUploadSize", "Max. file size per upload (MB, up to 4096)")</span>
+    <label class="sharelink-check change-field">
+        <span>@T("Web_ShareLinkSettings_MaxUploadSize", "Max. file size per upload (MB, up to 4096)") <UnsavedMark Mark="@ChangeMarks.Of(_settings.MaxUploadFileSizeBytes / Mb, _maxUploadMb)" /></span>
         <input type="number" min="1" max="@(ShareLinkSettings.DefaultMaxUploadFileSizeBytes / Mb)" class="edit-input sharelink-size-input"
                @bind="_maxUploadMb" />
     </label>
 
-    <div class="sharelink-actions">
-        <button class="btn-primary" @onclick="SaveAsync">@T("Web_Button_Save", "Save")</button>
-    </div>
 </div>
+
+<SaveBanner Dirty="@Dirty" ShowOffLegend="@SwitchedOff" OnSave="SaveAsync" OnDiscard="() => Apply(_settings)" />
 
 @code {
     private ShareLinkSettings _settings = ShareLinkSettings.Default();
@@ -91,6 +91,17 @@
         => Resources.ResourceManager.GetString(key) ?? fallback;
 
     protected override async Task OnInitializedAsync() => Apply(await ShareLinks.GetSettingsAsync());
+
+    // The form differs from the stored settings (_settings is what was last loaded or saved).
+    private bool Dirty =>
+        (_allowUploadLinks, _allowDownloadLinks, _restrictToDefaultDomain, _maxUploadMb)
+        != (_settings.AllowUploadLinks, _settings.AllowDownloadLinks, _settings.RestrictToDefaultDomain,
+            _settings.MaxUploadFileSizeBytes / Mb);
+
+    private ChangeMark RestrictMark => ChangeMarks.Of(_settings.RestrictToDefaultDomain, _restrictToDefaultDomain);
+    private ChangeMark DownloadMark => ChangeMarks.Of(_settings.AllowDownloadLinks, _allowDownloadLinks);
+    private ChangeMark UploadMark => ChangeMarks.Of(_settings.AllowUploadLinks, _allowUploadLinks);
+    private bool SwitchedOff => new[] { RestrictMark, DownloadMark, UploadMark }.Contains(ChangeMark.Off);
 
     private void Apply(ShareLinkSettings settings)
     {
@@ -117,12 +128,13 @@
                 MaxUploadFileSizeBytes = _maxUploadMb * Mb,
             });
             Toasts.Show(Resources.Web_ChangesSaved, ToastType.Success);
+            Apply(await ShareLinks.GetSettingsAsync());
         }
         catch (UnauthorizedAccessException)
         {
+            // The input stays as entered, so nothing typed is lost (DESIGN_SPEC §10.3).
             _notPermitted = true;
             Toasts.Show(Resources.Web_Settings_NoPermissionChange, ToastType.Error);
         }
-        Apply(await ShareLinks.GetSettingsAsync());
     }
 }

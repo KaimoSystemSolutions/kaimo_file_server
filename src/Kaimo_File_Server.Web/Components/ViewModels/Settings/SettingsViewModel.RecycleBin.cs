@@ -12,8 +12,11 @@ public partial class SettingsViewModel
     /// <summary>Global default size limit per recycle bin in bytes; 0 = unlimited.</summary>
     public long RecycleGlobalMaxSizeBytes { get; private set; }
 
-    /// <summary>Limits of every home bin, or <c>null</c> while home folders are not set up.</summary>
-    public RecycleLimits? HomesRecycleLimits { get; private set; }
+    /// <summary>The global default as edited on the Storage tab (working copy; saved through the banner).</summary>
+    public RecycleLimits RecycleGlobalLimits { get; set; } = new(RecycleLimitMode.Unlimited, null, null);
+
+    /// <summary>Limits of every home bin (working copy), or <c>null</c> while home folders are not set up.</summary>
+    public RecycleLimits? HomesRecycleLimits { get; set; }
 
     /// <summary>Pool chosen in the home-folder move form.</summary>
     public string HomesTargetPool { get; set; } = "";
@@ -21,7 +24,13 @@ public partial class SettingsViewModel
     public bool IsMovingHomes { get; private set; }
 
     private async Task LoadRecycleAsync()
-        => RecycleGlobalMaxSizeBytes = await _config.GetAsync(RecycleBinJanitor.GlobalMaxSizeConfigKey, 0L);
+    {
+        RecycleGlobalMaxSizeBytes = await _config.GetAsync(RecycleBinJanitor.GlobalMaxSizeConfigKey, 0L);
+        RecycleGlobalLimits = RecycleGlobalMaxSizeBytes > 0
+            ? new RecycleLimits(RecycleLimitMode.Custom, RecycleGlobalMaxSizeBytes, null)
+            : new RecycleLimits(RecycleLimitMode.Unlimited, null, null);
+        RecycleGlobalBaseline.MarkSaved();
+    }
 
     /// <summary>Saves the global default; <c>null</c> = unlimited.</summary>
     public async Task<bool> SaveRecycleGlobalMaxSizeAsync(long? maxSizeBytes)

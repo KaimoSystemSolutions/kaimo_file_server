@@ -8,38 +8,36 @@
     <span class="detail-label">@R("Web_Settings_Backup_ScheduleTitle")</span>
     <p class="settings-description">@R("Web_Settings_Backup_ScheduleDescription")</p>
 
-    <div class="service-row">
-        <div class="service-info"><span class="service-name">@R("Web_Settings_Backup_Enabled")</span></div>
+    @{ var enabledMark = VM.BackupBaseline.Mark(b => b.Enabled); }
+    <div class="service-row @enabledMark.RingClass()">
+        <div class="service-info"><span class="service-name">@R("Web_Settings_Backup_Enabled") <UnsavedMark Mark="enabledMark" /></span></div>
         <label class="toggle-switch" title="@R("Web_Settings_Backup_Enabled")"><input type="checkbox" @bind="VM.BackupSettings.Enabled" /><span class="toggle-slider"></span></label>
     </div>
 
     <div class="settings-row settings-row-spaced">
-        <label class="settings-field-label" for="backup-window-start">@R("Web_Settings_Backup_WindowStart")</label>
+        <label class="settings-field-label" for="backup-window-start">@R("Web_Settings_Backup_WindowStart") <UnsavedMark Mark="@VM.BackupBaseline.Mark(b => b.WindowStart)" /></label>
         <input id="backup-window-start" type="text" class="edit-input settings-number" @bind="VM.BackupSettings.WindowStart" @bind:format="@DateFmt.TimePattern" @bind:culture="System.Globalization.CultureInfo.InvariantCulture" />
     </div>
     <div class="settings-row settings-row-spaced">
-        <label class="settings-field-label" for="backup-window-end">@R("Web_Settings_Backup_WindowEnd")</label>
+        <label class="settings-field-label" for="backup-window-end">@R("Web_Settings_Backup_WindowEnd") <UnsavedMark Mark="@VM.BackupBaseline.Mark(b => b.WindowEnd)" /></label>
         <input id="backup-window-end" type="text" class="edit-input settings-number" @bind="VM.BackupSettings.WindowEnd" @bind:format="@DateFmt.TimePattern" @bind:culture="System.Globalization.CultureInfo.InvariantCulture" />
     </div>
     @* The window is evaluated in the server time zone (Settings → Region), not in the browser's zone. *@
     <p class="form-hint">@string.Format(R("Web_Settings_Backup_TimeZoneHint"), Time.LocalTimeZone.Id)</p>
 
     <div class="settings-row settings-row-spaced">
-        <label class="settings-field-label" for="backup-retention-count">@R("Web_Settings_Backup_RetentionCount")</label>
+        <label class="settings-field-label" for="backup-retention-count">@R("Web_Settings_Backup_RetentionCount") <UnsavedMark Mark="@VM.BackupBaseline.Mark(b => b.RetentionCount)" /></label>
         <input id="backup-retention-count" type="number"
                min="@BackupSettings.MinRetentionCount" max="@BackupSettings.MaxRetentionCount"
                class="edit-input settings-number" @bind="VM.BackupSettings.RetentionCount" @bind:event="oninput" />
     </div>
     <div class="settings-row settings-row-spaced">
-        <label class="settings-field-label" for="backup-retention-days">@R("Web_Settings_Backup_RetentionDays")</label>
+        <label class="settings-field-label" for="backup-retention-days">@R("Web_Settings_Backup_RetentionDays") <UnsavedMark Mark="@VM.BackupBaseline.Mark(b => b.RetentionDays)" /></label>
         <input id="backup-retention-days" type="number"
                min="@BackupSettings.MinRetentionDays" max="@BackupSettings.MaxRetentionDays"
                class="edit-input settings-number" @bind="VM.BackupSettings.RetentionDays" @bind:event="oninput" />
     </div>
 
-    <div class="settings-actions">
-        <button class="btn-primary" @onclick="Save">@Resources.Web_Settings_Button_Save</button>
-    </div>
 </div>
 
 <div class="detail-section">
@@ -98,6 +96,12 @@
     }
 </div>
 
+@* Only the schedule section is a form; creating, downloading and deleting backups act at once. *@
+<SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.Backup)"
+            ShowOffLegend="@VM.HasSwitchedOff(SettingsForm.Backup)"
+            OnSave="() => VM.SaveFormAsync(SettingsForm.Backup)"
+            OnDiscard="() => VM.DiscardForm(SettingsForm.Backup)" />
+
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
 
@@ -110,7 +114,6 @@
         VM.DeleteBackup(fileName);
     }
 
-    private async Task Save() { await VM.SaveBackupAsync(); StateHasChanged(); }
 
     private async Task CreateNow()
     {

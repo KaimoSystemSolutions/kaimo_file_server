@@ -165,18 +165,21 @@
     border-top: 1px solid var(--border);
 }
 
+/* Inset by the change outline's room, so a marked row's outline sits clear of its content. */
 .fs-svc {
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
-    padding: var(--space-3) 0;
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--space-3) var(--space-2);
+    border-radius: var(--radius-control);
 }
 
 .fs-svc + .fs-svc {
     border-top: 1px solid var(--border);
 }
 
-.fs-svc:last-child {
+.fs-svc:last-child:not([class*="change-ring--"]) {
     padding-bottom: 0;
 }
 
@@ -204,4 +207,9 @@
 .fs-svc--off .fs-card__icon,
 .fs-svc--off .fs-svc__name {
     color: var(--text-tertiary);
+}
+
+/* The change dot of a top-aligned switch row sits on the first text line. */
+.fs-cards ::deep .fs-toggle .unsaved-mark {
+    margin-top: 6px;
 }

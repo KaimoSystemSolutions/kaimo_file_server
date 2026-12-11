@@ -197,12 +197,13 @@ public static class NotificationEvents
             : FormattableString.Invariant($"{s} s");
     }
 
-    public static string FormatSize(long bytes)
+    /// <param name="culture">Number format; mails use the invariant one (default), the web UI its own language.</param>
+    public static string FormatSize(long bytes, System.Globalization.CultureInfo? culture = null)
     {
         string[] units = ["B", "KB", "MB", "GB", "TB"];
         double size = bytes;
         var unit = 0;
         while (size >= 1024 && unit < units.Length - 1) { size /= 1024; unit++; }
-        return size.ToString(unit == 0 ? "0" : "0.#", System.Globalization.CultureInfo.InvariantCulture) + " " + units[unit];
+        return size.ToString(unit == 0 ? "0" : "0.#", culture ?? System.Globalization.CultureInfo.InvariantCulture) + " " + units[unit];
     }
 }

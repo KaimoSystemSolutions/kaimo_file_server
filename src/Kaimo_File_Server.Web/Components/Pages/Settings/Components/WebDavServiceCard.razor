@@ -11,11 +11,10 @@
     var on = VM.IsServiceEnabled(UserServiceAccess.WebDav);
     var status = FileServiceCards.StatusOf(VM.WebDavStatus);
 }
-<section class="fs-card @(on ? "" : "fs-card--off")" aria-label="@Resources.Web_FileServices_Service_WebDav">
+<section class="fs-card @(on ? "" : "fs-card--off") @FileServiceCards.Ring(VM.ChangedFileServiceCards.Contains(FileServiceCard.WebDav), VM.IsServiceBeingSwitchedOff(UserServiceAccess.WebDav))" aria-label="@Resources.Web_FileServices_Service_WebDav">
     <div class="fs-card__head">
         <span class="fs-card__icon" aria-hidden="true">@Assets.SVG("connection_webdav.svg", new SvgOptions(Width: 18, Height: 18, Color: "currentColor"))</span>
         <span class="fs-card__name">@Resources.Web_FileServices_Service_WebDav</span>
-        <UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.WebDav)" />
         <span class="service-status service-status--@status.Css">@status.Label</span>
         <ServiceSwitch VM="VM" Service="UserServiceAccess.WebDav" OnToggle="OnToggle" />
     </div>
@@ -27,7 +26,7 @@
             <span class="fs-field__label">@Resources.Web_Settings_Data_WebDavUrl</span>
             <code class="fs-url">@SettingsViewModel.BuildWebDavUrl(Nav.BaseUri)</code>
         </span>
-        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.WebDavRequireHttps" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_WebDavRequireHttps</span><UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.WebDavRequireHttps)" /></label>
+        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.WebDavRequireHttps" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_WebDavRequireHttps</span><UnsavedMark Mark="@VM.FileServiceMark(FileServiceField.WebDavRequireHttps)" /></label>
     </fieldset>
 </section>
 

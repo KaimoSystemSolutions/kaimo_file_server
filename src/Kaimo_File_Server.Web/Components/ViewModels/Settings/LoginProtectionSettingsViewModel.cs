@@ -82,6 +82,21 @@ public sealed class LoginProtectionSettingsViewModel(
             ? (long)MaxAttempts * AccountWideFactor
             : null;
 
+    // ── Unsaved changes (save banner) ──
+
+    private FormBaseline<LoginProtectionSettings>? _baseline;
+
+    public FormBaseline<LoginProtectionSettings> Baseline => _baseline ??= new(Build, Apply);
+
+    /// <summary>A value differs from the stored settings.</summary>
+    public bool HasUnsavedChanges => Baseline.IsDirty;
+
+    /// <summary>Restores the stored settings and drops the field errors of the last save attempt.</summary>
+    public void Discard()
+    {
+        Baseline.Discard();
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -92,6 +107,7 @@ public sealed class LoginProtectionSettingsViewModel(
             if (!CanManage) return;
 
             Apply(await config.LoadLoginProtectionAsync());
+            Baseline.MarkSaved();
         }
         catch (Exception ex)
         {
@@ -127,6 +143,7 @@ public sealed class LoginProtectionSettingsViewModel(
         try
         {
             await config.SetManyAsync(BuildValues());
+            Baseline.MarkSaved();
             logger.LogInformation(
                 "Login protection saved: {MaxAttempts}/{LockoutMinutes} min per user and address, factor {Factor}, " +
                 "{IpMaxAttempts}/{IpLockoutMinutes} min per address, share links {LinkPerAddress}/{LinkPerLink}/{LinkMinutes} min, " +
@@ -150,6 +167,22 @@ public sealed class LoginProtectionSettingsViewModel(
             IsSaving = false;
         }
     }
+
+    // The form as entered; out-of-range values are kept, unlike in LoginProtectionSettings.Normalize.
+    private LoginProtectionSettings Build() => new()
+    {
+        MaxAttempts = MaxAttempts,
+        LockoutMinutes = LockoutMinutes,
+        AccountWideFactor = AccountWideFactor,
+        IpMaxAttempts = IpMaxAttempts,
+        IpLockoutMinutes = IpLockoutMinutes,
+        ShareLinkMaxAttemptsPerAddress = ShareLinkMaxAttemptsPerAddress,
+        ShareLinkMaxAttemptsPerLink = ShareLinkMaxAttemptsPerLink,
+        ShareLinkLockoutMinutes = ShareLinkLockoutMinutes,
+        SmbLockoutEnabled = SmbLockoutEnabled,
+        SmbLockoutAttempts = SmbLockoutAttempts,
+        SmbLockoutMinutes = SmbLockoutMinutes,
+    };
 
     private void Apply(LoginProtectionSettings settings)
     {

@@ -96,6 +96,10 @@
     --danger: #f87171;
     --danger-hover: #fca5a5;
     --danger-subtle: rgba(248, 113, 113, 0.14);
+    /* Signal red of the "will be switched off" mark: outlines and dots only, never text. */
+    --danger-vivid: #ff3b30;
+    /* Its yellow counterpart, the "changed" mark. */
+    --warning-vivid: #fbbf24;
     --success: #4ade80;
     --success-subtle: rgba(74, 222, 128, 0.14);
     --warning: #fbbf24;
@@ -166,6 +170,8 @@
     --danger: #dc2626;
     --danger-hover: #b91c1c;
     --danger-subtle: rgba(220, 38, 38, 0.08);
+    --danger-vivid: #f00018;
+    --warning-vivid: #c47f00;
     --success: #15803d;
     --success-subtle: rgba(21, 128, 61, 0.08);
     --warning: #b45309;

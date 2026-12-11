@@ -82,6 +82,25 @@ public sealed class SecondFactorSettingsViewModel(
     public int RequiredNotEnrolledCount { get; private set; }
     public int EnrolledCount { get; private set; }
 
+    // ── Unsaved changes (save banner) ──
+
+    private FormBaseline<SecondFactorPolicy>? _baseline;
+    public FormBaseline<SecondFactorPolicy> Baseline => _baseline ??= new(Build, Apply);
+
+    /// <summary>The form differs from the stored policy (compared as it would be saved).</summary>
+    public bool HasUnsavedChanges => Baseline.IsDirty;
+
+    /// <summary>Mark of the mode choice: red when the second factor is switched off altogether.</summary>
+    public ChangeMark ModeMark => Mode == SecondFactorMode.Off
+        ? Baseline.Mark(p => p.Mode != SecondFactorMode.Off)
+        : Baseline.Mark(p => p.Mode);
+
+    /// <summary>Something is being switched off (red mark, explained in the banner).</summary>
+    public bool HasSwitchedOff => Baseline.HasSwitchedOff || ModeMark == ChangeMark.Off;
+
+    /// <summary>Restores the stored policy.</summary>
+    public void Discard() => Baseline.Discard();
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -92,6 +111,7 @@ public sealed class SecondFactorSettingsViewModel(
             if (!CanManage) return;
 
             Apply(await policyService.GetPolicyAsync());
+            Baseline.MarkSaved();
             ApplyPrincipals(await principals.GetAsync());
             DepartmentItems = (await departments.GetAllAsync()).OrderBy(d => d.Name).ToDepartmentItems();
             await CountAsync();
@@ -132,6 +152,7 @@ public sealed class SecondFactorSettingsViewModel(
             }
 
             await policyService.SavePolicyAsync(policy);
+            Baseline.MarkSaved();
             logger.LogInformation(
                 "Second-factor policy saved: {Mode}, all {AppliesToAll}, management roles {Management}, " +
                 "{Users} users, {Groups} groups, {Roles} roles, {Departments} departments",

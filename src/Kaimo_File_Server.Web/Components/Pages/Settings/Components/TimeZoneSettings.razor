@@ -2,11 +2,11 @@
 @inject DateFormatService DateFmt
 
 @* Server time zone: schedules and mail times follow it; the UI itself shows the browser's zone.
-   Saved together with language and date/time format by the button in DateFormatSettings. *@
-<div class="detail-section">
-    <span class="detail-label">@R("Web_Settings_TimeZone_Detail")</span>
+   Saved together with language and date/time format through the Region tab's save banner. *@
+<div class="detail-section change-field">
+    <span class="detail-label">@R("Web_Settings_TimeZone_Detail") <UnsavedMark Mark="@VM.RegionBaseline.Mark(r => r.TimeZone)" /></span>
     <div class="settings-row">
-        <select class="edit-input settings-select" aria-label="@R("Web_Settings_TimeZone_Detail")" @bind="VM.SelectedTimeZone">
+        <select class="edit-input settings-select" aria-label="@R("Web_Settings_TimeZone_Detail")" @bind="VM.SelectedTimeZone" @bind:after="OnChanged.InvokeAsync">
             @foreach (var zone in SettingsViewModel.TimeZoneOptions(VM.SelectedTimeZone))
             {
                 <option value="@zone.Id">@SettingsViewModel.TimeZoneLabel(zone)</option>
@@ -18,6 +18,8 @@
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+    /// <summary>A value was edited; lets the tab refresh its save banner.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
 }

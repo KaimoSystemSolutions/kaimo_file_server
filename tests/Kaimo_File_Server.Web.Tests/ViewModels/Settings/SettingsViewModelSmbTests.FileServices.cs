@@ -101,6 +101,45 @@ public partial class SettingsViewModelSmbTests
         Assert.False(h.Vm.IsServiceEnabled(UserServiceAccess.Smb));
     }
 
+    // Switching a stored-on service off is collected as a warning for the save confirmation
+    // instead of asking at the switch (nothing happens before Save).
+    [Fact]
+    public async Task FileServices_SwitchedOff_ListsOnlyServicesStoredOn()
+    {
+        var h = await LoadedFileServicesHarness();
+
+        h.Vm.SetServiceEnabled(UserServiceAccess.Smb, false);
+        h.Vm.SetServiceEnabled(UserServiceAccess.App, false);
+
+        Assert.Equal([UserServiceAccess.App, UserServiceAccess.Smb], h.Vm.FileServicesBeingSwitchedOff);
+        Assert.True(h.Vm.IsServiceBeingSwitchedOff(UserServiceAccess.Smb));
+        Assert.False(h.Vm.IsServiceBeingSwitchedOff(UserServiceAccess.Web));
+    }
+
+    [Fact]
+    public async Task FileServices_SwitchedOffAndOnAgain_IsNoWarning()
+    {
+        var h = await LoadedFileServicesHarness();
+
+        h.Vm.SetServiceEnabled(UserServiceAccess.Smb, false);
+        h.Vm.SetServiceEnabled(UserServiceAccess.Smb, true);
+
+        Assert.Empty(h.Vm.FileServicesBeingSwitchedOff);
+    }
+
+    [Fact]
+    public async Task FileServices_SwitchingOnAStoredOffService_IsNoWarning()
+    {
+        var h = await LoadedFileServicesHarness();
+        h.Vm.SetServiceEnabled(UserServiceAccess.WebDav, false);
+        await h.Vm.SaveFileServicesAsync();
+
+        h.Vm.SetServiceEnabled(UserServiceAccess.WebDav, true);
+
+        Assert.Empty(h.Vm.FileServicesBeingSwitchedOff);
+        Assert.True(h.Vm.HasUnsavedFileServiceChanges);
+    }
+
     [Fact]
     public async Task SaveFileServicesAsync_WritesSwitchesAndProtocol_InOneSave()
     {
@@ -209,23 +248,13 @@ public partial class SettingsViewModelSmbTests
     [InlineData("Web_Settings_FileServicesSaved")]
     [InlineData("Web_Settings_FileServicesSaveFailed")]
     [InlineData("Web_FileServices_Card_WebAndApp")]
-    [InlineData("Web_FileServices_Unsaved")]
-    [InlineData("Web_FileServices_UnsavedHint")]
-    [InlineData("Web_FileServices_UnsavedCount")]
-    [InlineData("Web_FileServices_AllSaved")]
     [InlineData("Web_FileServices_Discard")]
     [InlineData("Web_FileServices_RangeInvalid")]
-    [InlineData("Web_FileServices_DisableTitle")]
     [InlineData("Web_FileServices_DisableText")]
-    [InlineData("Web_FileServices_DisableConfirm")]
+    [InlineData("Web_FileServices_DisableTextNoCount")]
     [InlineData("Web_FileServices_LeaveTitle")]
-    [InlineData("Web_FileServices_LeaveText")]
     [InlineData("Web_FileServices_LeaveStay")]
     [InlineData("Web_FileServices_LeaveSave")]
-    [InlineData("Web_FileServices_InstantSaveHint")]
-    [InlineData("Web_FileServices_Saved_Allowed")]
-    [InlineData("Web_FileServices_Saved_Revoked")]
-    [InlineData("Web_FileServices_DefaultSaved")]
     [InlineData("Web_Settings_Tab_ServiceAccess")]
     public void FileServiceKeys_ExistInBothCultures(string key)
     {

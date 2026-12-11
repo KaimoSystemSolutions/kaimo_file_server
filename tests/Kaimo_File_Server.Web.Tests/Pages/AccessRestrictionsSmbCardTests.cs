@@ -27,7 +27,7 @@ namespace Kaimo_File_Server.Web.Tests.Pages;
 
 /// <summary>
 /// Settings → Access restrictions → SMB card (AP8c): a labelled network list with the Docker
-/// proxy and recovery-switch hints, its own save button, and every key in both language files.
+/// proxy and recovery-switch hints, its save banner, and every key in both language files.
 /// </summary>
 public partial class AccessRestrictionsSmbCardTests
 {
@@ -45,7 +45,8 @@ public partial class AccessRestrictionsSmbCardTests
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("#access-smb-networks")), Timeout);
         Assert.Single(cut.FindAll("label[for='access-smb-networks']"));
         Assert.Equal("10.0.0.0/8", cut.Find("#access-smb-networks").GetAttribute("value"));
-        Assert.NotNull(cut.Find(".access-smb .btn-primary"));
+        // Saved through the tab's save banner, which shows up once the list is edited.
+        Assert.NotNull(cut.Find(".save-banner__save"));
     }
 
     [Fact]

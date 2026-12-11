@@ -53,6 +53,19 @@ public sealed class MailServerSettingsViewModel(
     public string? SuccessMessage { get; private set { field = value; if (value is not null) toasts?.Show(value, ToastType.Success); } }
     public string? ErrorMessage { get; private set { field = value; if (value is not null) toasts?.Show(value, ToastType.Error); } }
 
+    // ── Unsaved changes (save banner); the test address belongs to the test, not the form ──
+
+    private FormBaseline<(SmtpSettings Settings, string NewPassword)>? _baseline;
+
+    public FormBaseline<(SmtpSettings Settings, string NewPassword)> Baseline => _baseline ??= new(
+        () => (Settings, NewPassword),
+        v => (Settings, NewPassword) = v);
+
+    /// <summary>The form differs from the stored settings (a typed new password counts).</summary>
+    public bool HasUnsavedChanges => Baseline.IsDirty;
+
+    public void Discard() => Baseline.Discard();
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -63,6 +76,7 @@ public sealed class MailServerSettingsViewModel(
             if (!CanManage) return;
 
             Settings = await store.GetAsync();
+            Baseline.MarkSaved();
             Status = await store.GetStatusAsync();
             TestAddress = _actor?.User.Email ?? string.Empty;
         }
@@ -104,6 +118,7 @@ public sealed class MailServerSettingsViewModel(
             await store.SetAsync(toSave);
             Settings = await store.GetAsync();
             NewPassword = string.Empty;
+            Baseline.MarkSaved();
             SuccessMessage = R("Web_ChangesSaved");
         }
         catch (ReadOnlyDemoException)

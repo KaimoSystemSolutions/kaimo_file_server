@@ -7696,7 +7696,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>Access per user</value>
   </data>
   <data name="Web_FileServices_MatrixDescription" xml:space="preserve">
-    <value>Choose which file services each user may use. Changes are saved immediately. A service that is off globally stays blocked for everyone; members of the Admins group always keep the web login.</value>
+    <value>Choose which file services each user may use. Changes take effect once you save them. A service that is off globally stays blocked for everyone; members of the Admins group always keep the web login.</value>
   </data>
   <data name="Web_FileServices_Column_User" xml:space="preserve">
     <value>User</value>
@@ -8385,59 +8385,23 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_FileServices_Card_WebAndApp_Hint" xml:space="preserve">
     <value>Access without a network drive: in the browser or with the app.</value>
   </data>
-  <data name="Web_FileServices_Unsaved" xml:space="preserve">
-    <value>Not saved</value>
-  </data>
-  <data name="Web_FileServices_UnsavedHint" xml:space="preserve">
-    <value>This change is not saved yet. Use “Save” at the bottom to apply it.</value>
-  </data>
-  <data name="Web_FileServices_UnsavedCount" xml:space="preserve">
-    <value>{0} changes not saved yet · {1}</value>
-  </data>
-  <data name="Web_FileServices_UnsavedCountOne" xml:space="preserve">
-    <value>1 change not saved yet · {0}</value>
-  </data>
-  <data name="Web_FileServices_AllSaved" xml:space="preserve">
-    <value>All changes saved</value>
-  </data>
   <data name="Web_FileServices_Discard" xml:space="preserve">
     <value>Discard</value>
   </data>
   <data name="Web_FileServices_RangeInvalid" xml:space="preserve">
     <value>The minimum version is newer than the maximum version.</value>
   </data>
-  <data name="Web_FileServices_DisableTitle" xml:space="preserve">
-    <value>Switch off {0} for everyone?</value>
-  </data>
   <data name="Web_FileServices_DisableText" xml:space="preserve">
-    <value>{0} of {1} users lose access to {2}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save.</value>
-  </data>
-  <data name="Web_FileServices_DisableConfirm" xml:space="preserve">
-    <value>Switch off</value>
+    <value>{2} is switched off for everyone: {0} of {1} users lose access. Their checkmarks under “Service access” are kept and apply again once the service is switched back on.</value>
   </data>
   <data name="Web_FileServices_LeaveTitle" xml:space="preserve">
     <value>Unsaved changes</value>
-  </data>
-  <data name="Web_FileServices_LeaveText" xml:space="preserve">
-    <value>The file services have unsaved changes in {0}. What should happen to them?</value>
   </data>
   <data name="Web_FileServices_LeaveStay" xml:space="preserve">
     <value>Stay here</value>
   </data>
   <data name="Web_FileServices_LeaveSave" xml:space="preserve">
     <value>Save and continue</value>
-  </data>
-  <data name="Web_FileServices_InstantSaveHint" xml:space="preserve">
-    <value>Every checkbox is saved at once. Dimmed columns are switched off globally; their checkmarks are kept and apply again once the service is switched on under “File services”.</value>
-  </data>
-  <data name="Web_FileServices_Saved_Allowed" xml:space="preserve">
-    <value>Saved: {0} may use {1}</value>
-  </data>
-  <data name="Web_FileServices_Saved_Revoked" xml:space="preserve">
-    <value>Saved: {0} may no longer use {1}</value>
-  </data>
-  <data name="Web_FileServices_DefaultSaved" xml:space="preserve">
-    <value>Saved: default for new users ({0})</value>
   </data>
   <data name="Web_FileServices_Description" xml:space="preserve">
     <value>Which services the server offers and how they are set up. Who may use which service is set under “Service access”.</value>
@@ -8455,7 +8419,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>Service access</value>
   </data>
   <data name="Web_FileServices_DisableTextNoCount" xml:space="preserve">
-    <value>Users lose access to {0}. Their checkmarks under “Service access” are kept and apply again once the service is switched back on. Takes effect when you save.</value>
+    <value>{0} is switched off for everyone: users lose access. Their checkmarks under “Service access” are kept and apply again once the service is switched back on.</value>
   </data>
   <data name="Web_User_Region_Title" xml:space="preserve">
     <value>Language &amp; region</value>
@@ -8851,7 +8815,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>A storage pool or the system data is getting full, or new writes were blocked to keep the server running.</value>
   </data>
   <data name="Web_StorageAlert_Low" xml:space="preserve">
-    <value>{0} is getting full: {1} free ({2} %).</value>
+    <value>{0} almost full: {1} free ({2} %)</value>
   </data>
   <data name="Web_StorageAlert_Critical" xml:space="preserve">
     <value>{0} is full: {1} free. New files are refused on all transports until space is freed.</value>
@@ -8873,5 +8837,44 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   </data>
   <data name="Web_Storage_Level_Critical" xml:space="preserve">
     <value>Writes blocked</value>
+  </data>
+  <data name="Web_SaveBanner_Label" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="Web_SaveBanner_Unsaved" xml:space="preserve">
+    <value>Changes not saved yet</value>
+  </data>
+  <data name="Web_SaveBanner_UnsavedCount" xml:space="preserve">
+    <value>{0} changes not saved yet</value>
+  </data>
+  <data name="Web_SaveBanner_UnsavedCountOne" xml:space="preserve">
+    <value>1 change not saved yet</value>
+  </data>
+  <data name="Web_SaveBanner_LegendOff" xml:space="preserve">
+    <value>Switched off when saved</value>
+  </data>
+  <data name="Web_SaveBanner_ConfirmTitle" xml:space="preserve">
+    <value>Save changes?</value>
+  </data>
+  <data name="Web_SaveBanner_ConfirmText" xml:space="preserve">
+    <value>Saving will have these effects:</value>
+  </data>
+  <data name="Web_SaveBanner_ConfirmSave" xml:space="preserve">
+    <value>Save anyway</value>
+  </data>
+  <data name="Web_SaveBanner_LeaveText" xml:space="preserve">
+    <value>This page has unsaved changes. What should happen to them?</value>
+  </data>
+  <data name="Web_SaveBanner_ChangedMark" xml:space="preserve">
+    <value>Changed, not saved yet</value>
+  </data>
+  <data name="Web_ServiceAccess_Saved" xml:space="preserve">
+    <value>Service access saved · {0} changes</value>
+  </data>
+  <data name="Web_ServiceAccess_WarnRevoked" xml:space="preserve">
+    <value>{0}: {1} lose access</value>
+  </data>
+  <data name="Web_StorageAlert_Title" xml:space="preserve">
+    <value>Storage almost full</value>
   </data>
 </root>

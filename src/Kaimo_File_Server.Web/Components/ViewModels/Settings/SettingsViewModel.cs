@@ -199,6 +199,7 @@ public partial class SettingsViewModel
                 SessionRevalidationSeconds = await sessionSecurityTask;
                 LogLevel = await loggingTask;
                 CloudAccessSettings = await cloudAccessSettingsTask;
+                MarkSettingsFormsSaved();
                 RefreshSystemInfo();
                 await LoadPoolNamesAsync();
                 await LoadHomesAsync();
@@ -208,6 +209,7 @@ public partial class SettingsViewModel
             if (CanManageBackups)
             {
                 BackupSettings = await _backupSettingsStore.GetAsync();
+                BackupBaseline.MarkSaved();
                 RefreshBackups();
             }
 

@@ -89,7 +89,7 @@ public partial class LoginProtectionSettingsTabTests
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input")), Timeout);
 
         cut.Find("#login-protection-max-attempts").Change("0");
-        cut.Find("button.btn-primary").Click();
+        cut.Find(".save-banner__save").Click();
 
         cut.WaitForAssertion(() =>
         {
@@ -100,13 +100,36 @@ public partial class LoginProtectionSettingsTabTests
     }
 
     [Fact]
+    public void Edits_AreMarked_AndDiscardResetsTheFields()
+    {
+        using var ctx = new BunitContext();
+        var cut = Render(ctx, canManage: true);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input")), Timeout);
+        Assert.Empty(cut.FindAll(".unsaved-mark"));
+        var before = cut.Find("#login-protection-ip-max-attempts").GetAttribute("value");
+        var smb = cut.Find(".toggle-switch input").HasAttribute("checked");
+
+        cut.Find("#login-protection-ip-max-attempts").Change("33");
+        cut.Find(".toggle-switch input").Change(!smb);
+
+        Assert.Equal(2, cut.FindAll(".unsaved-mark").Count);
+        Assert.Equal(smb, cut.FindAll(".save-banner__legend").Count == 1); // red only when it was on
+
+        cut.Find(".save-banner__discard").Click();
+
+        Assert.Empty(cut.FindAll(".unsaved-mark"));
+        Assert.Equal(before, cut.Find("#login-protection-ip-max-attempts").GetAttribute("value"));
+        Assert.Equal(smb, cut.Find(".toggle-switch input").HasAttribute("checked"));
+    }
+
+    [Fact]
     public void CorrectedValue_RemovesTheFieldMarker_BeforeTheNextSave()
     {
         using var ctx = new BunitContext();
         var cut = Render(ctx, canManage: true);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input")), Timeout);
         cut.Find("#login-protection-max-attempts").Change("0");
-        cut.Find("button.btn-primary").Click();
+        cut.Find(".save-banner__save").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#login-protection-max-attempts-error")), Timeout);
 
         cut.Find("#login-protection-max-attempts").Change("6");
@@ -126,7 +149,7 @@ public partial class LoginProtectionSettingsTabTests
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input")), Timeout);
         cut.Find("#login-protection-max-attempts").Change("0");
         cut.Find("#login-protection-lockout-minutes").Change("0");
-        cut.Find("button.btn-primary").Click();
+        cut.Find(".save-banner__save").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".login-protection-field-error").Count), Timeout);
         Assert.Single(cut.FindAll("[role='alert']"));

@@ -5,18 +5,17 @@
 @using Kaimo_File_Server.Web.DynamicHelpers
 @inherits AppComponentBase
 
-@* SMB card: switch, run status, user count, the protocol/security options (dimmed while SMB is off) and the Samba runtime section. *@
+@* SMB card (outlined while changed): switch, run status, user count, the protocol/security options (dimmed while SMB is off) and the Samba runtime section. *@
 
 @{
     var on = VM.IsServiceEnabled(UserServiceAccess.Smb);
     var status = FileServiceCards.StatusOf(VM.SmbStatus, VM.HostUnreachable);
     var invalid = VM.IsSmbVersionRangeInvalid;
 }
-<section class="fs-card @(on ? "" : "fs-card--off")" aria-label="@Resources.Web_FileServices_Service_Smb">
+<section class="fs-card @(on ? "" : "fs-card--off") @FileServiceCards.Ring(VM.ChangedFileServiceCards.Contains(FileServiceCard.Smb), VM.IsServiceBeingSwitchedOff(UserServiceAccess.Smb))" aria-label="@Resources.Web_FileServices_Service_Smb">
     <div class="fs-card__head">
         <span class="fs-card__icon" aria-hidden="true">@Assets.SVG("connection_smb.svg", new SvgOptions(Width: 18, Height: 18, Color: "currentColor"))</span>
         <span class="fs-card__name">@Resources.Web_FileServices_Service_Smb</span>
-        <UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.Smb)" />
         <span class="service-status service-status--@status.Css">@status.Label</span>
         <ServiceSwitch VM="VM" Service="UserServiceAccess.Smb" OnToggle="OnToggle" />
     </div>
@@ -30,13 +29,13 @@
         </span>
         <div class="fs-versions">
             <label class="fs-field">
-                <span class="fs-field__label">@Resources.Web_Settings_Data_MinVersion <UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbMinVersion)" /></span>
+                <span class="fs-field__label">@Resources.Web_Settings_Data_MinVersion <UnsavedMark Mark="@VM.FileServiceMark(FileServiceField.SmbMinVersion)" /></span>
                 <select class="edit-input @(invalid ? "fs-input--error" : "")" aria-invalid="@(invalid ? "true" : "false")" @bind="VM.SmbProtocol.MinVersion" @bind:after="Changed">
                     @foreach (var (version, label) in SettingsViewModel.SmbVersions) { <option value="@version">@label</option> }
                 </select>
             </label>
             <label class="fs-field">
-                <span class="fs-field__label">@Resources.Web_Settings_Data_MaxVersion <UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbMaxVersion)" /></span>
+                <span class="fs-field__label">@Resources.Web_Settings_Data_MaxVersion <UnsavedMark Mark="@VM.FileServiceMark(FileServiceField.SmbMaxVersion)" /></span>
                 <select class="edit-input @(invalid ? "fs-input--error" : "")" aria-invalid="@(invalid ? "true" : "false")" @bind="VM.SmbProtocol.MaxVersion" @bind:after="Changed">
                     @foreach (var (version, label) in SettingsViewModel.SmbVersions) { <option value="@version">@label</option> }
                 </select>
@@ -48,12 +47,12 @@
         }
 
         <span class="fs-card__group ui-label">@Resources.Web_FileServices_SmbSecurity</span>
-        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.RequireSigning" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_RequireSigning</span><UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbSigning)" /></label>
-        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.RequireEncryption" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_RequireEncryption</span><UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbEncryption)" /></label>
+        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.RequireSigning" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_RequireSigning</span><UnsavedMark Mark="@VM.FileServiceMark(FileServiceField.SmbSigning)" /></label>
+        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.RequireEncryption" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_RequireEncryption</span><UnsavedMark Mark="@VM.FileServiceMark(FileServiceField.SmbEncryption)" /></label>
 
         <span class="fs-card__group ui-label">@Resources.Web_FileServices_SmbNetwork</span>
-        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.EnableWsDiscovery" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_WsDiscovery</span><UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbWsDiscovery)" /></label>
-        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.EnableAuditLog" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_AuditLog</span><UnsavedMark Show="@VM.IsFileServiceFieldChanged(FileServiceField.SmbAuditLog)" /></label>
+        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.EnableWsDiscovery" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_WsDiscovery</span><UnsavedMark Mark="@VM.FileServiceMark(FileServiceField.SmbWsDiscovery)" /></label>
+        <label class="pw-rule fs-toggle"><span class="toggle-switch"><input type="checkbox" @bind="VM.SmbProtocol.EnableAuditLog" @bind:after="Changed" /><span class="toggle-slider"></span></span><span class="fs-toggle__text">@Resources.Web_Settings_Data_AuditLog</span><UnsavedMark Mark="@VM.FileServiceMark(FileServiceField.SmbAuditLog)" /></label>
     </fieldset>
 
     <SmbRuntimeSection VM="VM" />

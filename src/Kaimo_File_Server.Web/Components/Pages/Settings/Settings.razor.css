@@ -289,14 +289,14 @@
 
 /* The "Region & Language" tab bundles two sections under a single full-width
    divider of its own, so drop the per-section border/spacing there and give the
-   language row the same label→control gap the date-format cards use. */
+   language and time zone rows the same label→control gap the date-format cards use. */
 .settings-content ::deep .region-settings .detail-section {
     border-bottom: 0;
     padding-bottom: 0;
     margin-bottom: 0;
 }
 
-.settings-content ::deep .region-settings > .detail-section:first-child .settings-row {
+.settings-content ::deep .region-settings > .detail-section .settings-row {
     margin-top: 12px;
 }
 
@@ -480,4 +480,20 @@
     .settings-page ::deep .storage-pool-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+/* A tab's last section keeps no divider when the save banner dock follows it. */
+.settings-content ::deep .detail-section:has(+ .save-banner-dock) {
+    border-bottom: 0;
+}
+
+.settings-leave-warnings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-5);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
 }

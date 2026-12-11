@@ -27,10 +27,11 @@ else
         <span class="detail-label">@R("Web_Settings_Tab_MailServer")</span>
 
         @* Master switch and the last connection outcome in one card, styled like the file-service cards. *@
-        <div class="mail-server__card @(VM.Settings.Enabled ? "" : "mail-server__card--off")">
+        @{ var enabledMark = VM.Baseline.Mark(v => v.Settings.Enabled); }
+        <div class="mail-server__card @(VM.Settings.Enabled ? "" : "mail-server__card--off") @enabledMark.RingClass()">
             <div class="mail-server__card-head">
                 <span class="mail-server__card-icon" aria-hidden="true">@Icons.SVG("mail.svg", new SvgOptions(Width: 18, Height: 18, Color: "currentColor"))</span>
-                <span class="mail-server__card-name">@R("Web_MailServer_Enabled")</span>
+                <span class="mail-server__card-name">@R("Web_MailServer_Enabled") <UnsavedMark Mark="enabledMark" /></span>
                 <label class="toggle-switch" title="@R("Web_MailServer_Enabled")">
                     <input type="checkbox" aria-label="@R("Web_MailServer_Enabled")" @bind="VM.Settings.Enabled" />
                     <span class="toggle-slider"></span>
@@ -57,10 +58,10 @@ else
         </div>
 
         <Tabs Class="mail-server__tabs" aria-label="@R("Web_Settings_Tab_MailServer")">
-            <Tab Active="@(_tab == MailTab.Server)" Icon="globe.svg" Label="@R("Web_MailServer_Tab_Server")" OnClick="() => _tab = MailTab.Server" />
-            <Tab Active="@(_tab == MailTab.Auth)" Icon="shield.svg" Label="@R("Web_MailServer_Tab_Auth")" OnClick="() => _tab = MailTab.Auth" />
-            <Tab Active="@(_tab == MailTab.Sender)" Icon="user.svg" Label="@R("Web_MailServer_Tab_Sender")" OnClick="() => _tab = MailTab.Sender" />
-            <Tab Active="@(_tab == MailTab.Delivery)" Icon="settings.svg" Label="@R("Web_MailServer_Tab_Delivery")" OnClick="() => _tab = MailTab.Delivery" />
+            <Tab Active="@(_tab == MailTab.Server)" Icon="globe.svg" OnClick="() => _tab = MailTab.Server">@R("Web_MailServer_Tab_Server") <UnsavedMark Mark="@TabMark(MailTab.Server)" /></Tab>
+            <Tab Active="@(_tab == MailTab.Auth)" Icon="shield.svg" OnClick="() => _tab = MailTab.Auth">@R("Web_MailServer_Tab_Auth") <UnsavedMark Mark="@TabMark(MailTab.Auth)" /></Tab>
+            <Tab Active="@(_tab == MailTab.Sender)" Icon="user.svg" OnClick="() => _tab = MailTab.Sender">@R("Web_MailServer_Tab_Sender") <UnsavedMark Mark="@TabMark(MailTab.Sender)" /></Tab>
+            <Tab Active="@(_tab == MailTab.Delivery)" Icon="settings.svg" OnClick="() => _tab = MailTab.Delivery">@R("Web_MailServer_Tab_Delivery") <UnsavedMark Mark="@TabMark(MailTab.Delivery)" /></Tab>
         </Tabs>
 
         <div role="tabpanel">
@@ -68,12 +69,12 @@ else
             {
                 case MailTab.Server:
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label" for="smtp-host">@R("Web_MailServer_Host")</label>
+                        <label class="settings-field-label" for="smtp-host">@R("Web_MailServer_Host") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.Host)" /></label>
                         <input id="smtp-host" class="edit-input mail-server__wide" placeholder="smtp.example.com" @bind="VM.Settings.Host" />
                     </div>
                     <div class="settings-row settings-row-spaced">
                         <label class="settings-field-label">
-                            @R("Web_MailServer_Security")
+                            @R("Web_MailServer_Security") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.Security)" />
                             <InfoButton Text="@R("Web_MailServer_Security_Help")" />
                         </label>
                         <select id="smtp-security" class="edit-input mail-server__select" aria-label="@R("Web_MailServer_Security")" @bind="VM.Settings.Security" @bind:after="VM.Settings.ApplySecurityDefaultPort">
@@ -84,14 +85,14 @@ else
                         </select>
                     </div>
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label" for="smtp-port">@R("Web_MailServer_Port")</label>
+                        <label class="settings-field-label" for="smtp-port">@R("Web_MailServer_Port") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.Port)" /></label>
                         <input id="smtp-port" type="number" min="1" max="65535" class="edit-input settings-number" @bind="VM.Settings.Port" />
                     </div>
                     break;
 
                 case MailTab.Auth:
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label">@R("Web_MailServer_AuthMode")</label>
+                        <label class="settings-field-label">@R("Web_MailServer_AuthMode") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.AuthMode)" /></label>
                         <select id="smtp-auth" class="edit-input mail-server__select" aria-label="@R("Web_MailServer_AuthMode")" @bind="VM.Settings.AuthMode">
                             <option value="@SmtpAuthMode.Password">@R("Web_MailServer_Auth_Password")</option>
                             <option value="@SmtpAuthMode.None">@R("Web_MailServer_Auth_None")</option>
@@ -100,12 +101,12 @@ else
                     @if (VM.Settings.AuthMode == SmtpAuthMode.Password)
                     {
                         <div class="settings-row settings-row-spaced">
-                            <label class="settings-field-label" for="smtp-user">@R("Web_MailServer_Username")</label>
+                            <label class="settings-field-label" for="smtp-user">@R("Web_MailServer_Username") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.Username)" /></label>
                             <input id="smtp-user" class="edit-input mail-server__wide" autocomplete="off" @bind="VM.Settings.Username" />
                         </div>
                         <div class="settings-row settings-row-spaced">
                             <label class="settings-field-label" for="smtp-password">
-                                @R("Web_MailServer_Password")
+                                @R("Web_MailServer_Password") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.NewPassword)" />
                                 <InfoButton Text="@R("Web_MailServer_Password_Help")" />
                             </label>
                             <input id="smtp-password" type="password" class="edit-input mail-server__wide" autocomplete="new-password"
@@ -117,30 +118,30 @@ else
 
                 case MailTab.Sender:
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label" for="smtp-from">@R("Web_MailServer_FromAddress")</label>
+                        <label class="settings-field-label" for="smtp-from">@R("Web_MailServer_FromAddress") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.FromAddress)" /></label>
                         <input id="smtp-from" type="email" class="edit-input mail-server__wide" placeholder="files@example.com" @bind="VM.Settings.FromAddress" />
                     </div>
                     <div class="settings-row settings-row-spaced">
                         <label class="settings-field-label" for="smtp-from-name">
-                            @R("Web_MailServer_FromName")
+                            @R("Web_MailServer_FromName") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.FromName)" />
                             <InfoButton Text="@R("Web_MailServer_FromName_Help")" />
                         </label>
                         <input id="smtp-from-name" class="edit-input mail-server__wide" @bind="VM.Settings.FromName" />
                     </div>
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label" for="smtp-reply">@R("Web_MailServer_ReplyTo")</label>
+                        <label class="settings-field-label" for="smtp-reply">@R("Web_MailServer_ReplyTo") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.ReplyTo)" /></label>
                         <input id="smtp-reply" type="email" class="edit-input mail-server__wide" @bind="VM.Settings.ReplyTo" />
                     </div>
                     break;
 
                 default:
                     <div class="settings-row settings-row-spaced">
-                        <label class="settings-field-label" for="smtp-timeout">@R("Web_MailServer_Timeout")</label>
+                        <label class="settings-field-label" for="smtp-timeout">@R("Web_MailServer_Timeout") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.TimeoutSeconds)" /></label>
                         <input id="smtp-timeout" type="number" min="5" max="300" class="edit-input settings-number" @bind="VM.Settings.TimeoutSeconds" />
                     </div>
                     <div class="settings-row settings-row-spaced">
                         <label class="settings-field-label" for="smtp-rate">
-                            @R("Web_MailServer_MaxPerMinute")
+                            @R("Web_MailServer_MaxPerMinute") <UnsavedMark Mark="@VM.Baseline.Mark(v => v.Settings.MaxMailsPerMinute)" />
                             <InfoButton Text="@R("Web_MailServer_MaxPerMinute_Help")" />
                         </label>
                         <input id="smtp-rate" type="number" min="1" max="1000" class="edit-input settings-number" @bind="VM.Settings.MaxMailsPerMinute" />
@@ -149,9 +150,6 @@ else
             }
         </div>
 
-        <div class="settings-actions">
-            <button type="button" class="btn-primary" disabled="@VM.IsSaving" @onclick="SaveAsync">@Resources.Web_Settings_Button_Save</button>
-        </div>
     </div>
 
     <div class="detail-section mail-server">
@@ -179,12 +177,24 @@ else
             </div>
         }
     </div>
+
+    @* The server settings save through the banner; the test mail uses the values as entered. *@
+    <SaveBanner Dirty="@VM.HasUnsavedChanges" ShowOffLegend="@VM.Baseline.HasSwitchedOff" OnSave="SaveAsync" OnDiscard="VM.Discard" />
 }
 
 @code {
     private enum MailTab { Server, Auth, Sender, Delivery }
 
     private MailTab _tab = MailTab.Server;
+
+    // A sub-tab whose fields changed carries the dot too, so an edit is found after switching away.
+    private ChangeMark TabMark(MailTab tab) => tab switch
+    {
+        MailTab.Server => VM.Baseline.Mark(v => (v.Settings.Host, v.Settings.Security, v.Settings.Port)),
+        MailTab.Auth => VM.Baseline.Mark(v => (v.Settings.AuthMode, v.Settings.Username, v.NewPassword)),
+        MailTab.Sender => VM.Baseline.Mark(v => (v.Settings.FromAddress, v.Settings.FromName, v.Settings.ReplyTo)),
+        _ => VM.Baseline.Mark(v => (v.Settings.TimeoutSeconds, v.Settings.MaxMailsPerMinute)),
+    };
 
     protected override Task OnInitializedAsync() => VM.LoadAsync();
 

@@ -1,3 +1,4 @@
+using Kaimo_File_Server.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 
@@ -22,7 +23,10 @@ public partial class Settings
     private SettingsTab _activeTab = SettingsTab.Language;
     private bool _initialLoadComplete;
 
-    // Where the user wanted to go while the "File services" tab had unsaved changes.
+    // The active tab's save banner registers here; unsaved changes are asked about before leaving.
+    private readonly UnsavedChangesGuard _guard = new();
+
+    // Where the user wanted to go while the tab had unsaved changes.
     private bool _leavePending;
     private SettingsTab? _pendingTab;
     private string? _pendingUrl;
@@ -101,12 +105,11 @@ public partial class Settings
         _ => VM.CanManageSettings,
     };
 
-    private bool HasUnsavedFileServices =>
-        _initialLoadComplete && _activeTab == SettingsTab.DataServices && VM.HasUnsavedFileServiceChanges;
+    private bool HasUnsavedChanges => _initialLoadComplete && _guard.IsDirty;
 
     private async Task SwitchTab(SettingsTab tab)
     {
-        if (tab != _activeTab && HasUnsavedFileServices)
+        if (tab != _activeTab && HasUnsavedChanges)
         {
             (_leavePending, _pendingTab, _pendingUrl) = (true, tab, null);
             return;
@@ -116,7 +119,7 @@ public partial class Settings
 
     private void OnBeforeInternalNavigation(LocationChangingContext context)
     {
-        if (!HasUnsavedFileServices) return;
+        if (!HasUnsavedChanges) return;
         context.PreventNavigation();
         (_leavePending, _pendingTab, _pendingUrl) = (true, null, context.TargetLocation);
         StateHasChanged();
@@ -126,17 +129,18 @@ public partial class Settings
 
     private async Task DiscardAndLeave()
     {
-        VM.DiscardFileServiceChanges();
+        await _guard.DiscardAsync();
         await ContinueLeavingAsync();
     }
 
     // A failed save keeps the user here with the error toast and the changes intact.
     private async Task SaveAndLeave()
     {
-        if ((await VM.SaveFileServicesAsync()).Saved)
-            await ContinueLeavingAsync();
-        else
+        await _guard.SaveAsync();
+        if (_guard.IsDirty)
             StayOnTab();
+        else
+            await ContinueLeavingAsync();
     }
 
     private async Task ContinueLeavingAsync()

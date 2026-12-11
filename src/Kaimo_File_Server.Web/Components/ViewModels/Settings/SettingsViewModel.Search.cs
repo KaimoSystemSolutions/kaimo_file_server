@@ -68,7 +68,7 @@ public partial class SettingsViewModel
         try
         {
             var state = await _searchAdmin.GetStateAsync();
-            SearchEngineSelected = state.Engine;
+            SearchBaseline.Rebase(() => SearchEngineSelected = state.Engine);
             // Elasticsearch is not probed while the local index is selected.
             SearchEsReachable = state.Engine != SearchEngine.Local && state.Reachable;
             SearchActiveEngine = state.Effective ? state.Engine : SearchEngine.Filename;

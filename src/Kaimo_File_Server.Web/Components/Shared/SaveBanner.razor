@@ -1,0 +1,143 @@
+@using Kaimo_File_Server.Core.Language
+@implements IDisposable
+
+@*
+    Save banner of a settings form (DESIGN_SPEC §10.3): docked at the bottom of the scrolling
+    pane, it slides in once a value differs from the stored state and out again when the change
+    is saved, discarded or edited back. Consequences the user should confirm are collected into
+    one list shown at Save, never while editing. The outcome itself is a toast of the owner.
+*@
+
+@{ var visible = IsVisible; }
+<div class="save-banner-dock @(visible ? "save-banner-dock--visible" : "")" inert="@(!visible)">
+    <div class="save-banner @(InvalidText is null ? "" : "save-banner--invalid")" role="region" aria-label="@R("Web_SaveBanner_Label")">
+        <span class="save-banner__state" aria-live="polite">
+            @if (InvalidText is not null)
+            {
+                <span class="save-banner__error">@InvalidText</span>
+            }
+            else if (visible)
+            {
+                <span class="save-banner__item">
+                    <span class="change-dot change-dot--changed" aria-hidden="true"></span>
+                    <span>@(Summary ?? R("Web_SaveBanner_Unsaved"))</span>
+                </span>
+            }
+            @if (visible && ShowOffLegend)
+            {
+                <span class="save-banner__item save-banner__legend">
+                    <span class="change-dot change-dot--off" aria-hidden="true"></span>
+                    <span>@R("Web_SaveBanner_LegendOff")</span>
+                </span>
+            }
+        </span>
+        <button type="button" class="btn btn-secondary save-banner__discard" disabled="@(!visible || _saving)" @onclick="DiscardNowAsync">@Resources.Web_FileServices_Discard</button>
+        <button type="button" class="btn btn-primary save-banner__save" disabled="@(!CanSave)" @onclick="RequestSave">@Resources.Web_Settings_Button_Save</button>
+    </div>
+</div>
+
+@* Browser close/reload with unsaved changes asks natively; tab switches and in-app navigation are the page's job (UnsavedChangesGuard). *@
+<NavigationLock ConfirmExternalNavigation="@visible" />
+
+@if (_confirm is { } warnings)
+{
+    <div class="modal-backdrop" @onclick="CancelConfirm">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="save-confirm-title" @onclick:stopPropagation="true">
+            <h3 class="modal-title" id="save-confirm-title">@R("Web_SaveBanner_ConfirmTitle")</h3>
+            <p class="modal-text">@R("Web_SaveBanner_ConfirmText")</p>
+            <ul class="save-banner__warnings">
+                @foreach (var warning in warnings)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CancelConfirm">@Resources.Web_Common_Cancel</button>
+                <button type="button" class="btn btn-danger" @onclick="ConfirmSave">@R("Web_SaveBanner_ConfirmSave")</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The form differs from the stored state.</summary>
+    [Parameter] public bool Dirty { get; set; }
+
+    /// <summary>What is unsaved, e.g. "3 changes not saved yet · SMB"; a generic text when null.</summary>
+    [Parameter] public string? Summary { get; set; }
+
+    /// <summary>A validation problem that blocks saving; shown instead of the summary.</summary>
+    [Parameter] public string? InvalidText { get; set; }
+
+    /// <summary>Adds the legend for the red "switched off" outline used by the form.</summary>
+    [Parameter] public bool ShowOffLegend { get; set; }
+
+    /// <summary>Consequences to confirm before saving; read when Save is pressed.</summary>
+    [Parameter] public Func<IReadOnlyList<string>>? Warnings { get; set; }
+
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnDiscard { get; set; }
+
+    [CascadingParameter] public UnsavedChangesGuard? Guard { get; set; }
+
+    private IReadOnlyList<string>? _confirm;
+    private bool _saving;
+
+    internal bool IsVisible => Dirty || InvalidText is not null;
+    internal bool CanSave => Dirty && InvalidText is null && !_saving;
+    internal IReadOnlyList<string> CurrentWarnings() => Warnings?.Invoke() ?? [];
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+
+    /// <summary>Banner summary such as "3 changes not saved yet · SMB, WebDAV".</summary>
+    /// <param name="count">Number of changed values.</param>
+    /// <param name="where">Optional list of the sections holding them.</param>
+    public static string UnsavedCount(int count, string? where = null)
+    {
+        var text = count == 1 ? R("Web_SaveBanner_UnsavedCountOne") : string.Format(R("Web_SaveBanner_UnsavedCount"), count);
+        return string.IsNullOrEmpty(where) ? text : $"{text} · {where}";
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Guard is not null) Guard.Active = this;
+    }
+
+    private Task RequestSave()
+    {
+        if (!CanSave) return Task.CompletedTask;
+        var warnings = CurrentWarnings();
+        if (warnings.Count == 0) return SaveNowAsync();
+        _confirm = warnings;
+        return Task.CompletedTask;
+    }
+
+    private void CancelConfirm() => _confirm = null;
+
+    private Task ConfirmSave()
+    {
+        _confirm = null;
+        return SaveNowAsync();
+    }
+
+    internal async Task SaveNowAsync()
+    {
+        if (!CanSave) return;
+        _saving = true;
+        try
+        {
+            await OnSave.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    internal Task DiscardNowAsync() => OnDiscard.InvokeAsync();
+
+    public void Dispose()
+    {
+        if (Guard?.Active == this) Guard.Active = null;
+    }
+}

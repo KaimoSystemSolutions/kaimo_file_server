@@ -19,6 +19,7 @@ public sealed partial class AccessSettingsViewModel
     {
         _smbAllowedNetworks = settings.SmbAllowedNetworks.ToList();
         SmbNetworks = string.Join(Environment.NewLine, _smbAllowedNetworks);
+        SmbNetworksBaseline.MarkSaved();
     }
 
     public async Task SaveSmbNetworksAsync()

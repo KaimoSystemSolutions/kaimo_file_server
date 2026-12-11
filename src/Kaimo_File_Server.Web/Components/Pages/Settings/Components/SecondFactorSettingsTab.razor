@@ -35,7 +35,7 @@ else
 
         <div class="admin-compact second-factor-settings">
             <div class="form-group">
-                <label id="second-factor-mode-label">@R("Web_SecondFactor_Settings_Mode")</label>
+                <label id="second-factor-mode-label">@R("Web_SecondFactor_Settings_Mode") <UnsavedMark Mark="@VM.ModeMark" /></label>
                 <div class="toggle-button-group" role="radiogroup" aria-labelledby="second-factor-mode-label">
                     @ModeChoice(SecondFactorMode.Off, "Web_SecondFactor_Mode_Off")
                     @ModeChoice(SecondFactorMode.Optional, "Web_SecondFactor_Mode_Optional")
@@ -46,27 +46,27 @@ else
 
             @if (VM.Mode == SecondFactorMode.Required)
             {
-                @Toggle("Web_SecondFactor_Settings_AppliesToAll", VM.AppliesToAll, v => VM.AppliesToAll = v)
-                @Toggle("Web_SecondFactor_Settings_ManagementRoles", VM.RequireForManagementRoles, v => VM.RequireForManagementRoles = v)
+                @Toggle("Web_SecondFactor_Settings_AppliesToAll", VM.AppliesToAll, v => VM.AppliesToAll = v, VM.Baseline.Mark(p => p.AppliesToAll))
+                @Toggle("Web_SecondFactor_Settings_ManagementRoles", VM.RequireForManagementRoles, v => VM.RequireForManagementRoles = v, VM.Baseline.Mark(p => p.RequireForManagementRoles))
 
                 @if (!VM.AppliesToAll)
                 {
                     <div class="form-group">
-                        <label>@R("Web_AccessRestrictions_Users")</label>
+                        <label>@R("Web_AccessRestrictions_Users") <UnsavedMark Mark="@VM.Baseline.Mark(p => p.UserIds)" /></label>
                         <PrincipalPickerField Mode="SelectionMode.Multiple" Items="VM.UserItems"
                                               OnOpened="RevalidatePrincipals" SelectedIds="VM.UserIds"
                                               SelectedIdsChanged="ids => VM.UserIds = ids.ToList()"
                                               Title="@R("Web_AccessRestrictions_Users")" Placeholder="@R("Web_AccessRestrictions_None")" />
                     </div>
                     <div class="form-group">
-                        <label>@R("Web_AccessRestrictions_Groups")</label>
+                        <label>@R("Web_AccessRestrictions_Groups") <UnsavedMark Mark="@VM.Baseline.Mark(p => p.GroupIds)" /></label>
                         <PrincipalPickerField Mode="SelectionMode.Multiple" Items="VM.GroupItems"
                                               OnOpened="RevalidatePrincipals" SelectedIds="VM.GroupIds"
                                               SelectedIdsChanged="ids => VM.GroupIds = ids.ToList()"
                                               Title="@R("Web_AccessRestrictions_Groups")" Placeholder="@R("Web_AccessRestrictions_None")" />
                     </div>
                     <div class="form-group">
-                        <label>@R("Web_SecondFactor_Settings_Roles")</label>
+                        <label>@R("Web_SecondFactor_Settings_Roles") <UnsavedMark Mark="@VM.Baseline.Mark(p => p.RoleIds)" /></label>
                         <PrincipalPickerField Mode="SelectionMode.Multiple" Items="VM.RoleItems"
                                               OnOpened="RevalidatePrincipals" SelectedIds="VM.RoleIds"
                                               SelectedIdsChanged="ids => VM.RoleIds = ids.ToList()"
@@ -74,7 +74,7 @@ else
                         <span class="form-hint">@R("Web_SecondFactor_Settings_RolesHint")</span>
                     </div>
                     <div class="form-group">
-                        <label>@R("Web_AccessRestrictions_Departments")</label>
+                        <label>@R("Web_AccessRestrictions_Departments") <UnsavedMark Mark="@VM.Baseline.Mark(p => p.DepartmentIds)" /></label>
                         <PrincipalPickerField Mode="SelectionMode.Multiple" Items="VM.DepartmentItems" SelectedIds="VM.DepartmentIds"
                                               SelectedIdsChanged="ids => VM.DepartmentIds = ids.ToList()"
                                               Title="@R("Web_AccessRestrictions_Departments")" Placeholder="@R("Web_AccessRestrictions_None")" />
@@ -86,7 +86,7 @@ else
             @if (VM.Mode != SecondFactorMode.Off)
             {
                 <div class="form-group">
-                    <label for="second-factor-issuer">@R("Web_SecondFactor_Settings_Issuer")</label>
+                    <label for="second-factor-issuer">@R("Web_SecondFactor_Settings_Issuer") <UnsavedMark Mark="@VM.Baseline.Mark(p => p.Issuer)" /></label>
                     <input id="second-factor-issuer" class="edit-input" maxlength="@SecondFactorPolicy.MaxIssuerLength" @bind="VM.Issuer" />
                     <span class="form-hint">@R("Web_SecondFactor_Settings_IssuerHint")</span>
                 </div>
@@ -97,10 +97,9 @@ else
             @string.Format(R("Web_SecondFactor_Settings_Counts"), VM.EnrolledCount, VM.RequiredCount, VM.RequiredNotEnrolledCount)
         </p>
 
-        <div class="settings-actions">
-            <button type="button" class="btn btn-primary" disabled="@VM.IsSaving" @onclick="VM.SaveAsync">@Resources.Web_Settings_Button_Save</button>
-        </div>
     </div>
+
+    <SaveBanner Dirty="@VM.HasUnsavedChanges" ShowOffLegend="@VM.HasSwitchedOff" OnSave="VM.SaveAsync" OnDiscard="VM.Discard" />
 }
 
 @code {
@@ -119,9 +118,9 @@ else
                  class="toggle-btn @(VM.Mode == mode ? "toggle-btn--active" : null)"
                  disabled="@VM.IsSaving" @onclick="() => VM.Mode = mode">@R(labelKey)</button>;
 
-    private RenderFragment Toggle(string labelKey, bool value, Action<bool> set) =>
+    private RenderFragment Toggle(string labelKey, bool value, Action<bool> set, ChangeMark mark) =>
         @<div class="toggle-row">
-            <span class="toggle-label-text">@R(labelKey)</span>
+            <span class="toggle-label-text">@R(labelKey) <UnsavedMark Mark="mark" /></span>
             <label class="toggle-switch">
                 <input type="checkbox" checked="@value" aria-label="@R(labelKey)"
                        @onchange="e => set(e.Value is true)" />

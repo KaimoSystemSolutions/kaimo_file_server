@@ -1,9 +1,16 @@
 @using Kaimo_File_Server.Web.Components.ViewModels
 @inject FileServiceAccessViewModel Access
 
-@* "Service access" tab: who may use which file service. Every checkbox saves at once (toast). *@
+@* "Service access" tab: who may use which file service. Edits are a working copy saved through the save banner (toast). *@
 
-<UserServiceMatrix Access="Access" VM="VM" />
+<UserServiceMatrix Access="Access" VM="VM" OnChanged="StateHasChanged" />
+
+<SaveBanner Dirty="@Access.HasUnsavedChanges"
+            Summary="@SaveBanner.UnsavedCount(Access.ChangeCount)"
+            ShowOffLegend="@Access.HasRevocations"
+            Warnings="Access.RevocationWarnings"
+            OnSave="Access.SaveAsync"
+            OnDiscard="Access.Discard" />
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;

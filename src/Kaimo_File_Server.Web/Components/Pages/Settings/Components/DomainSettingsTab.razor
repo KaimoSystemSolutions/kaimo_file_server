@@ -34,18 +34,19 @@ else
         else
         {
             <div class="domain-list">
-                <span class="domain-list__head">@R("Web_DomainSettings_Default")</span>
-                <span class="domain-list__head">@R("Web_DomainSettings_Address")</span>
+                <span class="domain-list__head">@R("Web_DomainSettings_Default") <UnsavedMark Mark="@VM.DefaultDomainMark" /></span>
+                <span class="domain-list__head">@R("Web_DomainSettings_Address") <UnsavedMark Mark="@VM.DomainsBaseline.Mark(d => d.Addresses)" /></span>
                 <span></span>
                 @for (int i = 0; i < VM.Addresses.Count; i++)
                 {
                     var index = i;
-                    <input type="radio" name="default-domain" class="domain-list__radio"
-                           aria-label="@R("Web_DomainSettings_Default")"
-                           checked="@(VM.DefaultIndex == index)" @onchange="() => VM.DefaultIndex = index" />
-                    <input type="url" class="edit-input" placeholder="https://files.example.com"
+                    <span class="domain-list__radio @(VM.DefaultIndex == index ? VM.DefaultDomainMark.RingClass() : "")">
+                        <input type="radio" name="default-domain" aria-label="@R("Web_DomainSettings_Default")"
+                               checked="@(VM.DefaultIndex == index)" @onchange="() => VM.DefaultIndex = index" />
+                    </span>
+                    <input type="url" class="edit-input @VM.DomainMark(VM.Addresses[index]).RingClass()" placeholder="https://files.example.com"
                            aria-label="@R("Web_DomainSettings_Address")"
-                           value="@VM.Addresses[index]" @onchange="e => VM.Addresses[index] = e.Value?.ToString() ?? string.Empty" />
+                           value="@VM.Addresses[index]" @oninput="e => VM.Addresses[index] = e.Value?.ToString() ?? string.Empty" />
                     <button type="button" class="btn-icon btn-icon--danger" title="@R("Web_Button_Delete")"
                             aria-label="@R("Web_Button_Delete")" @onclick="() => VM.RemoveAddress(index)">
                         @Icons.SVG("trash.svg", new SvgOptions(Width: 14, Height: 14))
@@ -58,10 +59,9 @@ else
             @R("Web_DomainSettings_Add")
         </button>
 
-        <div class="settings-actions">
-            <button type="button" class="btn-primary" disabled="@VM.IsSaving" @onclick="VM.SaveDomainsAsync">@Resources.Web_Settings_Button_Save</button>
-        </div>
     </div>
+
+    <SaveBanner Dirty="@VM.HasUnsavedDomains" OnSave="VM.SaveDomainsAsync" OnDiscard="VM.DiscardDomains" />
 }
 
 @code {

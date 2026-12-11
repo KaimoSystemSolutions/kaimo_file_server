@@ -146,3 +146,10 @@
         display: none;
     }
 }
+
+/* Carries the change outline of its checkbox (yellow = changed, red = access taken away):
+   no padding, so the outline lies right on the edge of the box. */
+.fs-check {
+    display: inline-flex;
+    border-radius: var(--radius-control);
+}

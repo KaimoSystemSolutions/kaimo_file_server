@@ -1,14 +1,36 @@
 @* Groups the regional preferences — interface language, server time zone and date
-   display format — into a single settings category, each shown as its own section. *@
+   display format — into a single settings category, each shown as its own section.
+   All three are saved together through the save banner; the page then reloads so the
+   new culture and display format apply everywhere. *@
+@inject NavigationManager Nav
 
 <div class="region-settings">
-    <LanguageSettings VM="VM" />
+    <LanguageSettings VM="VM" OnChanged="StateHasChanged" />
     <div class="region-section-divider"></div>
-    <TimeZoneSettings VM="VM" />
+    <TimeZoneSettings VM="VM" OnChanged="StateHasChanged" />
     <div class="region-section-divider"></div>
-    <DateFormatSettings VM="VM" />
+    <DateFormatSettings VM="VM" OnChanged="StateHasChanged" />
 </div>
+
+<SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.Region)"
+            ShowOffLegend="@VM.HasSwitchedOff(SettingsForm.Region)"
+            OnSave="SaveAsync"
+            OnDiscard="() => VM.DiscardForm(SettingsForm.Region)" />
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
+
+    private bool _reload;
+
+    private async Task SaveAsync() => _reload = await VM.SaveFormAsync(SettingsForm.Region);
+
+    // Reload only once the banner has rendered as clean: until then the page and the browser
+    // still ask about unsaved changes. The yield lets the banner's own after-render run first.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_reload) return;
+        _reload = false;
+        await Task.Yield();
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
 }

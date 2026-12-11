@@ -191,6 +191,7 @@ public sealed partial class AccessSettingsViewModel(
         var domains = await ServerDomainSettings.LoadAsync(config);
         Addresses = domains.Addresses.ToList();
         DefaultIndex = domains.DefaultIndex;
+        DomainsBaseline.MarkSaved();
     }
 
     // ══════════════════════════════════════════

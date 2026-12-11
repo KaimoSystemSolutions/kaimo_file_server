@@ -26,6 +26,13 @@ public partial class VersioningSettingsTab
 
     private bool Locked => _busy || !CanManage;
 
+    // Unsaved changes for the save banner: the whole form against what was last loaded or saved.
+    private FormBaseline<(VersioningPolicy Policy, long MaxFileSizeMb, string Patterns)>? _baseline;
+
+    private FormBaseline<(VersioningPolicy Policy, long MaxFileSizeMb, string Patterns)> Baseline => _baseline ??= new(
+        () => (_policy, _maxFileSizeMb, _patternsText),
+        v => (_policy, _maxFileSizeMb, _patternsText) = v);
+
     private static string T(string key, string fallback)
         => Resources.ResourceManager.GetString(key) ?? fallback;
 
@@ -36,6 +43,7 @@ public partial class VersioningSettingsTab
         _policy = policy;
         _maxFileSizeMb = policy.MaxFileSizeBytes / Mb;
         _patternsText = string.Join('\n', policy.ExcludePatterns);
+        Baseline.MarkSaved();
     }
 
     private void RestoreDefaultPatterns()

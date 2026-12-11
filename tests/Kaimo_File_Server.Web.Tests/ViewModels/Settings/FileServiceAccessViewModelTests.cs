@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Repositories.Identity;
@@ -69,33 +69,159 @@ public sealed class FileServiceAccessViewModelTests
         Assert.Empty(vm.Rows);
     }
 
+    // The matrix is a working copy: a click changes nothing stored, the tab's save banner
+    // writes every change at once (DESIGN_SPEC §10.3: one toast for the outcome).
     [Fact]
-    public async Task Set_SavesTheUsersFlags()
+    public async Task Set_ChangesOnlyTheWorkingCopy()
     {
         var vm = Create();
         await vm.LoadAsync();
         var alice = vm.Rows.Single(r => r.Username == "alice");
 
-        await vm.SetAsync(alice, UserServiceAccess.Smb, false);
+        vm.Set(alice, UserServiceAccess.Smb, false);
 
-        _users.Verify(u => u.UpdateServiceAccessAsync(_alice.Id, UserServiceAccess.All & ~UserServiceAccess.Smb));
+        _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
         Assert.False(alice.Has(UserServiceAccess.Smb));
-        Assert.Equal(1, vm.CountAllowed(UserServiceAccess.Smb));
+        Assert.True(alice.IsChanged(UserServiceAccess.Smb));
+        Assert.True(alice.IsRevoked(UserServiceAccess.Smb));
+        Assert.False(alice.IsChanged(UserServiceAccess.App));
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.Equal(1, vm.ChangeCount);
+        Assert.Empty(_toasts.Toasts);
     }
 
     [Fact]
-    public async Task Set_FailedSave_RevertsTheRow()
+    public async Task Set_BackToTheStoredValue_IsNotAChange()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+        var alice = vm.Rows.Single(r => r.Username == "alice");
+
+        vm.Set(alice, UserServiceAccess.Smb, false);
+        vm.Set(alice, UserServiceAccess.Smb, true);
+
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.False(alice.IsChanged(UserServiceAccess.Smb));
+    }
+
+    [Fact]
+    public async Task CountAllowed_CountsTheStoredState()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+        var alice = vm.Rows.Single(r => r.Username == "alice");
+
+        vm.Set(alice, UserServiceAccess.Smb, false);
+
+        Assert.Equal(2, vm.CountAllowed(UserServiceAccess.Smb));
+    }
+
+    [Fact]
+    public async Task Save_WritesEveryChangedRowAndTheDefault_WithOneToast()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+        var alice = vm.Rows.Single(r => r.Username == "alice");
+        var self = vm.Rows.Single(r => r.IsSelf);
+        vm.Set(alice, UserServiceAccess.Smb, false);
+        vm.Set(self, UserServiceAccess.App, false);
+        vm.SetDefault(UserServiceAccess.Smb, true);
+
+        var saved = await vm.SaveAsync();
+
+        Assert.True(saved);
+        _users.Verify(u => u.UpdateServiceAccessAsync(_alice.Id, UserServiceAccess.All & ~UserServiceAccess.Smb));
+        _users.Verify(u => u.UpdateServiceAccessAsync(_actor.Id, UserServiceAccess.All & ~UserServiceAccess.App));
+        _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Exactly(2));
+        _config.Verify(c => c.SetAsync(ServiceAccessGate.DefaultAccessKey,
+            (int)(UserServiceAccess.App | UserServiceAccess.Web | UserServiceAccess.Smb)));
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.Equal(1, vm.CountAllowed(UserServiceAccess.Smb));
+        var toast = Assert.Single(_toasts.Toasts);
+        Assert.Equal(ToastType.Success, toast.Type);
+        Assert.Equal(string.Format(Resources.ResourceManager.GetString("Web_ServiceAccess_Saved")!, 3), toast.Text);
+    }
+
+    [Fact]
+    public async Task Save_WithoutChanges_DoesNothing()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+
+        Assert.False(await vm.SaveAsync());
+
+        _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
+        Assert.Empty(_toasts.Toasts);
+    }
+
+    [Fact]
+    public async Task Save_Failure_KeepsTheWorkingCopy_AndShowsErrorToast()
     {
         _users.Setup(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()))
             .ThrowsAsync(new InvalidOperationException("db down"));
         var vm = Create();
         await vm.LoadAsync();
         var alice = vm.Rows.Single(r => r.Username == "alice");
+        vm.Set(alice, UserServiceAccess.App, false);
 
-        await vm.SetAsync(alice, UserServiceAccess.App, false);
+        var saved = await vm.SaveAsync();
 
-        Assert.True(alice.Has(UserServiceAccess.App));
+        Assert.False(saved);
+        Assert.False(alice.Has(UserServiceAccess.App));
+        Assert.True(vm.HasUnsavedChanges);
         Assert.NotNull(vm.ErrorMessage);
+        Assert.Equal(ToastType.Error, Assert.Single(_toasts.Toasts).Type);
+    }
+
+    [Fact]
+    public async Task Discard_RestoresTheStoredState()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+        var alice = vm.Rows.Single(r => r.Username == "alice");
+        vm.Set(alice, UserServiceAccess.WebDav, false);
+        vm.SetDefault(UserServiceAccess.Smb, true);
+
+        vm.Discard();
+
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(alice.Has(UserServiceAccess.WebDav));
+        Assert.False(vm.DefaultAccess.HasFlag(UserServiceAccess.Smb));
+    }
+
+    [Fact]
+    public async Task SetDefault_IsAChange_AndRevokingIsMarked()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+
+        vm.SetDefault(UserServiceAccess.App, false);
+
+        Assert.True(vm.IsDefaultChanged(UserServiceAccess.App));
+        Assert.True(vm.IsDefaultRevoked(UserServiceAccess.App));
+        Assert.False(vm.IsDefaultChanged(UserServiceAccess.Web));
+        _config.Verify(c => c.SetAsync(ServiceAccessGate.DefaultAccessKey, It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RevocationWarnings_ListUsersLosingAccess_PerService()
+    {
+        var vm = Create();
+        await vm.LoadAsync();
+        var alice = vm.Rows.Single(r => r.Username == "alice");
+        var self = vm.Rows.Single(r => r.IsSelf);
+        vm.Set(alice, UserServiceAccess.Smb, false);
+        vm.Set(self, UserServiceAccess.Smb, false);
+        vm.Set(alice, UserServiceAccess.App, false);
+
+        var warnings = vm.RevocationWarnings();
+
+        var format = Resources.ResourceManager.GetString("Web_ServiceAccess_WarnRevoked")!;
+        Assert.Equal(
+        [
+            string.Format(format, Resources.Web_FileServices_Service_App, "Alice"),
+            string.Format(format, Resources.Web_FileServices_Service_Smb, "Admin, Alice"),
+        ], warnings);
     }
 
     [Fact]
@@ -105,10 +231,10 @@ public sealed class FileServiceAccessViewModelTests
         await vm.LoadAsync();
         var admin = vm.Rows.Single(r => r.IsAdmin);
 
-        await vm.SetAsync(admin, UserServiceAccess.Web, false);
+        vm.Set(admin, UserServiceAccess.Web, false);
 
         Assert.True(admin.Has(UserServiceAccess.Web));
-        _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
+        Assert.False(vm.HasUnsavedChanges);
     }
 
     [Fact]
@@ -120,10 +246,10 @@ public sealed class FileServiceAccessViewModelTests
         Assert.False(self.IsAdmin);
         Assert.True(self.IsSelf);
 
-        await vm.SetAsync(self, UserServiceAccess.Web, false);
+        vm.Set(self, UserServiceAccess.Web, false);
 
         Assert.True(self.IsLocked(UserServiceAccess.Web));
-        _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
+        Assert.False(vm.HasUnsavedChanges);
     }
 
     [Fact]
@@ -133,76 +259,37 @@ public sealed class FileServiceAccessViewModelTests
         await vm.LoadAsync();
         var self = vm.Rows.Single(r => r.IsSelf);
 
-        await vm.SetAsync(self, UserServiceAccess.App, false);
+        vm.Set(self, UserServiceAccess.App, false);
+        await vm.SaveAsync();
 
         Assert.False(self.IsLocked(UserServiceAccess.App));
         _users.Verify(u => u.UpdateServiceAccessAsync(_actor.Id, UserServiceAccess.All & ~UserServiceAccess.App));
     }
 
     [Fact]
-    public async Task SetDefault_WritesTheConfig_AndLeavesUsersAlone()
-    {
-        var vm = Create();
-        await vm.LoadAsync();
-
-        await vm.SetDefaultAsync(UserServiceAccess.Smb, true);
-
-        _config.Verify(c => c.SetAsync(ServiceAccessGate.DefaultAccessKey,
-            (int)(UserServiceAccess.App | UserServiceAccess.Web | UserServiceAccess.Smb)));
-        _users.Verify(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()), Times.Never);
-    }
-    // Save feedback is a toast (DESIGN_SPEC §10.3): every cell saves at once.
-    [Fact]
-    public async Task Set_Success_ShowsSuccessToast()
+    public async Task Set_WithoutPermission_ChangesNothing()
     {
         var vm = Create();
         await vm.LoadAsync();
         var alice = vm.Rows.Single(r => r.Username == "alice");
+        var denied = Create(canManage: false);
+        await denied.LoadAsync();
 
-        await vm.SetAsync(alice, UserServiceAccess.Smb, false);
+        denied.Set(alice, UserServiceAccess.Smb, false);
 
-        var toast = Assert.Single(_toasts.Toasts);
-        Assert.Equal(ToastType.Success, toast.Type);
-        Assert.Equal(string.Format(Resources.Web_FileServices_Saved_Revoked, "Alice", Resources.Web_FileServices_Service_Smb), toast.Text);
+        Assert.False(denied.HasUnsavedChanges);
+        Assert.True(alice.Has(UserServiceAccess.Smb));
     }
 
-    [Fact]
-    public async Task Set_FailedSave_ShowsErrorToast()
+    [Theory]
+    [InlineData("Web_ServiceAccess_Saved")]
+    [InlineData("Web_ServiceAccess_WarnRevoked")]
+    public void ServiceAccessKeys_ExistInBothCultures(string key)
     {
-        _users.Setup(u => u.UpdateServiceAccessAsync(It.IsAny<Guid>(), It.IsAny<UserServiceAccess>()))
-            .ThrowsAsync(new InvalidOperationException("db down"));
-        var vm = Create();
-        await vm.LoadAsync();
-        var alice = vm.Rows.Single(r => r.Username == "alice");
-
-        await vm.SetAsync(alice, UserServiceAccess.App, false);
-
-        var toast = Assert.Single(_toasts.Toasts);
-        Assert.Equal(ToastType.Error, toast.Type);
-    }
-
-    [Fact]
-    public async Task SetDefault_Failed_RevertsAndShowsErrorToast()
-    {
-        _config.Setup(c => c.SetAsync(ServiceAccessGate.DefaultAccessKey, It.IsAny<int>()))
-            .ThrowsAsync(new InvalidOperationException("db down"));
-        var vm = Create();
-        await vm.LoadAsync();
-
-        await vm.SetDefaultAsync(UserServiceAccess.Smb, true);
-
-        Assert.False(vm.DefaultAccess.HasFlag(UserServiceAccess.Smb));
-        Assert.Equal(ToastType.Error, Assert.Single(_toasts.Toasts).Type);
-    }
-
-    [Fact]
-    public async Task SetDefault_Success_ShowsSuccessToast()
-    {
-        var vm = Create();
-        await vm.LoadAsync();
-
-        await vm.SetDefaultAsync(UserServiceAccess.Smb, true);
-
-        Assert.Equal(ToastType.Success, Assert.Single(_toasts.Toasts).Type);
+        var en = Resources.ResourceManager.GetString(key, new System.Globalization.CultureInfo("en"));
+        var de = Resources.ResourceManager.GetString(key, new System.Globalization.CultureInfo("de"));
+        Assert.False(string.IsNullOrWhiteSpace(en));
+        Assert.False(string.IsNullOrWhiteSpace(de));
+        Assert.NotEqual(en, de);
     }
 }

@@ -14,9 +14,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
 /// <summary>
-/// Backs the per-user file-service matrix on the "File services" settings tab: which user
+/// Backs the per-user file-service matrix on the "Service access" settings tab: which user
 /// may use the client app, the web login, SMB and WebDAV, plus the default applied to newly
-/// created users. Every change is saved at once and reported as a toast. The web cell of administrators and of the
+/// created users. The matrix is a working copy: the tab's save banner writes every change at
+/// once and reports the outcome as one toast. The web cell of administrators and of the
 /// actor's own row is not editable (see <see cref="ServiceAccessGate.IsLocked"/>).
 /// Requires global <see cref="ManagementPermission.EnableDisableUsers"/>.
 /// </summary>
@@ -35,7 +36,7 @@ public sealed class FileServiceAccessViewModel(
     public static readonly UserServiceAccess[] Services =
         [UserServiceAccess.App, UserServiceAccess.Web, UserServiceAccess.Smb, UserServiceAccess.WebDav];
 
-    /// <summary>One user row; <see cref="Access"/> reflects what is stored.</summary>
+    /// <summary>One user row; <see cref="Access"/> is the working copy, <see cref="SavedAccess"/> what is stored.</summary>
     public sealed class Row(User user, bool isAdmin, bool isSelf = false)
     {
         public User User { get; } = user;
@@ -46,6 +47,13 @@ public sealed class FileServiceAccessViewModel(
         /// <summary>The row is the signed-in actor's own account.</summary>
         public bool IsSelf { get; } = isSelf;
         public UserServiceAccess Access { get; set; } = user.ServiceAccess;
+        public UserServiceAccess SavedAccess { get; set; } = user.ServiceAccess;
+
+        /// <summary>The cell differs from the stored state.</summary>
+        public bool IsChanged(UserServiceAccess service) => ((Access ^ SavedAccess) & service) != 0;
+
+        /// <summary>Saving would take the service away from this user.</summary>
+        public bool IsRevoked(UserServiceAccess service) => SavedAccess.HasFlag(service) && !Access.HasFlag(service);
 
         /// <summary>Whether the cell is not editable (see <see cref="ServiceAccessGate.IsLocked"/>).</summary>
         public bool IsLocked(UserServiceAccess service) => ServiceAccessGate.IsLocked(service, IsAdmin, IsSelf);
@@ -53,9 +61,13 @@ public sealed class FileServiceAccessViewModel(
         /// <summary>Resource key explaining why the web cell is locked.</summary>
         public string LockReasonKey => IsAdmin ? "Web_FileServices_AdminLocked" : "Web_FileServices_SelfLocked";
 
-        /// <summary>Effective access: administrators always keep the web login.</summary>
+        /// <summary>Effective access in the working copy: administrators always keep the web login.</summary>
         public bool Has(UserServiceAccess service)
             => (IsAdmin && service == UserServiceAccess.Web) || Access.HasFlag(service);
+
+        /// <summary>Effective access in the stored state.</summary>
+        public bool HasSaved(UserServiceAccess service)
+            => (IsAdmin && service == UserServiceAccess.Web) || SavedAccess.HasFlag(service);
     }
 
     public bool IsLoading { get; private set; } = true;
@@ -65,6 +77,7 @@ public sealed class FileServiceAccessViewModel(
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
     public UserServiceAccess DefaultAccess { get; private set; } = UserServiceAccess.All;
+    private UserServiceAccess _savedDefaultAccess = UserServiceAccess.All;
 
     public async Task LoadAsync()
     {
@@ -87,7 +100,7 @@ public sealed class FileServiceAccessViewModel(
                 .OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(u => new Row(u, adminIds.Contains(u.Id), u.Id == actor!.User.Id))
                 .ToList();
-            DefaultAccess = (UserServiceAccess)await config.GetIntAsync(
+            DefaultAccess = _savedDefaultAccess = (UserServiceAccess)await config.GetIntAsync(
                 ServiceAccessGate.DefaultAccessKey, (int)UserServiceAccess.All) & UserServiceAccess.All;
         }
         catch (Exception ex)
@@ -101,8 +114,8 @@ public sealed class FileServiceAccessViewModel(
         }
     }
 
-    /// <summary>Users that may use <paramref name="service"/> by their own switch (admins always count for web).</summary>
-    public int CountAllowed(UserServiceAccess service) => Rows.Count(r => r.Has(service));
+    /// <summary>Users that may use <paramref name="service"/> in the stored state (admins always count for web).</summary>
+    public int CountAllowed(UserServiceAccess service) => Rows.Count(r => r.HasSaved(service));
 
     /// <summary>Rows whose name or username contains <paramref name="filter"/>.</summary>
     public IEnumerable<Row> Filter(string? filter) => string.IsNullOrWhiteSpace(filter)
@@ -110,51 +123,109 @@ public sealed class FileServiceAccessViewModel(
         : Rows.Where(r => r.Name.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
                        || r.Username.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
-    /// <summary>Switches one service for one user and saves it; reverts the row on failure.</summary>
-    public async Task SetAsync(Row row, UserServiceAccess service, bool allowed)
-    {
-        ErrorMessage = null;
-        if (!CanManage || row.IsLocked(service)) return;
+    // ── Working copy ──
 
-        var previous = row.Access;
-        row.Access = allowed ? previous | service : previous & ~service;
-        try
-        {
-            await users.UpdateServiceAccessAsync(row.Id, row.Access);
-            // Cached WebDAV Basic logins would otherwise outlive the change for up to a minute.
-            if (cache is not null)
-                WebDavBasicAuthenticationHandler.Invalidate(cache, row.Id);
-            logger.LogInformation("File service {Service} set to {Allowed} for user {User}", service, allowed, row.Username);
-            toasts?.Show(string.Format(allowed ? Resources.Web_FileServices_Saved_Allowed : Resources.Web_FileServices_Saved_Revoked,
-                row.Name, ServiceName(service)), ToastType.Success);
-        }
-        catch (Exception ex)
-        {
-            row.Access = previous;
-            logger.LogError(ex, "Saving file service {Service} for user {User} failed", service, row.Username);
-            ReportFailure();
-        }
+    /// <summary>Number of cells (user rows and default row) that differ from the stored state.</summary>
+    public int ChangeCount
+        => Rows.Sum(r => Services.Count(r.IsChanged)) + Services.Count(IsDefaultChanged);
+
+    public bool HasUnsavedChanges => ChangeCount > 0;
+
+    public bool IsDefaultChanged(UserServiceAccess service) => ((DefaultAccess ^ _savedDefaultAccess) & service) != 0;
+
+    public bool IsDefaultRevoked(UserServiceAccess service)
+        => _savedDefaultAccess.HasFlag(service) && !DefaultAccess.HasFlag(service);
+
+    /// <summary>Any cell would take a service away when saved (red mark, legend in the banner).</summary>
+    public bool HasRevocations
+        => Rows.Any(r => Services.Any(r.IsRevoked)) || Services.Any(IsDefaultRevoked);
+
+    /// <summary>Switches one service for one user in the working copy.</summary>
+    public void Set(Row row, UserServiceAccess service, bool allowed)
+    {
+        if (!CanManage || row.IsLocked(service)) return;
+        row.Access = allowed ? row.Access | service : row.Access & ~service;
     }
 
-    /// <summary>Changes the default for newly created users; existing users stay as they are.</summary>
-    public async Task SetDefaultAsync(UserServiceAccess service, bool allowed)
+    /// <summary>Changes the default for newly created users in the working copy.</summary>
+    public void SetDefault(UserServiceAccess service, bool allowed)
+    {
+        if (!CanManage) return;
+        DefaultAccess = allowed ? DefaultAccess | service : DefaultAccess & ~service;
+    }
+
+    /// <summary>Throws the working copy away.</summary>
+    public void Discard()
+    {
+        foreach (var row in Rows) row.Access = row.SavedAccess;
+        DefaultAccess = _savedDefaultAccess;
+    }
+
+    /// <summary>
+    /// For the save confirmation: per service, the users who lose it, e.g. "SMB: Alice, Bob".
+    /// The default row only affects users created later and is not listed.
+    /// </summary>
+    public IReadOnlyList<string> RevocationWarnings()
+    {
+        var format = Resources.ResourceManager.GetString("Web_ServiceAccess_WarnRevoked") ?? "{0}: {1}";
+        return Services
+            .Select(service => (service, names: Rows.Where(r => r.IsRevoked(service)).Select(r => r.Name).ToList()))
+            .Where(x => x.names.Count > 0)
+            .Select(x => string.Format(format, ServiceName(x.service), string.Join(", ", x.names)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Writes every changed row and the default. Rows that were written count as saved even
+    /// if a later one fails; whatever failed stays in the working copy for another try.
+    /// </summary>
+    /// <returns>True when everything was saved.</returns>
+    public async Task<bool> SaveAsync()
     {
         ErrorMessage = null;
-        if (!CanManage) return;
+        var count = ChangeCount;
+        if (!CanManage || count == 0) return false;
 
-        var previous = DefaultAccess;
-        DefaultAccess = allowed ? previous | service : previous & ~service;
-        try
+        var failed = false;
+        foreach (var row in Rows.Where(r => r.Access != r.SavedAccess))
         {
-            await config.SetAsync(ServiceAccessGate.DefaultAccessKey, (int)DefaultAccess);
-            toasts?.Show(string.Format(Resources.Web_FileServices_DefaultSaved, ServiceName(service)), ToastType.Success);
+            try
+            {
+                await users.UpdateServiceAccessAsync(row.Id, row.Access);
+                // Cached WebDAV Basic logins would otherwise outlive the change for up to a minute.
+                if (cache is not null)
+                    WebDavBasicAuthenticationHandler.Invalidate(cache, row.Id);
+                logger.LogInformation("File services of user {User} set to {Access}", row.Username, row.Access);
+                row.SavedAccess = row.Access;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Saving the file services of user {User} failed", row.Username);
+                failed = true;
+            }
         }
-        catch (Exception ex)
+
+        if (DefaultAccess != _savedDefaultAccess)
         {
-            DefaultAccess = previous;
-            logger.LogError(ex, "Saving the default file services failed");
+            try
+            {
+                await config.SetAsync(ServiceAccessGate.DefaultAccessKey, (int)DefaultAccess);
+                _savedDefaultAccess = DefaultAccess;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Saving the default file services failed");
+                failed = true;
+            }
+        }
+
+        if (failed)
+        {
             ReportFailure();
+            return false;
         }
+        toasts?.Show(string.Format(Resources.ResourceManager.GetString("Web_ServiceAccess_Saved") ?? "{0}", count), ToastType.Success);
+        return true;
     }
 
     private void ReportFailure()

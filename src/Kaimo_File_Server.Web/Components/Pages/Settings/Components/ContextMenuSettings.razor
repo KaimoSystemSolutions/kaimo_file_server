@@ -43,7 +43,7 @@
                                 @onclick="() => VM.SelectPreviewScope(s)">
                                 <span class="ctx-col-ico">@Icon(ScopeIcon(s), 18)</span>
                                 <span class="ctx-col-nm">@ScopeName(s)</span>
-                                <button class="ctx-box ctx-col-toggle @(full ? "ctx-box--on" : "") @(partial ? "ctx-box--partial" : "")"
+                                <button class="ctx-box ctx-col-toggle @(full ? "ctx-box--on" : "") @(partial ? "ctx-box--partial" : "") @VM.ContextScopeMark(s).RingClass()"
                                         title="@T("Web_Settings_Ctx_ToggleColumn")"
                                         @onclick="() => VM.ToggleColumn(s)" @onclick:stopPropagation="true">
                                     <span class="ctx-check">@Icon("check.svg", 14, 3.4f)</span>
@@ -62,7 +62,7 @@
                                 @onclick="() => VM.ToggleRow(c.Id)">
                                 <div class="ctx-rowlabel-inner">
                                     <span class="ctx-row-ico">@Icon(c.Icon, 15)</span>
-                                    <span class="ctx-row-lab">@c.DisplayLabel</span>
+                                    <span class="ctx-row-lab">@c.DisplayLabel <UnsavedMark Mark="@VM.ContextCommandMark(c.Id)" /></span>
                                     <span class="ctx-row-id">@c.Id</span>
                                 </div>
                             </th>
@@ -78,7 +78,7 @@
                                 {
                                     var on = VM.IsCellOn(c.Id, s);
                                     <td class="ctx-cell @colsel">
-                                        <button class="ctx-box @(on ? "ctx-box--on" : "")"
+                                        <button class="ctx-box @(on ? "ctx-box--on" : "") @VM.ContextCellMark(c.Id, s).RingClass()"
                                                 aria-pressed="@(on ? "true" : "false")"
                                                 title="@ScopeName(s)"
                                                 @onclick="() => VM.ToggleCell(c.Id, s)">
@@ -123,6 +123,8 @@
                         <li class="ctx-order-sep" aria-hidden="true"></li>
                     }
                     var cls = c.IsDanger ? "ctx-danger" : "";
+                    var orderMark = VM.ContextOrderMark(c.Id);
+                    if (orderMark != ChangeMark.None) cls += " " + orderMark.RingClass();
                     if (_dragId == c.Id) cls += " ctx-dragging";
                     if (_dragOverId == c.Id && _dragId != c.Id) cls += " ctx-dropbefore";
                     <li class="ctx-order-item @cls" draggable="true" @key="c.Id"
@@ -139,7 +141,7 @@
                             </svg>
                         </span>
                         <span class="ctx-order-ico">@Icon(c.Icon, 15)</span>
-                        <span class="ctx-order-lab">@c.DisplayLabel</span>
+                        <span class="ctx-order-lab">@c.DisplayLabel <UnsavedMark Mark="orderMark" /></span>
                         <span class="ctx-order-btns">
                             <button class="btn-icon btn-icon--small" title="@Resources.Web_Settings_CtxMoveUp"
                                     disabled="@upDisabled" @onclick="() => VM.MoveCommandUp(c.Id)">↑</button>
@@ -194,10 +196,14 @@
     </div>
 
     <div class="settings-row settings-actions">
-        <button class="btn-primary" @onclick="Save">@Resources.Web_Settings_Button_Save</button>
-        <button class="btn-secondary" @onclick="Reset">@T("Web_Settings_Ctx_ResetAll")</button>
+        <button class="btn btn-secondary" @onclick="Reset">@T("Web_Settings_Ctx_ResetAll")</button>
     </div>
 </div>
+
+<SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.ContextMenu)"
+            ShowOffLegend="@VM.HasSwitchedOff(SettingsForm.ContextMenu)"
+            OnSave="() => VM.SaveFormAsync(SettingsForm.ContextMenu)"
+            OnDiscard="() => VM.DiscardForm(SettingsForm.ContextMenu)" />
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
@@ -231,7 +237,6 @@
         _dragOverId = null;
     }
 
-    private async Task Save() { await VM.SaveContextMenuAsync(); StateHasChanged(); }
     private void Reset() { VM.ResetContextToDefault(); VM.ClearMessages(); StateHasChanged(); }
 
     private static string T(string key) => Resources.ResourceManager.GetString(key) ?? key;

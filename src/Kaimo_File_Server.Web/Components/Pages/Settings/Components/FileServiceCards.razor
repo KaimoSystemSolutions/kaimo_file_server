@@ -7,23 +7,23 @@
 @*
     File services → three cards side by side (two, then one on narrow panes via a container
     query): "Web & client app" (two switches without own settings), SMB and WebDAV with their
-    settings inside the card. Everything is a working copy saved by the tab's Save button.
+    settings inside the card. Everything is a working copy saved by the tab's save banner; a
+    changed card or row is outlined yellow, a service about to be switched off red.
 *@
 
 <div class="fs-cards-wrap">
     <div class="fs-cards">
-        <section class="fs-card fs-card--combo" aria-label="@Resources.Web_FileServices_Card_WebAndApp">
+        <section class="fs-card fs-card--combo @Ring(VM.ChangedFileServiceCards.Contains(FileServiceCard.WebAndApp), false)" aria-label="@Resources.Web_FileServices_Card_WebAndApp">
             <span class="fs-card__name">@Resources.Web_FileServices_Card_WebAndApp</span>
             <span class="fs-card__hint">@Resources.Web_FileServices_Card_WebAndApp_Hint</span>
             <div class="fs-card__rows">
                 @foreach (var (service, field, icon) in ComboRows)
                 {
-                    <div class="fs-svc @(VM.IsServiceEnabled(service) ? "" : "fs-svc--off")">
+                    <div class="fs-svc @(VM.IsServiceEnabled(service) ? "" : "fs-svc--off") @Ring(VM.IsFileServiceFieldChanged(field), VM.IsServiceBeingSwitchedOff(service))">
                         <span class="fs-card__icon" aria-hidden="true">@Assets.SVG(icon, new SvgOptions(Width: 18, Height: 18, Color: "currentColor"))</span>
                         <div class="fs-svc__body">
                             <span class="fs-svc__title">
                                 <span class="fs-svc__name">@R($"Web_FileServices_Service_{service}")</span>
-                                <UnsavedMark Show="@VM.IsFileServiceFieldChanged(field)" />
                             </span>
                             <span class="fs-card__hint">@R($"Web_FileServices_Service_{service}_Hint")</span>
                             <ServiceAccessSummary VM="VM" Access="Access" Service="service" OnOpenServiceAccess="OnOpenServiceAccess" />
@@ -53,6 +53,10 @@
     ];
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+
+    /// <summary>Change outline of a card or row: red wins (a service is about to be switched off), then yellow.</summary>
+    internal static string Ring(bool changed, bool switchedOff)
+        => switchedOff ? "change-ring--off" : changed ? "change-ring--changed" : "";
 
     /// <summary>Reported run status of SMB (from the Host) and WebDAV (in-process), as badge CSS and label.</summary>
     internal static (string Css, string Label) StatusOf(string status, bool hostUnreachable = false)

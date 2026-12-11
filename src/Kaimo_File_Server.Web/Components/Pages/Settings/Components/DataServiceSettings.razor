@@ -8,9 +8,10 @@
 @implements IDisposable
 
 @*
-    "File services" tab: one form (cards + sticky save bar). Unsaved values carry an
-    UnsavedMark; Save and Discard act on the whole tab; the outcome is a toast (§10.3).
-    Who may use which service lives on the "Service access" tab.
+    "File services" tab: one form (cards + save banner). A changed card is outlined yellow, a
+    service about to be switched off red; single changed values carry an UnsavedMark. Save
+    and Discard act on the whole tab; what saving would cut off is confirmed once at Save; the
+    outcome is a toast (§10.3). Who may use which service lives on the "Service access" tab.
 *@
 
 <div class="detail-section fs-tab">
@@ -34,102 +35,43 @@
     @* Edits happen in child cards, which re-render only themselves; OnChanged re-renders this tab (save bar). *@
     <FileServiceCards VM="VM" Access="Access" OnToggle="Toggle" OnOpenServiceAccess="OnOpenServiceAccess" OnChanged="StateHasChanged" />
 
-    @{
-        var dirty = VM.HasUnsavedFileServiceChanges;
-        var invalid = VM.IsSmbVersionRangeInvalid;
-    }
-    <div class="fs-savebar @(invalid ? "fs-savebar--invalid" : dirty ? "fs-savebar--dirty" : "")" role="region" aria-label="@Resources.Web_Settings_Button_Save">
-        <span class="fs-savebar__state" aria-live="polite">
-            @if (invalid)
-            {
-                <span class="fs-savebar__error">@Resources.Web_FileServices_RangeInvalid</span>
-            }
-            else if (dirty)
-            {
-                <UnsavedMark Show="true" />
-                <span>@UnsavedText()</span>
-            }
-            else
-            {
-                <span class="fs-savebar__ok">@Assets.SVG("check.svg", new SvgOptions(Width: 16, Height: 16, StrokeWidth: 2))</span>
-                <span class="fs-savebar__muted">@Resources.Web_FileServices_AllSaved</span>
-            }
-        </span>
-        <button type="button" class="btn-secondary" disabled="@(!dirty || _saving)" @onclick="Discard">@Resources.Web_FileServices_Discard</button>
-        <button type="button" class="btn-primary" disabled="@(!dirty || invalid || _saving)" @onclick="Save">@Resources.Web_Settings_Button_Save</button>
-    </div>
 </div>
 
-@* Browser close/reload with unsaved changes asks natively; tab switches and in-app navigation are guarded by the Settings page. *@
-<NavigationLock ConfirmExternalNavigation="@VM.HasUnsavedFileServiceChanges" />
-
-@if (_pendingDisable is { } service)
-{
-    var name = ServiceName(service);
-    <div class="modal-backdrop" @onclick="CancelDisable">
-        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="fs-disable-title" @onclick:stopPropagation="true">
-            <h3 class="modal-title" id="fs-disable-title">@string.Format(Resources.Web_FileServices_DisableTitle, name)</h3>
-            <p class="modal-text">@(Access is { CanManage: true, IsLoading: false, LoadFailed: false }
-                ? string.Format(Resources.Web_FileServices_DisableText, Access.CountAllowed(service), Access.Rows.Count, name)
-                : string.Format(Resources.Web_FileServices_DisableTextNoCount, name))</p>
-            <div class="modal-actions">
-                <button type="button" class="btn-secondary" @onclick="CancelDisable">@Resources.Web_Common_Cancel</button>
-                <button type="button" class="btn-danger" @onclick="() => _pendingDisable = null">@Resources.Web_FileServices_DisableConfirm</button>
-            </div>
-        </div>
-    </div>
-}
+<SaveBanner Dirty="@VM.HasUnsavedFileServiceChanges"
+            Summary="@SaveBanner.UnsavedCount(VM.ChangedFileServiceFields.Count, ChangedCards())"
+            InvalidText="@(VM.IsSmbVersionRangeInvalid ? Resources.Web_FileServices_RangeInvalid : null)"
+            ShowOffLegend="@VM.HasFileServiceSwitchedOff"
+            Warnings="SwitchOffWarnings"
+            OnSave="Save"
+            OnDiscard="VM.DiscardFileServiceChanges" />
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
     [Parameter] public EventCallback OnOpenServiceAccess { get; set; }
 
     private CancellationTokenSource? _statusPoll;
-    private UserServiceAccess? _pendingDisable;
-    private bool _saving;
 
     protected override Task OnInitializedAsync() => Access.LoadAsync();
 
     private static string ServiceName(UserServiceAccess service)
         => Resources.ResourceManager.GetString($"Web_FileServices_Service_{service}") ?? service.ToString();
 
-    private string UnsavedText()
-    {
-        var cards = string.Join(", ", VM.ChangedFileServiceCards.Select(SettingsViewModel.FileServiceCardName));
-        var count = VM.ChangedFileServiceFields.Count;
-        return count == 1
-            ? string.Format(Resources.Web_FileServices_UnsavedCountOne, cards)
-            : string.Format(Resources.Web_FileServices_UnsavedCount, count, cards);
-    }
+    private string ChangedCards()
+        => string.Join(", ", VM.ChangedFileServiceCards.Select(SettingsViewModel.FileServiceCardName));
 
-    // Switching off a service that is on in the stored state cuts users off, so ask first.
-    // The working copy flips at once (the checkbox already shows it); Cancel flips it back.
-    private void Toggle(ServiceToggle toggle)
-    {
-        VM.SetServiceEnabled(toggle.Service, toggle.On);
-        _pendingDisable = !toggle.On && VM.IsServiceSavedOn(toggle.Service) ? toggle.Service : null;
-    }
+    // Collected for the save confirmation instead of asking at the switch: nothing happens before Save.
+    private IReadOnlyList<string> SwitchOffWarnings() => VM.FileServicesBeingSwitchedOff
+        .Select(service => Access is { CanManage: true, IsLoading: false, LoadFailed: false }
+            ? string.Format(Resources.Web_FileServices_DisableText, Access.CountAllowed(service), Access.Rows.Count, ServiceName(service))
+            : string.Format(Resources.Web_FileServices_DisableTextNoCount, ServiceName(service)))
+        .ToList();
 
-    private void CancelDisable()
-    {
-        if (_pendingDisable is { } service) VM.SetServiceEnabled(service, true);
-        _pendingDisable = null;
-    }
-
-    private void Discard() => VM.DiscardFileServiceChanges();
+    private void Toggle(ServiceToggle toggle) => VM.SetServiceEnabled(toggle.Service, toggle.On);
 
     private async Task Save()
     {
-        _saving = true;
-        try
-        {
-            var result = await VM.SaveFileServicesAsync();
-            if (result.SmbSwitchChanged) _ = PollSmbStatusAsync();
-        }
-        finally
-        {
-            _saving = false;
-        }
+        var result = await VM.SaveFileServicesAsync();
+        if (result.SmbSwitchChanged) _ = PollSmbStatusAsync();
     }
 
     // The Host applies the SMB toggle on its next reconcile tick (every 5 s). Poll briefly

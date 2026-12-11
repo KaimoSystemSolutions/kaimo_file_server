@@ -251,3 +251,52 @@
         opacity: 1;
     }
 
+
+/* -- Unsaved-change marks of a form saved through the SaveBanner (its legend explains them) --
+   Yellow = changed, red = a switch turned off. Outline instead of border so the mark never
+   fights a component's own border rules. */
+.change-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.change-dot--changed {
+    background: var(--warning-vivid);
+}
+
+.change-dot--off {
+    background: var(--danger-vivid);
+}
+
+.unsaved-mark {
+    margin-inline-start: var(--space-1);
+    vertical-align: middle;
+}
+
+/* A box that carries the mark itself: card, row, matrix cell. */
+.change-ring--changed {
+    outline: 2px solid var(--warning-vivid);
+    outline-offset: -1px;
+}
+
+.change-ring--off {
+    outline: 2px solid var(--danger-vivid);
+    outline-offset: -1px;
+}
+
+/* A single field: the UnsavedMark beside its label also outlines the control in the same
+   field. .change-field turns any other wrapper of one label and its control into a field. */
+:is(.form-group, .settings-row, .toggle-row, .pw-rule, .fs-field, .change-field):has(.unsaved-mark)
+:is(.edit-input, .toggle-slider, .toggle-button-group, .principal-picker-trigger) {
+    outline: 2px solid var(--warning-vivid);
+    outline-offset: -1px;
+}
+
+:is(.form-group, .settings-row, .toggle-row, .pw-rule, .fs-field, .change-field):has(.unsaved-mark--off)
+:is(.edit-input, .toggle-slider, .toggle-button-group, .principal-picker-trigger) {
+    outline-color: var(--danger-vivid);
+}
+

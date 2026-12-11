@@ -135,7 +135,8 @@ public class DateFormatService
     /// <summary>Time pattern of a format key; <see cref="BrowserFormat"/> resolves to the browser locale's short time pattern.</summary>
     public string ResolveTimePattern(string timeFormat)
         => NormalizeTime(timeFormat) == BrowserFormat && _clientCulture is { } culture
-            ? Literalize(culture.DateTimeFormat.ShortTimePattern, culture.DateTimeFormat)
+            // ICU separates "PM" with a narrow no-break space, which nobody can type into a time field.
+            ? Literalize(culture.DateTimeFormat.ShortTimePattern, culture.DateTimeFormat).Replace('\u202F', ' ')
             : TimePatternFor(timeFormat);
 
     /// <summary>

@@ -1,0 +1,23 @@
+@using Kaimo_File_Server.Core.Language
+
+@*
+    Marks a single value on a save-banner form that differs from what is stored: a small dot
+    beside the label, yellow for a change and red for a switch turned off, with the meaning as
+    tooltip and for screen readers. The control in the same field (.form-group, .settings-row,
+    .toggle-row, .pw-rule or .change-field) gets the matching outline from css/app/forms.css.
+    Whole boxes (cards, rows, cells) carry the outline themselves, see ChangeMarks.RingClass.
+*@
+
+@if (Mark != ChangeMark.None)
+{
+    <span class="change-dot unsaved-mark @(Mark == ChangeMark.Off ? "change-dot--off unsaved-mark--off" : "change-dot--changed")"
+          role="img" title="@Label" aria-label="@Label"></span>
+}
+
+@code {
+    /// <summary>The mark of the value, usually from <see cref="FormBaseline{T}.Mark"/>.</summary>
+    [Parameter, EditorRequired] public ChangeMark Mark { get; set; }
+
+    private string Label => Resources.ResourceManager.GetString(
+        Mark == ChangeMark.Off ? "Web_SaveBanner_LegendOff" : "Web_SaveBanner_ChangedMark") ?? "";
+}

@@ -1,5 +1,6 @@
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Language;
+using Kaimo_File_Server.Web.Services.Ui;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
@@ -31,7 +32,15 @@ public partial class SettingsViewModel
 
     public bool HasUnsavedFileServiceChanges => ChangedFileServiceFields.Count > 0;
 
-    public bool IsFileServiceFieldChanged(FileServiceField field) => ChangedFileServiceFields.Contains(field);
+    /// <summary>How the field is marked: red for an option switched off, yellow for any other change.</summary>
+    public ChangeMark FileServiceMark(FileServiceField field)
+        => _savedFileServices is { } saved ? ChangeMarks.Of(saved.Get(field), CurrentFileServiceState().Get(field)) : ChangeMark.None;
+
+    public bool IsFileServiceFieldChanged(FileServiceField field) => FileServiceMark(field) != ChangeMark.None;
+
+    /// <summary>Any service or option is being switched off (red mark, explained in the banner).</summary>
+    public bool HasFileServiceSwitchedOff
+        => Enum.GetValues<FileServiceField>().Any(f => FileServiceMark(f) == ChangeMark.Off);
 
     /// <summary>Cards holding at least one unsaved change, in display order.</summary>
     public IReadOnlyList<FileServiceCard> ChangedFileServiceCards =>
@@ -53,6 +62,14 @@ public partial class SettingsViewModel
             _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Exactly one service expected."),
         };
     }
+
+    /// <summary>Services that are on in the stored state but off in the working copy, in display order.</summary>
+    public IReadOnlyList<UserServiceAccess> FileServicesBeingSwitchedOff =>
+        FileServiceAccessViewModel.Services.Where(IsServiceBeingSwitchedOff).ToList();
+
+    /// <summary>Saving would switch this service off for everyone.</summary>
+    public bool IsServiceBeingSwitchedOff(UserServiceAccess service)
+        => IsServiceSavedOn(service) && !IsServiceEnabled(service);
 
     /// <summary>Localized card name, as used in the save toast and the save bar.</summary>
     public static string FileServiceCardName(FileServiceCard card) => card switch

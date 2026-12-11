@@ -130,12 +130,16 @@
 <div class="detail-section">
     <span class="detail-label">@T("Web_Recycle_SectionLabel", "Recycle bin")</span>
     <p class="settings-description">@T("Web_Recycle_GlobalDescription", "Deleted items stay in the recycle bin of their share until they are restored or removed. Retention and individual limits are set per share and for home folders.")</p>
-    @* Inline feedback: this child re-renders on its own, the page-level banners would stay stale. *@
-    @if (_recycleError is not null) { <div class="error-banner">@_recycleError</div> }
     <RecycleLimitFields IsGlobalDefault="true"
-                        Value="GlobalLimits"
-                        OnSave="SaveRecycleDefault" />
+                        Value="VM.RecycleGlobalLimits"
+                        Saved="VM.RecycleGlobalBaseline.Saved"
+                        OnEdited="limits => VM.RecycleGlobalLimits = limits" />
 </div>
+
+@* Only the recycle-bin default is a form; renaming a pool acts at once in its card. *@
+<SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.Storage)"
+            OnSave="() => VM.SaveFormAsync(SettingsForm.Storage)"
+            OnDiscard="() => VM.DiscardForm(SettingsForm.Storage)" />
 
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
@@ -211,18 +215,6 @@
         => (total > 0 ? Math.Min(100d, bytes * 100d / total) : 0d).ToString("0.###", CultureInfo.InvariantCulture);
 
     private static string T(string key, string fallback) => Resources.ResourceManager.GetString(key) ?? fallback;
-
-    private string? _recycleError;
-
-    private RecycleLimits GlobalLimits => VM.RecycleGlobalMaxSizeBytes > 0
-        ? new RecycleLimits(RecycleLimitMode.Custom, VM.RecycleGlobalMaxSizeBytes, null)
-        : new RecycleLimits(RecycleLimitMode.Unlimited, null, null);
-
-    private async Task SaveRecycleDefault(RecycleLimits limits)
-    {
-        var ok = await VM.SaveRecycleGlobalMaxSizeAsync(limits.MaxSizeBytes);
-        _recycleError = ok ? null : VM.ErrorMessage;
-    }
 
     // Per-pool inline rename: only one pool edits at a time.
     private string? _editingKey;

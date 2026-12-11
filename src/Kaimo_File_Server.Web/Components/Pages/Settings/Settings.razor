@@ -100,6 +100,7 @@ else
                 }
             </Tabs>
 
+            <CascadingValue Value="_guard" IsFixed="true">
             <div class="settings-content">
                 @* The file service tabs report save outcomes as toasts only (DESIGN_SPEC §10.3). *@
                 @if (VM.ErrorMessage is not null && _activeTab is not (SettingsTab.DataServices or SettingsTab.ServiceAccess)) { <div class="error-banner">@VM.ErrorMessage</div> }
@@ -129,25 +130,33 @@ else
                     case SettingsTab.MailServer when VM.CanManageMailServer: <MailServerSettings /> break;
                 }
             </div>
+            </CascadingValue>
         </div>
     </div>
 }
 
-@* Unsaved "File services" changes: tab switches and in-app navigation ask here
-   (browser close/reload is guarded inside DataServiceSettings, which re-renders on every edit). *@
+@* Unsaved changes of the tab's save banner: tab switches and in-app navigation ask here
+   (browser close/reload is guarded inside SaveBanner, which re-renders on every edit). *@
 <NavigationLock OnBeforeInternalNavigation="OnBeforeInternalNavigation" />
 
 @if (_leavePending)
 {
+    var warnings = _guard.Warnings;
     <div class="modal-backdrop" @onclick="StayOnTab">
-        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="fs-leave-title" @onclick:stopPropagation="true">
-            <h3 class="modal-title" id="fs-leave-title">@Resources.Web_FileServices_LeaveTitle</h3>
-            <p class="modal-text">@string.Format(Resources.Web_FileServices_LeaveText,
-                string.Join(", ", VM.ChangedFileServiceCards.Select(SettingsViewModel.FileServiceCardName)))</p>
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-leave-title" @onclick:stopPropagation="true">
+            <h3 class="modal-title" id="settings-leave-title">@Resources.Web_FileServices_LeaveTitle</h3>
+            <p class="modal-text">@R("Web_SaveBanner_LeaveText")</p>
+            @if (warnings.Count > 0)
+            {
+                <p class="modal-text">@R("Web_SaveBanner_ConfirmText")</p>
+                <ul class="settings-leave-warnings">
+                    @foreach (var warning in warnings) { <li>@warning</li> }
+                </ul>
+            }
             <div class="modal-actions">
-                <button type="button" class="btn-secondary" @onclick="StayOnTab">@Resources.Web_FileServices_LeaveStay</button>
-                <button type="button" class="btn-secondary" @onclick="DiscardAndLeave">@Resources.Web_FileServices_Discard</button>
-                <button type="button" class="btn-primary" disabled="@VM.IsSmbVersionRangeInvalid" @onclick="SaveAndLeave">@Resources.Web_FileServices_LeaveSave</button>
+                <button type="button" class="btn btn-secondary" @onclick="StayOnTab">@Resources.Web_FileServices_LeaveStay</button>
+                <button type="button" class="btn btn-secondary" @onclick="DiscardAndLeave">@Resources.Web_FileServices_Discard</button>
+                <button type="button" class="btn @(warnings.Count > 0 ? "btn-danger" : "btn-primary")" disabled="@(!_guard.CanSave)" @onclick="SaveAndLeave">@Resources.Web_FileServices_LeaveSave</button>
             </div>
         </div>
     </div>
