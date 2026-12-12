@@ -25,12 +25,16 @@ namespace Kaimo_File_Server.Web.Tests.ViewModels.Backup;
 /// actually added. A failed "connect existing" test suggests repository folders found below
 /// the local roots.
 /// </summary>
-public sealed class BackupViewModelSetupTests : DatabaseTestBase, IDisposable
+public sealed partial class BackupViewModelSetupTests : DatabaseTestBase, IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kaimo-setup-vm-" + Guid.NewGuid().ToString("N"));
     private readonly Mock<IManagementAuthService> _auth = new();
     private readonly Mock<IProcessRunner> _process = new();
+    private readonly Mock<IBackupRunner> _runner = new();
     private readonly User _user;
+
+    /// <summary>What the runner reports as queued or running.</summary>
+    private IReadOnlyList<BackupRunSnapshot> _activeRuns = [];
 
     /// <summary>Exit code and stderr of <c>restic cat config</c>.</summary>
     private (int Code, string Stderr) _cat = (10, "");
@@ -43,6 +47,7 @@ public sealed class BackupViewModelSetupTests : DatabaseTestBase, IDisposable
     {
         Directory.CreateDirectory(_root);
         _user = SeedUser("alice");
+        _runner.SetupGet(r => r.Runs).Returns(() => _activeRuns);
         _auth.Setup(a => a.HasGlobalPermissionAsync(It.IsAny<UserContext>(), It.IsAny<ManagementPermission>()))
             .Returns(() => _failAfterCat && _catRan ? throw new InvalidOperationException("database down") : Task.FromResult(true));
         _auth.Setup(a => a.HasAnyPermissionAsync(It.IsAny<UserContext>(), It.IsAny<ManagementPermission>())).ReturnsAsync(true);
@@ -83,8 +88,10 @@ public sealed class BackupViewModelSetupTests : DatabaseTestBase, IDisposable
             new DemoModeOptions(), TimeProvider.System, NullLogger<BackupCatalogService>.Instance);
         var executor = new BackupRestoreExecutor(DbFactory, resolver, restic, Mock.Of<IFileVersionService>(),
             Mock.Of<IFileChangeLog>(), new ShareLockManager(), config, TimeProvider.System, NullLogger<BackupRestoreExecutor>.Instance);
+        var departments = new Mock<IDepartmentRepository>();
+        departments.Setup(d => d.GetAllAsync()).ReturnsAsync([]);
         var vm = new BackupViewModel(AuthStateFor("alice"), UserContextFactoryFor(("alice", ContextFor(_user))).Object, catalog,
-            Mock.Of<IBackupRunner>(), Mock.Of<IDepartmentRepository>(), new BackupDownloadTokenService(new EphemeralDataProtectionProvider()),
+            _runner.Object, departments.Object, new BackupDownloadTokenService(new EphemeralDataProtectionProvider()),
             executor, new DemoModeOptions(), TimeProvider.System, NullLogger<BackupViewModel>.Instance,
             Mock.Of<IUserRepository>());
         await vm.LoadAsync();
@@ -232,5 +239,67 @@ public sealed class BackupViewModelSetupTests : DatabaseTestBase, IDisposable
         Assert.Equal(oldNas, vm.RepositoryForm.Path);
         Assert.Equal(BackupRepositorySetupStep.Test, vm.RepositorySetupStep);
         Assert.Empty(vm.LocalRepositoryHints);
+    }
+
+    [Fact]
+    public async Task LastErrorCode_NamesTheFailure_NotALaterCancelledOrRetentionRun()
+    {
+        var now = DateTime.UtcNow;
+        var job = new BackupJob { Name = "Nightly" };
+        await using (var db = NewContext())
+        {
+            var repo = new BackupRepository { Name = "NAS", State = BackupRepositoryState.Active };
+            job.RepositoryId = repo.Id;
+            db.BackupRepositories.Add(repo);
+            db.BackupJobs.Add(job);
+            BackupRun Run(int hoursAgo, BackupRunType type, BackupRunStatus status, string code) => new()
+            {
+                RepositoryId = repo.Id, JobId = job.Id, Type = type, Status = status, ErrorCode = code, QueuedAtUtc = now.AddHours(-hoursAgo),
+            };
+            db.BackupRuns.AddRange(
+                Run(3, BackupRunType.Backup, BackupRunStatus.Failed, "repo_unreachable"),
+                Run(2, BackupRunType.Backup, BackupRunStatus.Cancelled, "cancelled"),
+                Run(1, BackupRunType.Forget, BackupRunStatus.Failed, "repo_locked"));
+            await db.SaveChangesAsync();
+        }
+        _auth.Setup(a => a.GetAuthorizedShareIdsAsync(It.IsAny<UserContext>(), It.IsAny<ManagementPermission>()))
+            .ReturnsAsync(AuthorizedScopeResult.Unrestricted());
+
+        var vm = await NewFormAsync(connectExisting: true);
+
+        Assert.Equal("repo_unreachable", vm.LastErrorCode(job.Id));
+        Assert.Null(vm.LastErrorCode(Guid.NewGuid()));
+    }
+
+    /// <summary>A link from the overview opens its run even if the activity list no longer reaches back that far.</summary>
+    [Fact]
+    public async Task LinkedRun_OlderThanTheActivityList_IsAppendedAndSurvivesAReload()
+    {
+        var now = DateTime.UtcNow;
+        var old = new BackupRun { Type = BackupRunType.Backup, QueuedAtUtc = now.AddDays(-10) };
+        await using (var db = NewContext())
+        {
+            var repo = new BackupRepository { Name = "NAS", State = BackupRepositoryState.Active };
+            db.BackupRepositories.Add(repo);
+            old.RepositoryId = repo.Id;
+            db.BackupRuns.Add(old);
+            for (var i = 0; i < 200; i++)
+                db.BackupRuns.Add(new BackupRun { RepositoryId = repo.Id, Type = BackupRunType.Check, QueuedAtUtc = now.AddMinutes(-i) });
+            await db.SaveChangesAsync();
+        }
+        _auth.Setup(a => a.GetAuthorizedShareIdsAsync(It.IsAny<UserContext>(), It.IsAny<ManagementPermission>()))
+            .ReturnsAsync(AuthorizedScopeResult.Unrestricted());
+        var vm = await NewFormAsync(connectExisting: true);
+        Assert.DoesNotContain(vm.Runs, r => r.Id == old.Id);
+
+        await vm.LinkRunAsync(old.Id);
+
+        Assert.Equal(old.Id, vm.Runs[^1].Id);
+        await vm.ReloadAsync();
+        Assert.Equal(old.Id, vm.Runs[^1].Id);
+        Assert.Equal(201, vm.Runs.Count);
+
+        await vm.LinkRunAsync(Guid.NewGuid()); // deleted meanwhile
+        Assert.Equal(200, vm.Runs.Count);
     }
 }

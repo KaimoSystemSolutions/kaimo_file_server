@@ -1,0 +1,271 @@
+/* One day of a backup job: a fixed-height bar split by outcome, and its popover.
+   Status colours come from the semantic tokens; the marks in the problem segments keep the
+   states apart without colour. */
+
+.backup-day {
+    min-width: 0;
+}
+
+.backup-day-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+    width: 100%;
+    height: 36px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--warning);
+    font: inherit;
+    cursor: pointer;
+    transition: box-shadow 120ms ease;
+}
+
+    .backup-day-bar:hover,
+    .backup-day-bar[aria-expanded="true"] {
+        box-shadow: 0 0 0 2px var(--bg-secondary), 0 0 0 3px var(--text-tertiary);
+    }
+
+.backup-day-bar--norun,
+.backup-day-bar--upcoming {
+    border: 1px solid var(--border);
+    background: var(--bg-tertiary);
+}
+
+.backup-day-bar--missed {
+    align-items: center;
+    justify-content: center;
+    border: 1.5px dashed var(--warning);
+    background: var(--warning-subtle);
+}
+
+    .backup-day-bar--missed::before {
+        content: "!";
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+/* Height follows the number of runs, but a single failure among many successes stays visible. */
+.backup-day-segment {
+    display: grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-height: 10px;
+    color: var(--bg-primary);
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.backup-day-segment--succeeded {
+    background: var(--success);
+}
+
+.backup-day-segment.backup-day-segment--succeeded {
+    min-height: 5px;
+}
+
+/* Four or five outcomes on one day: smaller minimums, so that all of them fit into the bar. */
+.backup-day-bar:has(> :nth-child(4)) > .backup-day-segment {
+    min-height: 7px;
+    font-size: 8px;
+}
+
+    .backup-day-bar:has(> :nth-child(4)) > .backup-day-segment--succeeded {
+        min-height: 4px;
+    }
+
+.backup-day-segment--succeededwithwarnings {
+    background: var(--warning);
+}
+
+    .backup-day-segment--succeededwithwarnings::before {
+        content: "!";
+    }
+
+.backup-day-segment--failed {
+    background: var(--danger);
+}
+
+    .backup-day-segment--failed::before {
+        content: "×";
+    }
+
+.backup-day-segment--running {
+    background: var(--info);
+    animation: backup-day-running 1.6s ease-in-out infinite;
+}
+
+/* A cancelled run is neither good nor bad: a pale blue grey. */
+.backup-day-segment--cancelled {
+    background: color-mix(in srgb, var(--info) 45%, var(--border-strong));
+}
+
+@keyframes backup-day-running {
+    50% {
+        opacity: .6;
+    }
+}
+
+/* -- Popover: placed by popover.js; parked outside the viewport until then. -- */
+
+.backup-day-popover {
+    position: fixed;
+    z-index: 900;
+    top: -9999px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    min-width: 200px;
+    max-width: min(540px, calc(100vw - 16px));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-lg);
+    animation: fadeIn .12s ease;
+}
+
+.backup-day-head {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+}
+
+    .backup-day-head strong {
+        color: var(--text-primary);
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+    .backup-day-head small {
+        color: var(--text-secondary);
+        font-size: 12px;
+    }
+
+/* One chip per outcome: the bar's colour and mark, count and label. */
+.backup-day-outcomes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    list-style: none;
+}
+
+    .backup-day-outcomes li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-1);
+        white-space: nowrap;
+    }
+
+    .backup-day-outcomes strong {
+        font-size: inherit;
+        font-variant-numeric: tabular-nums;
+    }
+
+.backup-day-swatch {
+    display: grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    margin-right: 2px;
+    border-radius: var(--radius-control);
+    color: var(--bg-primary);
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* Time, duration, size, trigger and status share their columns across all rows. */
+.backup-day-runs {
+    display: grid;
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+    align-content: start;
+    column-gap: var(--space-4);
+    max-height: 280px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    list-style: none;
+}
+
+.backup-day-run {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    justify-items: start;
+    padding-right: var(--space-3);
+    border-bottom: 1px solid var(--border-light);
+}
+
+    .backup-day-run:last-child {
+        border-bottom: 0;
+    }
+
+    .backup-day-run:hover {
+        background: var(--bg-hover);
+    }
+
+.backup-day-run-open {
+    display: grid;
+    grid-column: 1 / 5;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    justify-self: stretch;
+    min-height: 34px;
+    padding: var(--space-2) 0 var(--space-2) var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+    .backup-day-run-open strong {
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .backup-day-run-open:hover strong {
+        text-decoration: underline;
+    }
+
+    .backup-day-run-open:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .backup-day-run-open span {
+        overflow: hidden;
+        color: var(--text-secondary);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .backup-day-run-open .backup-day-run-number {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+@media (max-width: 480px) {
+    /* No room for the trigger; the activity entry names it. */
+    .backup-day-runs {
+        column-gap: var(--space-3);
+    }
+
+    .backup-day-run-open span:last-child {
+        display: none;
+    }
+}

@@ -24,7 +24,7 @@ public sealed partial record MailLayoutSettings
     public string AccentColor { get; set; } = DefaultAccentColor;
 
     public string HeaderHtml { get; set; } = string.Empty;
-    public string FooterHtml { get; set; } = "{{ server.name }} · <a href=\"{{ server.url }}\">{{ server.url }}</a>";
+    public string FooterHtml { get; set; } = "{{ server.name }}<br><a href=\"{{ server.url }}\">{{ server.url }}</a>";
 
     /// <summary>
     /// Legacy: links in mails now use the central default domain (<c>ServerDomainSettings</c>);

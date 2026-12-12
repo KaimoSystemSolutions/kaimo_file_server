@@ -28,7 +28,7 @@
                     value="@VM.SelectedRun?.Id" @onchange="e => VM.SelectRunAsync(Guid.Parse(e.Value!.ToString()!))">
                 @foreach (var entry in VM.Runs)
                 {
-                    <option value="@entry.Id">@DateFmt.FormatDateTime(entry.StartedAtUtc) · @R("Web_SyncHistory_Status_" + entry.Status)</option>
+                    <option value="@entry.Id">@DateFmt.FormatDateTime(entry.StartedAtUtc), @R("Web_SyncHistory_Status_" + entry.Status)</option>
                 }
             </select>
             <button type="button" class="btn-icon" disabled="@(!VM.HasNewer)" aria-label="@R("Web_SyncHistory_Newer")"

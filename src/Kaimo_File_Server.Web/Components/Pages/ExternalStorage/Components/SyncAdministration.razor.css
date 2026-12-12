@@ -20,12 +20,13 @@
 .sync-row--selected:hover { background: var(--accent-selected); }
 .sync-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sync-provider-icon { display: flex; flex: 0 0 30px; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-control); background: color-mix(in srgb, currentColor 8%, var(--bg-tertiary)); }
-.sync-name-text { min-width: 0; }
+.sync-name-text { flex: 1; min-width: 0; }
 .sync-name-text strong, .sync-name-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sync-name-text strong { color: var(--text-primary); font-size: 13.5px; font-weight: 650; }
 .sync-name-text small { margin-top: 3px; color: var(--text-tertiary); font-size: 11.5px; }
 .sync-list-header span:nth-child(2), .sync-row ::deep .sync-state { justify-self: start; }
 .sync-mode { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 12px; }
+.sync-mode small { display: block; overflow: hidden; margin-top: 3px; color: var(--text-tertiary); font-size: 11.5px; text-overflow: ellipsis; }
 
 .storage-editor { min-width: 0; padding: 17px 18px 20px; border-left: 1px solid var(--border); background: var(--bg-tertiary); }
 .storage-editor-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 13px; }

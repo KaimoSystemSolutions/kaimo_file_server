@@ -1890,6 +1890,9 @@
   <data name="Web_Settings_Cert_Type" xml:space="preserve">
     <value>Typ</value>
   </data>
+  <data name="Web_Settings_Cert_Renewal" xml:space="preserve">
+    <value>Erneuerung</value>
+  </data>
   <data name="Web_Settings_Cert_SelfSigned" xml:space="preserve">
     <value>Selbstsigniert</value>
   </data>
@@ -1897,10 +1900,10 @@
     <value>Eigenes Zertifikat</value>
   </data>
   <data name="Web_Settings_Cert_AutoRenew" xml:space="preserve">
-    <value>automatische Erneuerung</value>
+    <value>Automatisch</value>
   </data>
   <data name="Web_Settings_Cert_NoRenew" xml:space="preserve">
-    <value>keine Erneuerung</value>
+    <value>Keine</value>
   </data>
   <data name="Web_Settings_Cert_Issued" xml:space="preserve">
     <value>Ausgestellt</value>
@@ -2896,7 +2899,7 @@
     <value>{0}, {1}:00–{2}:00: inaktiv</value>
   </data>
   <data name="Web_CloudSync_Schedule_Selected" xml:space="preserve">
-    <value>{0} Stundenblöcke ausgewählt · Server-Zeitzone</value>
+    <value>{0} Stundenblöcke ausgewählt (Server-Zeitzone)</value>
   </data>
   <data name="Web_CloudSync_Schedule_Clear" xml:space="preserve">
     <value>Leeren</value>
@@ -3043,7 +3046,8 @@
     <value>Entfernen: {0}</value>
   </data>
   <data name="Web_Jobs_CloudSync_Summary" xml:space="preserve">
-    <value>{0} · Geprüfte Dateien: {1} · {2} von {3}</value>
+    <value>{0}
+Geprüfte Dateien: {1} ({2} von {3})</value>
     <comment>{0} = current action, {1} = file count, {2} = processed size, {3} = total size</comment>
   </data>
   <data name="Web_Jobs_CloudSync_Native" xml:space="preserve">
@@ -3058,8 +3062,12 @@
     <comment>{0} = checked entries, {1} = total entries (prefixed with ~ while still growing)</comment>
   </data>
   <data name="Web_Jobs_Rsync_Transfer" xml:space="preserve">
-    <value>{0} geprüft · {1} übertragen · {2} · {3}/s</value>
+    <value>{0} geprüft, {1} übertragen ({2} mit {3}/s)</value>
     <comment>{0} = checked entries ("5 of 7"), {1} = transferred files, {2} = transferred size, {3} = rate</comment>
+  </data>
+  <data name="Web_Jobs_Rsync_SizeRate" xml:space="preserve">
+    <value>{0} mit {1}/s</value>
+    <comment>{0} = transferred size, {1} = rate</comment>
   </data>
   <data name="Web_Jobs_Rsync_Remaining" xml:space="preserve">
     <value>noch ca. {0}</value>
@@ -4269,7 +4277,7 @@
     <value>Speicherverbrauch des laufenden Kaimo-Files-Prozesses. Der .NET-Heap ist der Snapshot nach der letzten Garbage Collection; beim Aktualisieren wird keine GC erzwungen.</value>
   </data>
   <data name="Web_Settings_Mem_WorkingSet" xml:space="preserve">
-    <value>Arbeitsspeicher · {0} % von {1}</value>
+    <value>Arbeitsspeicher, {0} % von {1}</value>
   </data>
   <data name="Web_Settings_Mem_PrivateBytes" xml:space="preserve">
     <value>Privater Speicher</value>
@@ -4585,6 +4593,9 @@
   </data>
   <data name="Web_ShareLinks_Path" xml:space="preserve">
     <value>Pfad</value>
+  </data>
+  <data name="Web_ShareLinks_CreatedBy" xml:space="preserve">
+    <value>Erstellt von</value>
   </data>
   <data name="Web_ShareLinks_Group_Target" xml:space="preserve">
     <value>Ziel</value>
@@ -5960,6 +5971,10 @@
   <data name="Web_Backup_Schedule_Daily" xml:space="preserve">
     <value>Täglich</value>
   </data>
+  <data name="Web_Backup_Schedule_DaysAt" xml:space="preserve">
+    <value>{0} um {1}</value>
+    <comment>{0} = days ("Daily" or "Mon, Wed"), {1} = times</comment>
+  </data>
   <data name="Web_Backup_Schedule_ManualOnly" xml:space="preserve">
     <value>Kein Zeitplan – läuft nur bei manuellem Start.</value>
   </data>
@@ -6480,7 +6495,7 @@
     <value>Es gibt keine Sicherungen von Shares, die du wiederherstellen darfst.</value>
   </data>
   <data name="Web_Backup_Restore_PointCount" xml:space="preserve">
-    <value>{0} Sicherungsstände · zuletzt {1}</value>
+    <value>{0} Sicherungsstände, zuletzt {1}</value>
   </data>
   <data name="Web_Backup_Restore_Browser" xml:space="preserve">
     <value>Inhalt der Sicherung</value>
@@ -6637,6 +6652,12 @@
   </data>
   <data name="Web_Backup_Activity_RestoreSource" xml:space="preserve">
     <value>Aus</value>
+  </data>
+  <data name="Web_Backup_Activity_ConflictRule" xml:space="preserve">
+    <value>Falls eine Datei schon existiert</value>
+  </data>
+  <data name="Web_Backup_Activity_RestoreItems" xml:space="preserve">
+    <value>Ausgewählte Elemente</value>
   </data>
   <data name="Web_Backup_Activity_RestoreTarget" xml:space="preserve">
     <value>Nach</value>
@@ -6835,6 +6856,9 @@
   </data>
   <data name="Web_Backup_Activity_CopiedValue" xml:space="preserve">
     <value>{0} neue Sicherungsstände</value>
+  </data>
+  <data name="Web_Backup_Activity_Copied" xml:space="preserve">
+    <value>Kopiert</value>
   </data>
   <data name="Web_Backup_Activity_CheckErrors" xml:space="preserve">
     <value>{0} Fehler anzeigen</value>
@@ -7331,8 +7355,11 @@
   <data name="Web_AccessRestrictions_ProxyHint" xml:space="preserve">
     <value>Eine Domain ist die Adresse, unter der der Server aufgerufen wurde; sie stammt vom Client, daher sind IP-Bereiche die harte Grenze. Hinter einem Reverse Proxy ForwardedHeaders:KnownProxies setzen, damit echte Client-IPs ankommen, und den Host-Header vom Proxy durchreichen lassen. Bei einer Aussperrung den Web-Container mit KAIMO_ACCESS_RESTRICTIONS_DISABLED=true starten.</value>
   </data>
-  <data name="Web_AccessRestrictions_CurrentConnection" xml:space="preserve">
-    <value>Ihre aktuelle Verbindung:</value>
+  <data name="Web_AccessRestrictions_CurrentAddress" xml:space="preserve">
+    <value>Ihre aktuelle IP-Adresse</value>
+  </data>
+  <data name="Web_AccessRestrictions_CurrentDomain" xml:space="preserve">
+    <value>Ihre aktuelle Domain</value>
   </data>
   <data name="Web_AccessRestrictions_New" xml:space="preserve">
     <value>Neue Regel</value>
@@ -7380,7 +7407,7 @@
     <value>Einer pro Zeile: CIDR-Bereich (10.0.0.0/8) oder einzelne Adresse (IPv4 oder IPv6).</value>
   </data>
   <data name="Web_AccessRestrictions_Summary" xml:space="preserve">
-    <value>{0} Prinzipale · {1} Domains · {2} IP-Bereiche</value>
+    <value>{0} Prinzipale, {1} Domains, {2} IP-Bereiche</value>
   </data>
   <data name="Web_AccessRestrictions_Error_Name" xml:space="preserve">
     <value>Bitte einen Namen für die Regel eingeben.</value>
@@ -7398,7 +7425,7 @@
     <value>Es sind höchstens {0} SMB-Netze erlaubt.</value>
   </data>
   <data name="Web_AccessRestrictions_Error_SelfLockout" xml:space="preserve">
-    <value>Nicht gespeichert: Diese Änderung würde Ihre eigene aktuelle Verbindung sperren ({0} · {1}).</value>
+    <value>Nicht gespeichert: Diese Änderung würde Ihre eigene aktuelle Verbindung sperren ({0}, {1}).</value>
   </data>
   <data name="Web_AccessRestrictions_DeleteTitle" xml:space="preserve">
     <value>Regel löschen</value>
@@ -7875,10 +7902,28 @@
     <value>Läuft gerade</value>
   </data>
   <data name="Web_Backup_Overview_LastSuccess" xml:space="preserve">
-    <value>Letzte erfolgreiche Sicherung</value>
+    <value>Letzter Erfolg: {0}</value>
   </data>
   <data name="Web_Backup_Overview_NextRun" xml:space="preserve">
-    <value>Nächste Sicherung</value>
+    <value>Nächster Lauf: {0}</value>
+  </data>
+  <data name="Web_Backup_Overview_History" xml:space="preserve">
+    <value>Aufträge, letzte {0} Tage</value>
+  </data>
+  <data name="Web_Backup_Day_NoRun" xml:space="preserve">
+    <value>Kein Lauf</value>
+  </data>
+  <data name="Web_Backup_Day_Missed" xml:space="preserve">
+    <value>Verpasst</value>
+  </data>
+  <data name="Web_Backup_Day_MissedAt" xml:space="preserve">
+    <value>Geplant um {0}, aber nicht gelaufen</value>
+  </data>
+  <data name="Web_Backup_Day_PlannedAt" xml:space="preserve">
+    <value>Geplant um {0}</value>
+  </data>
+  <data name="Web_Backup_Day_OpenRun" xml:space="preserve">
+    <value>Im Verlauf öffnen</value>
   </data>
   <data name="Web_Backup_Overview_NoRepositories" xml:space="preserve">
     <value>Noch kein Repository</value>
@@ -8666,9 +8711,6 @@
   <data name="Web_SyncHistory_Problems_None" xml:space="preserve">
     <value>Keine Probleme in diesem Lauf.</value>
   </data>
-  <data name="Web_SyncHistory_Problems_Count" xml:space="preserve">
-    <value>Einträge: {0}</value>
-  </data>
   <data name="Web_SyncHistory_Op_Run" xml:space="preserve">
     <value>Lauf</value>
   </data>
@@ -8808,7 +8850,7 @@
     <value>Geändert, noch nicht gespeichert</value>
   </data>
   <data name="Web_ServiceAccess_Saved" xml:space="preserve">
-    <value>Dienstzugriff gespeichert · {0} Änderungen</value>
+    <value>Dienstzugriff gespeichert: {0} Änderungen</value>
   </data>
   <data name="Web_ServiceAccess_WarnRevoked" xml:space="preserve">
     <value>{0}: {1} verlieren den Zugriff</value>

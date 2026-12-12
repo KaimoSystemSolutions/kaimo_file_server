@@ -25,7 +25,7 @@ public sealed record BackupAttention(BackupAttentionReason Reason, StatusTone To
 }
 
 /// <summary>
-/// Reads job and repository state into the overview's status messages and health counts.
+/// Reads job and repository state into the overview's status messages and job order.
 /// Uses the same rules as the job list and the start page (failed → problem; overdue or
 /// warnings → warning; disabled objects are not reported).
 /// </summary>
@@ -76,27 +76,13 @@ public static class BackupOverviewStatus
             .ToList();
     }
 
-    public static HealthCounts JobHealth(IReadOnlyList<BackupJobView> jobs, DateTime nowUtc)
+    /// <summary>Jobs as the overview lists them: problems, then warnings, then the rest, each by name; disabled jobs last.</summary>
+    public static IReadOnlyList<BackupJobView> SortJobs(IReadOnlyList<BackupJobView> jobs, DateTime nowUtc)
     {
-        var jobList = jobs.Select(v => v.Job).ToList();
-        bool Inactive(BackupJob j) => !j.Enabled || j.LastStatus is null;
-        bool Failed(BackupJob j) => !Inactive(j) && j.LastStatus is BackupRunStatus.Failed or BackupRunStatus.Interrupted;
-        bool Warning(BackupJob j) => !Inactive(j) && !Failed(j)
-            && (BackupSchedulerService.IsStale(j, nowUtc) || j.LastStatus == BackupRunStatus.SucceededWithWarnings);
-        return new HealthCounts(
-            Ok: jobList.Count(j => !Inactive(j) && !Failed(j) && !Warning(j)),
-            Warning: jobList.Count(Warning),
-            Failed: jobList.Count(Failed),
-            Inactive: jobList.Count(Inactive));
-    }
-
-    public static HealthCounts RepositoryHealth(IReadOnlyList<BackupRepositoryView> repositories)
-    {
-        var tones = repositories.Select(v => BackupUi.RepositoryTone(v.Repository)).ToList();
-        return new HealthCounts(
-            Ok: tones.Count(t => t == StatusTone.Positive),
-            Warning: tones.Count(t => t == StatusTone.Warning),
-            Failed: tones.Count(t => t == StatusTone.Negative),
-            Inactive: tones.Count(t => t == StatusTone.Neutral));
+        var tones = Attention(jobs, null, canManageJobs: false, nowUtc).ToDictionary(i => i.Id!.Value, i => i.Tone);
+        return jobs
+            .OrderBy(v => !v.Job.Enabled ? 3 : !tones.TryGetValue(v.Job.Id, out var tone) ? 2 : tone == StatusTone.Negative ? 0 : 1)
+            .ThenBy(v => v.Job.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
     }
 }

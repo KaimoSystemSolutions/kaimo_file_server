@@ -3,6 +3,8 @@
  * tooltips/popovers, the DetailHeader menu), so they are never clipped by an
  * `overflow: hidden` ancestor and always stay inside the viewport.
  *
+ * A panel placed by `infoPopover.place()` follows its trigger while the page scrolls.
+ *
  * ponytail: corrects for a transformed ancestor's offset (info popovers). Ceiling — such an
  * ancestor that also clips (overflow) or scales would still clip/skew the panel; switch to the
  * Popover API top layer if that ever bites.
@@ -44,6 +46,9 @@
         }
     };
 
+    // The panel placed last; only one such panel is open at a time.
+    let placed: { panel: HTMLElement, anchor: Element } | null = null;
+
     /**
      * Info panels are anchored to their trigger: just below it, flipped above when there is no
      * room, clamped horizontally (and, as a last resort, vertically). Tooltips are positioned
@@ -56,6 +61,7 @@
 
         place(panel: HTMLElement | null, anchor: Element | null) {
             if (!panel || !anchor) return;
+            placed = { panel, anchor };
             return afterLayout(() => this._position(panel, anchor));
         },
 
@@ -90,6 +96,14 @@
             panel.style.top = Math.round(2 * top - placed.top) + 'px';
         }
     };
+
+    // Capture phase: scroll events of inner containers (the main area scrolls, not the window) do not bubble.
+    document.addEventListener('scroll', function (e: Event) {
+        if (!placed) return;
+        if (!placed.panel.isConnected) { placed = null; return; }
+        if (placed.panel.contains(e.target as Node)) return; // the panel's own list
+        window.infoPopover._position(placed.panel, placed.anchor);
+    }, { capture: true, passive: true });
 
     // Position tooltips as the pointer/focus reaches the trigger, before the CSS fade-in.
     function onEnter(e: PointerEvent | FocusEvent) {

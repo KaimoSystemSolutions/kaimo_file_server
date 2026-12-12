@@ -142,7 +142,7 @@ public sealed class BackupViewModelHomeLabelsTests : DatabaseTestBase, IDisposab
         var executor = new BackupRestoreExecutor(DbFactory, resolver, restic, Mock.Of<IFileVersionService>(),
             Mock.Of<IFileChangeLog>(), new ShareLockManager(), config, TimeProvider.System, NullLogger<BackupRestoreExecutor>.Instance);
         var vm = new BackupViewModel(AuthStateFor("admin"), UserContextFactoryFor(("admin", ContextFor(_admin))).Object, catalog,
-            Mock.Of<IBackupRunner>(), Mock.Of<IDepartmentRepository>(), new BackupDownloadTokenService(new EphemeralDataProtectionProvider()),
+            Mock.Of<IBackupRunner>(r => r.Runs == Array.Empty<BackupRunSnapshot>()), Mock.Of<IDepartmentRepository>(), new BackupDownloadTokenService(new EphemeralDataProtectionProvider()),
             executor, new DemoModeOptions(), TimeProvider.System, NullLogger<BackupViewModel>.Instance, _users.Object);
         await vm.LoadAsync();
         Assert.True(await vm.SelectRestoreShareAsync(share.Id), vm.ErrorMessage);

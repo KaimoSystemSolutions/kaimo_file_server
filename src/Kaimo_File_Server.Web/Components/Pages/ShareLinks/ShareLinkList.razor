@@ -93,7 +93,10 @@ else
                                        @onclick:stopPropagation="true">
                                         <strong>@row.Link.DisplayName</strong>
                                     </a>
-                                    <small>@row.ShareName · @row.CreatedBy</small>
+                                    <span class="row-facts">
+                                        <small>@row.ShareName</small>
+                                        <small>@row.CreatedBy</small>
+                                    </span>
                                 </span>
                             </span>
                             <StatusBadge Tone="StatusToneFor(row.StatusKey)" Class="sharelink-state" Label="@StatusLabel(row.StatusKey)" />
@@ -196,7 +199,7 @@ else
                 {
                     var isUpload = link.Kind == ShareLinkKind.Upload;
                     var unlimited = T("Web_ShareLink_Unlimited", "Unlimited");
-                    <DetailHeader Title="@link.DisplayName" Subtitle="@($"{sel.ShareName} · {sel.CreatedBy}")">
+                    <DetailHeader Title="@link.DisplayName" Subtitle="@sel.ShareName">
                         <Leading>
                             <span class="detail-head-icon" aria-hidden="true">@ItemIcon(link, 20)</span>
                         </Leading>
@@ -256,6 +259,7 @@ else
                     <DetailSection Title="@T("Web_ShareLinks_Group_Target", "Target")">
                         <PropertyRow Label="@T("Web_ShareLinks_Col_Share", "Share")" Value="@sel.ShareName" Entity />
                         <PropertyRow Label="@T("Web_ShareLinks_Path", "Path")" Value="@DisplayPath(link.RootRelativePath)" Mono Copyable />
+                        <PropertyRow Label="@T("Web_ShareLinks_CreatedBy", "Created by")" Value="@sel.CreatedBy" Entity />
                     </DetailSection>
 
                     <DetailSection Title="@T("Web_ShareLink_Url", "Public link")">

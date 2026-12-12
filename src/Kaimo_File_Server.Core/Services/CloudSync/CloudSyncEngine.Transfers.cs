@@ -379,7 +379,7 @@ internal sealed partial class CloudSyncEngine
                 : (int)Math.Clamp(ProcessedBytes * 100 / TotalBytes, 0, 100);
 
             Report(string.Format(
-                Text("Web_Jobs_CloudSync_Summary", "{0} · Files checked: {1} · {2} of {3}"),
+                Text("Web_Jobs_CloudSync_Summary", "{0}\nFiles checked: {1} ({2} of {3})"),
                 action, CheckedFiles,
                 NotificationEvents.FormatSize(ProcessedBytes), NotificationEvents.FormatSize(TotalBytes)), percent);
         }

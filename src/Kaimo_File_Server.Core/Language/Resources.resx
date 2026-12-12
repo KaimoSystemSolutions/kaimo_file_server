@@ -1890,6 +1890,9 @@
   <data name="Web_Settings_Cert_Type" xml:space="preserve">
     <value>Type</value>
   </data>
+  <data name="Web_Settings_Cert_Renewal" xml:space="preserve">
+    <value>Renewal</value>
+  </data>
   <data name="Web_Settings_Cert_SelfSigned" xml:space="preserve">
     <value>Self-signed</value>
   </data>
@@ -1897,10 +1900,10 @@
     <value>Custom certificate</value>
   </data>
   <data name="Web_Settings_Cert_AutoRenew" xml:space="preserve">
-    <value>automatic renewal</value>
+    <value>Automatic</value>
   </data>
   <data name="Web_Settings_Cert_NoRenew" xml:space="preserve">
-    <value>no renewal</value>
+    <value>None</value>
   </data>
   <data name="Web_Settings_Cert_Issued" xml:space="preserve">
     <value>Issued</value>
@@ -2896,7 +2899,7 @@
     <value>{0}, {1}:00–{2}:00: inactive</value>
   </data>
   <data name="Web_CloudSync_Schedule_Selected" xml:space="preserve">
-    <value>{0} hourly windows selected · server time zone</value>
+    <value>{0} hourly windows selected (server time zone)</value>
   </data>
   <data name="Web_CloudSync_Schedule_Clear" xml:space="preserve">
     <value>Clear</value>
@@ -3043,7 +3046,8 @@
     <value>Removing {0}</value>
   </data>
   <data name="Web_Jobs_CloudSync_Summary" xml:space="preserve">
-    <value>{0} · Files checked: {1} · {2} of {3}</value>
+    <value>{0}
+Files checked: {1} ({2} of {3})</value>
     <comment>{0} = current action, {1} = file count, {2} = processed size, {3} = total size</comment>
   </data>
   <data name="Web_Jobs_CloudSync_Native" xml:space="preserve">
@@ -3058,8 +3062,12 @@
     <comment>{0} = checked entries, {1} = total entries (prefixed with ~ while still growing)</comment>
   </data>
   <data name="Web_Jobs_Rsync_Transfer" xml:space="preserve">
-    <value>{0} checked · {1} transferred · {2} · {3}/s</value>
+    <value>{0} checked, {1} transferred ({2} at {3}/s)</value>
     <comment>{0} = checked entries ("5 of 7"), {1} = transferred files, {2} = transferred size, {3} = rate</comment>
+  </data>
+  <data name="Web_Jobs_Rsync_SizeRate" xml:space="preserve">
+    <value>{0} at {1}/s</value>
+    <comment>{0} = transferred size, {1} = rate</comment>
   </data>
   <data name="Web_Jobs_Rsync_Remaining" xml:space="preserve">
     <value>about {0} left</value>
@@ -4269,7 +4277,7 @@
     <value>Memory consumption of the running Kaimo File Server process. The .NET heap is the snapshot after the last garbage collection; refreshing does not force a GC.</value>
   </data>
   <data name="Web_Settings_Mem_WorkingSet" xml:space="preserve">
-    <value>Working memory · {0} % of {1}</value>
+    <value>Working memory, {0} % of {1}</value>
   </data>
   <data name="Web_Settings_Mem_PrivateBytes" xml:space="preserve">
     <value>Private memory</value>
@@ -4585,6 +4593,9 @@
   </data>
   <data name="Web_ShareLinks_Path" xml:space="preserve">
     <value>Path</value>
+  </data>
+  <data name="Web_ShareLinks_CreatedBy" xml:space="preserve">
+    <value>Created by</value>
   </data>
   <data name="Web_ShareLinks_Group_Target" xml:space="preserve">
     <value>Target</value>
@@ -6021,6 +6032,10 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Backup_Schedule_Daily" xml:space="preserve">
     <value>Daily</value>
   </data>
+  <data name="Web_Backup_Schedule_DaysAt" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>{0} = days ("Daily" or "Mon, Wed"), {1} = times</comment>
+  </data>
   <data name="Web_Backup_Schedule_ManualOnly" xml:space="preserve">
     <value>No schedule – runs only when started manually.</value>
   </data>
@@ -6541,7 +6556,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>There are no backups of shares you may restore.</value>
   </data>
   <data name="Web_Backup_Restore_PointCount" xml:space="preserve">
-    <value>{0} backup points · latest {1}</value>
+    <value>{0} backup points, latest {1}</value>
   </data>
   <data name="Web_Backup_Restore_Browser" xml:space="preserve">
     <value>Backup content</value>
@@ -6698,6 +6713,12 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   </data>
   <data name="Web_Backup_Activity_RestoreSource" xml:space="preserve">
     <value>From</value>
+  </data>
+  <data name="Web_Backup_Activity_ConflictRule" xml:space="preserve">
+    <value>If a file already exists</value>
+  </data>
+  <data name="Web_Backup_Activity_RestoreItems" xml:space="preserve">
+    <value>Selected items</value>
   </data>
   <data name="Web_Backup_Activity_RestoreTarget" xml:space="preserve">
     <value>To</value>
@@ -6896,6 +6917,9 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   </data>
   <data name="Web_Backup_Activity_CopiedValue" xml:space="preserve">
     <value>{0} new backup points</value>
+  </data>
+  <data name="Web_Backup_Activity_Copied" xml:space="preserve">
+    <value>Copied</value>
   </data>
   <data name="Web_Backup_Activity_CheckErrors" xml:space="preserve">
     <value>Show {0} errors</value>
@@ -7392,8 +7416,11 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_AccessRestrictions_ProxyHint" xml:space="preserve">
     <value>A domain is the address the server was called under; the client controls it, so IP ranges are the hard boundary. Behind a reverse proxy, configure ForwardedHeaders:KnownProxies so client IPs are real, and let the proxy pass the Host header through. If you lock yourself out, start the web container with KAIMO_ACCESS_RESTRICTIONS_DISABLED=true.</value>
   </data>
-  <data name="Web_AccessRestrictions_CurrentConnection" xml:space="preserve">
-    <value>Your current connection:</value>
+  <data name="Web_AccessRestrictions_CurrentAddress" xml:space="preserve">
+    <value>Your current IP address</value>
+  </data>
+  <data name="Web_AccessRestrictions_CurrentDomain" xml:space="preserve">
+    <value>Your current domain</value>
   </data>
   <data name="Web_AccessRestrictions_New" xml:space="preserve">
     <value>New rule</value>
@@ -7441,7 +7468,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>One per line: CIDR range (10.0.0.0/8) or single address (IPv4 or IPv6).</value>
   </data>
   <data name="Web_AccessRestrictions_Summary" xml:space="preserve">
-    <value>{0} principals · {1} domains · {2} IP ranges</value>
+    <value>{0} principals, {1} domains, {2} IP ranges</value>
   </data>
   <data name="Web_AccessRestrictions_Error_Name" xml:space="preserve">
     <value>Enter a name for the rule.</value>
@@ -7459,7 +7486,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>At most {0} SMB networks are allowed.</value>
   </data>
   <data name="Web_AccessRestrictions_Error_SelfLockout" xml:space="preserve">
-    <value>Not saved: this change would block your own current connection ({0} · {1}).</value>
+    <value>Not saved: this change would block your own current connection ({0}, {1}).</value>
   </data>
   <data name="Web_AccessRestrictions_DeleteTitle" xml:space="preserve">
     <value>Delete rule</value>
@@ -7936,10 +7963,28 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>Running now</value>
   </data>
   <data name="Web_Backup_Overview_LastSuccess" xml:space="preserve">
-    <value>Last successful backup</value>
+    <value>Last success: {0}</value>
   </data>
   <data name="Web_Backup_Overview_NextRun" xml:space="preserve">
-    <value>Next backup</value>
+    <value>Next run: {0}</value>
+  </data>
+  <data name="Web_Backup_Overview_History" xml:space="preserve">
+    <value>Jobs, last {0} days</value>
+  </data>
+  <data name="Web_Backup_Day_NoRun" xml:space="preserve">
+    <value>No run</value>
+  </data>
+  <data name="Web_Backup_Day_Missed" xml:space="preserve">
+    <value>Missed</value>
+  </data>
+  <data name="Web_Backup_Day_MissedAt" xml:space="preserve">
+    <value>Planned for {0}, but did not run</value>
+  </data>
+  <data name="Web_Backup_Day_PlannedAt" xml:space="preserve">
+    <value>Planned for {0}</value>
+  </data>
+  <data name="Web_Backup_Day_OpenRun" xml:space="preserve">
+    <value>Open in the activity log</value>
   </data>
   <data name="Web_Backup_Overview_NoRepositories" xml:space="preserve">
     <value>No repository yet</value>
@@ -8727,9 +8772,6 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_SyncHistory_Problems_None" xml:space="preserve">
     <value>No problems in this run.</value>
   </data>
-  <data name="Web_SyncHistory_Problems_Count" xml:space="preserve">
-    <value>Entries: {0}</value>
-  </data>
   <data name="Web_SyncHistory_Op_Run" xml:space="preserve">
     <value>Run</value>
   </data>
@@ -8869,7 +8911,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>Changed, not saved yet</value>
   </data>
   <data name="Web_ServiceAccess_Saved" xml:space="preserve">
-    <value>Service access saved · {0} changes</value>
+    <value>Service access saved: {0} changes</value>
   </data>
   <data name="Web_ServiceAccess_WarnRevoked" xml:space="preserve">
     <value>{0}: {1} lose access</value>

@@ -110,5 +110,11 @@ public sealed record BackupRepositoryChoices(
     IReadOnlyList<BackupRepositoryChoice> Repositories,
     IReadOnlyDictionary<Guid, IReadOnlySet<Guid>> UsableByShare);
 
+/// <summary>A backup run without its log and details, as shown in the overview's day bars.</summary>
+public sealed record BackupRunSummary(
+    Guid Id, Guid JobId, BackupRunStatus Status, BackupRunTrigger Trigger,
+    DateTime QueuedAtUtc, DateTime? StartedAtUtc, DateTime? FinishedAtUtc,
+    long BytesAdded, int WarningCount, string? ErrorCode);
+
 /// <summary>A job with the display names of its sources.</summary>
 public sealed record BackupJobView(BackupJob Job, string RepositoryName, IReadOnlyList<(Guid ShareId, string Name)> Shares);

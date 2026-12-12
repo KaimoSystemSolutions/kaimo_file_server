@@ -30,6 +30,14 @@
         box-shadow: 0 0 0 2px var(--accent);
     }
 
+/* Custom trigger content (InfoButton.Trigger) brings its own size and colour. */
+.info-btn__trigger--content {
+    width: auto;
+    height: auto;
+    border-radius: var(--radius-control);
+    color: inherit;
+}
+
 /* Injected SVG is a MarkupString (no scope attribute) — reach it via ::deep. */
 .info-btn ::deep svg {
     stroke: currentColor;

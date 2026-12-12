@@ -289,7 +289,7 @@ public partial class CloudAccess
     }
 
     private string ConnectionDisplay(StorageConnection connection)
-        => $"{connection.Name} · {VM.GetProviderName(connection.ProviderId)}";
+        => $"{connection.Name} ({VM.GetProviderName(connection.ProviderId)})";
 
     private void OpenShare(CloudAccessShare share) => Nav.NavigateTo($"/files/access/{share.Id}");
 

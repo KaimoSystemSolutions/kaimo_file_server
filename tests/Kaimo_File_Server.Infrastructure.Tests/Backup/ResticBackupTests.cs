@@ -61,6 +61,24 @@ public partial class ResticBackupTests
     }
 
     [Fact]
+    public void SlotsBetween_ListsEverySlotOfTheWindowInOrder_AcrossTheDstChange()
+    {
+        // Berlin leaves DST on 2026-10-25: 02:00 local is 00:00 UTC before and 01:00 UTC after.
+        var slots = BackupScheduleCalculator.SlotsBetween(Daily((14, 0), (2, 0)), Utc(2026, 10, 24, 1), Utc(2026, 10, 26, 1), Berlin);
+
+        Assert.Equal(
+            [Utc(2026, 10, 24, 12), Utc(2026, 10, 25, 0), Utc(2026, 10, 25, 13), Utc(2026, 10, 26, 1)],
+            slots);
+    }
+
+    [Fact]
+    public void SlotsBetween_IsEmptyWithoutAScheduleOrWindow()
+    {
+        Assert.Empty(BackupScheduleCalculator.SlotsBetween(new BackupSchedule(), Utc(2026, 10, 1, 0), Utc(2026, 10, 9, 0), Berlin));
+        Assert.Empty(BackupScheduleCalculator.SlotsBetween(Daily((2, 0)), Utc(2026, 10, 9, 0), Utc(2026, 10, 1, 0), Berlin));
+    }
+
+    [Fact]
     public void FindDueSlot_HonorsWeekdayFilter()
     {
         var schedule = new BackupSchedule { Times = [new TimeOnly(2, 0)], Days = [DayOfWeek.Tuesday] };

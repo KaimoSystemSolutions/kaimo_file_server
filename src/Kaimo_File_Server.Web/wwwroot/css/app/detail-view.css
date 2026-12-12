@@ -210,9 +210,30 @@
 
 .fact-tile-legend {
     grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
     color: var(--text-secondary);
     font-size: 12px;
 }
+
+    .fact-tile-legend > span {
+        white-space: nowrap;
+    }
+
+    .fact-tile-legend strong {
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Swatch in the colour of the bar segment above. */
+    .fact-tile-legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: var(--space-1);
+        border-radius: 2px;
+    }
 
 /* ── Tile icon + colour palette (TileColor), shared by FactTile and ActionTile ── */
 

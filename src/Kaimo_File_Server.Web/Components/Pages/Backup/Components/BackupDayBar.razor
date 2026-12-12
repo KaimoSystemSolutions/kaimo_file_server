@@ -1,0 +1,168 @@
+@using System.Globalization
+@using Kaimo_File_Server.Core.Domain.Backup
+@using Kaimo_File_Server.Core.Services.Notifications
+@using Kaimo_File_Server.Infrastructure.Backup.Restic
+@using Kaimo_File_Server.Web.Components.Shared
+@using Kaimo_File_Server.Web.Components.ViewModels.Backup
+@inherits AppComponentBase
+@implements IDisposable
+@inject DateFormatService DateFmt
+@inject IJSRuntime JS
+
+@* One day of a job's history: a bar split by outcome. Hovering, clicking or pressing Enter opens a
+   popover with the day's runs; each time leads to its activity entry. The popover is a DOM child
+   of the hover area, so moving the pointer into it keeps it open. *@
+
+<div class="backup-day" @onmouseenter="() => ChangeAsync(true, OpenDelayMs)" @onmouseleave="() => ChangeAsync(false, CloseDelayMs)"
+     @onfocusin="KeepOpen" @onfocusout="() => ChangeAsync(false, CloseDelayMs)" @onkeydown="OnKeyDown">
+    <button type="button" class="backup-day-bar backup-day-bar--@Day.State.ToString().ToLowerInvariant()" @ref="_bar"
+            aria-label="@($"{JobName}, {DateText}: {Summary}")" aria-expanded="@(_open ? "true" : "false")" @onclick="() => ChangeAsync(true, 0)">
+        @foreach (var segment in Day.Segments)
+        {
+            <span class="backup-day-segment @SegmentClass(segment)" style="flex-grow: @segment.Count" aria-hidden="true"></span>
+        }
+    </button>
+
+    @if (_open)
+    {
+        <div class="backup-day-popover" role="group" aria-label="@($"{JobName}, {DateText}")" @ref="_popover">
+            <div class="backup-day-head">
+                <strong>@BackupUi.DayName(Day.Date.DayOfWeek), @DateText</strong>
+                @if (Day.State == BackupDayState.Ran)
+                {
+                    <ul class="backup-day-outcomes">
+                        @foreach (var segment in Day.Segments)
+                        {
+                            <li><span class="backup-day-swatch @SegmentClass(segment)" aria-hidden="true"></span><strong>@segment.Count</strong> @BackupUi.RunStatusLabel(segment.Status)</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <small>@Summary</small>
+                }
+            </div>
+            @if (Day.Runs.Count > 0)
+            {
+                <ul class="backup-day-runs">
+                    @foreach (var run in Day.Runs)
+                    {
+                        <li class="backup-day-run" @key="run.Id">
+                            <button type="button" class="backup-day-run-open" title="@R("Web_Backup_Day_OpenRun")" @onclick="() => OnOpenRun.InvokeAsync(run.Id)">
+                                <strong>@DateFmt.FormatTimeOfDay(BackupJobHistory.Start(run))</strong>
+                                @* One column per fact; an unknown value keeps its empty cell, so the rows stay aligned. *@
+                                <span class="backup-day-run-number">@BackupUi.Duration(run.StartedAtUtc, run.FinishedAtUtc)</span>
+                                <span class="backup-day-run-number">@Size(run)</span>
+                                <span>@BackupUi.TriggerLabel(run.Trigger)</span>
+                            </button>
+                            @if (Problem(run) is { } problem)
+                            {
+                                <InfoButton Text="@problem">
+                                    <Trigger><StatusBadge Tone="@BackupUi.RunTone(run.Status)" Label="@BackupUi.RunStatusLabel(run.Status)" /></Trigger>
+                                </InfoButton>
+                            }
+                            else
+                            {
+                                <StatusBadge Tone="@BackupUi.RunTone(run.Status)" Label="@BackupUi.RunStatusLabel(run.Status)" />
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // Passing over a row of bars must not flash a popover for each of them; the close delay
+    // bridges the gap between bar and popover.
+    private const int OpenDelayMs = 120;
+    private const int CloseDelayMs = 150;
+
+    [Parameter, EditorRequired] public string JobName { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public BackupDay Day { get; set; } = default!;
+
+    /// <summary>Opens a run's activity entry.</summary>
+    [Parameter] public EventCallback<Guid> OnOpenRun { get; set; }
+
+    private bool _open;
+    private bool _placed;
+    private CancellationTokenSource? _pending;
+    private ElementReference _bar;
+    private ElementReference _popover;
+
+    private string DateText => Day.Date.ToString(DateFmt.DatePattern, CultureInfo.InvariantCulture);
+
+    /// <summary>The day in words, for the bar's accessible name and for days without runs.</summary>
+    private string Summary => Day.State switch
+    {
+        BackupDayState.Ran => string.Join(", ", Day.Segments.Select(s => $"{s.Count} × {BackupUi.RunStatusLabel(s.Status)}")),
+        BackupDayState.Missed => string.Format(R("Web_Backup_Day_MissedAt"), SlotText),
+        BackupDayState.Upcoming => string.Format(R("Web_Backup_Day_PlannedAt"), SlotText),
+        _ => R("Web_Backup_Day_NoRun"),
+    };
+
+    private string SlotText => Day.SlotUtc is { } slot ? DateFmt.FormatTimeOfDay(slot) : "–";
+
+    private static string SegmentClass(BackupDaySegment segment) => "backup-day-segment--" + segment.Status.ToString().ToLowerInvariant();
+
+    /// <summary>Added data; null while it is not known.</summary>
+    private static string? Size(BackupRunSummary run)
+        => run.BytesAdded > 0 || run.Status == BackupRunStatus.Succeeded ? NotificationEvents.FormatSize(run.BytesAdded) : null;
+
+    /// <summary>What went wrong, shown on the status badge; null when there is nothing to explain.</summary>
+    private static string? Problem(BackupRunSummary run) => BackupUi.RunTone(run.Status) switch
+    {
+        StatusTone.Negative when !string.IsNullOrEmpty(run.ErrorCode) => BackupViewModel.ErrorText(run.ErrorCode),
+        StatusTone.Warning when run.WarningCount > 0 => string.Format(R("Web_Backup_Activity_SourceWarnings"), run.WarningCount),
+        _ => null,
+    };
+
+    private async Task ChangeAsync(bool open, int delayMs)
+    {
+        _pending?.Cancel();
+        if (delayMs > 0)
+        {
+            var pending = _pending = new CancellationTokenSource();
+            try
+            {
+                await Task.Delay(delayMs, pending.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+        if (_open == open)
+            return;
+        _open = open;
+        _placed = false;
+    }
+
+    /// <summary>Focus moved within the open day, e.g. from the bar into the popover.</summary>
+    private void KeepOpen()
+    {
+        if (_open)
+            _pending?.Cancel();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || !_open)
+            return;
+        await ChangeAsync(false, 0);
+        await _bar.FocusAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_open || _placed)
+            return;
+        _placed = true;
+        await JS.InvokeVoidAsync("infoPopover.place", _popover, _bar);
+    }
+
+    public void Dispose() => _pending?.Cancel();
+
+    private static string R(string key) => BackupViewModel.R(key);
+}

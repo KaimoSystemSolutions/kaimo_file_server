@@ -128,32 +128,6 @@ public class BackupOverviewStatusTests
         Assert.Equal(["B failed", "A warning"], items.Select(i => i.Name));
     }
 
-    [Fact]
-    public void JobHealth_CountsLikeTheHomePage()
-    {
-        var disabled = Job("Off", BackupRunStatus.Succeeded);
-        disabled.Job.Enabled = false;
-
-        var health = BackupOverviewStatus.JobHealth(
-            [Job("Ok", BackupRunStatus.Succeeded), Job("Warn", BackupRunStatus.SucceededWithWarnings),
-             Job("Failed", BackupRunStatus.Failed), Job("New", null), disabled], Now);
-
-        Assert.Equal((1, 1, 1, 2), (health.Ok, health.Warning, health.Failed, health.Inactive));
-    }
-
-    [Fact]
-    public void RepositoryHealth_CountsStates()
-    {
-        var kit = Repo("Kit");
-        kit.Repository.State = BackupRepositoryState.PendingRecoveryKit;
-        var off = Repo("Off");
-        off.Repository.State = BackupRepositoryState.Disabled;
-
-        var health = BackupOverviewStatus.RepositoryHealth([Repo("Ok"), kit, Repo("Broken", "unreachable"), off]);
-
-        Assert.Equal((1, 1, 1, 1), (health.Ok, health.Warning, health.Failed, health.Inactive));
-    }
-
     private static BackupJobView Job(string name, BackupRunStatus? status, DateTime? lastSuccess = null)
         => new(new BackupJob
         {

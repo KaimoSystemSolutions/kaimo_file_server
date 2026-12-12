@@ -165,6 +165,19 @@
         cursor: not-allowed;
     }
 
+/* Count behind the label of a filter button. */
+.toggle-btn-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: var(--radius-control);
+    background: var(--bg-active);
+    color: var(--text-strong);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: center;
+}
+
 /* ══════════════════════════════════════════════════════════
    Assignment Form (Inline-Formular im Role Detail)
    ══════════════════════════════════════════════════════════ */

@@ -47,17 +47,6 @@
         color: color-mix(in srgb, var(--change-color) 70%, var(--text-strong));
     }
 
-.sync-kind-count {
-    min-width: 18px;
-    padding: 0 4px;
-    border-radius: var(--radius-control);
-    background: var(--bg-active);
-    color: var(--text-strong);
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    text-align: center;
-}
-
 .sync-kind-btn.toggle-btn--active .sync-kind-count {
     background: color-mix(in srgb, var(--change-color) 30%, var(--bg-secondary));
 }

@@ -218,7 +218,11 @@
                     <div class="backup-browse-row backup-server-row" role="row">
                         <span role="cell" class="backup-server-point">
                             <strong>@DateFmt.FormatDateTime(point.TimeUtc)</strong>
-                            <small>@point.RepositoryName@(point.JobName is null ? "" : " · " + point.JobName) · @BackupUi.LevelLabel(point.ContentLevel)</small>
+                            <span class="row-facts">
+                                <small>@point.RepositoryName</small>
+                                <small>@point.JobName</small>
+                                <small>@BackupUi.LevelLabel(point.ContentLevel)</small>
+                            </span>
                         </span>
                         <span role="cell" class="backup-browse-size">@NotificationEvents.FormatSize(point.TotalBytes)</span>
                         <span role="cell">
@@ -388,9 +392,9 @@
     }
 
     private string PointLabel(BackupPointView point)
-        => $"{DateFmt.FormatDateTime(point.TimeUtc)} · {point.RepositoryName}"
-           + (point.JobName is null ? "" : " · " + point.JobName)
-           + (point.FileCount > 0 ? $" · {string.Format(R("Web_Backup_Restore_PointFiles"), point.FileCount, NotificationEvents.FormatSize(point.TotalBytes))}" : "");
+        => $"{DateFmt.FormatDateTime(point.TimeUtc)}, {point.RepositoryName}"
+           + (point.JobName is null ? "" : ", " + point.JobName)
+           + (point.FileCount > 0 ? $", {string.Format(R("Web_Backup_Restore_PointFiles"), point.FileCount, NotificationEvents.FormatSize(point.TotalBytes))}" : "");
 
     private static string ServerIcon(BackupSnapshotKind kind) => kind switch
     {

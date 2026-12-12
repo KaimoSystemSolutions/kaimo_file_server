@@ -51,7 +51,13 @@ else
                             <span class="home-row-icon">@Assets.SVG(item.Icon, new SvgOptions(Width: 18, Height: 18))</span>
                             <span class="home-row-main">
                                 <strong>@item.Name</strong>
-                                <small>@item.Context</small>
+                                <span class="row-facts">
+                                    <small>@item.Kind</small>
+                                    @if (item.Context is not null)
+                                    {
+                                        <small>@item.Context</small>
+                                    }
+                                </span>
                             </span>
                             <StatusBadge Tone="item.Tone" Label="@item.State" Class="home-row-status" />
                             <button type="button" class="btn-icon btn-icon--small"
@@ -99,7 +105,13 @@ else
                                     <span class="home-row-icon">@Assets.SVG("devices.svg", new SvgOptions(Width: 18, Height: 18))</span>
                                     <span class="home-row-main">
                                         <strong>@item.Device.DisplayName</strong>
-                                        <small>@DeviceContext(item)</small>
+                                        <span class="row-facts">
+                                            @if (!string.IsNullOrWhiteSpace(item.Device.Platform))
+                                            {
+                                                <small>@item.Device.Platform</small>
+                                            }
+                                            <small>@string.Format(R("Web_Home_Devices_Folders", "{0} sync folders"), item.SyncFolderCount)</small>
+                                        </span>
                                     </span>
                                     <span class="home-row-cell">
                                         @Resources.Web_Devices_LastSeen: @DateFmt.FormatDateTime(item.Device.LastSeenUtc)
@@ -182,7 +194,7 @@ else
 
     private bool _showAllDevices;
 
-    private sealed record AttentionItem(string Icon, string Name, string Context, StatusTone Tone, string State, string Url);
+    private sealed record AttentionItem(string Icon, string Name, string Kind, string? Context, StatusTone Tone, string State, string Url);
 
     protected override async Task OnInitializedAsync() => await VM.LoadAsync();
 
@@ -193,7 +205,7 @@ else
         foreach (var sync in VM.SyncIssues)
             items.Add(new AttentionItem("cloud-download.svg",
                 string.IsNullOrWhiteSpace(sync.Definition.DisplayName) ? sync.ShareName : sync.Definition.DisplayName,
-                $"{syncKind} · {sync.ShareName} ↔ {sync.ConnectionName}",
+                syncKind, $"{sync.ShareName} ↔ {sync.ConnectionName}",
                 StatusTone.Warning,
                 string.IsNullOrWhiteSpace(sync.Runtime?.LastErrorCode)
                     ? R("Web_ExternalStorage_CompletedWithErrors", "Completed with errors")
@@ -202,7 +214,7 @@ else
 
         var connectionKind = R("Web_Home_Kind_Connection", "Connection");
         foreach (var connection in VM.ConnectionIssues)
-            items.Add(new AttentionItem("cloud-download.svg", connection.Name, connectionKind,
+            items.Add(new AttentionItem("cloud-download.svg", connection.Name, connectionKind, null,
                 StatusTone.Warning, R("Web_ExternalStorage_AttentionRequired", "Attention required"),
                 "/external-storage?tab=connections"));
 
@@ -211,7 +223,7 @@ else
         foreach (var backup in VM.BackupIssues)
         {
             var stale = BackupSchedulerService.IsStale(backup.Job, now);
-            items.Add(new AttentionItem("archive.svg", backup.Job.Name, $"{backupKind} · {backup.RepositoryName}",
+            items.Add(new AttentionItem("archive.svg", backup.Job.Name, backupKind, backup.RepositoryName,
                 stale ? StatusTone.Warning : BackupUi.JobTone(backup.Job),
                 stale ? R("Web_Home_Backup_Overdue", "Overdue") : BackupUi.JobStatusLabel(backup.Job),
                 "/backup"));
@@ -233,12 +245,6 @@ else
         new(VM.ActiveDownloadLinks, R("Web_Home_Links_Download", "download"), TileColor.Info),
         new(VM.ActiveUploadLinks, R("Web_Home_Links_Upload", "upload"), TileColor.Role),
     ];
-
-    private static string DeviceContext(HomeDeviceItem item)
-    {
-        var folders = string.Format(R("Web_Home_Devices_Folders", "{0} sync folders"), item.SyncFolderCount);
-        return string.IsNullOrWhiteSpace(item.Device.Platform) ? folders : $"{item.Device.Platform} · {folders}";
-    }
 
     private static string Count(int value) => value.ToString(System.Globalization.CultureInfo.CurrentCulture);
 

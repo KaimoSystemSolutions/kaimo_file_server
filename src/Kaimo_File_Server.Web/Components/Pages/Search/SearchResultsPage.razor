@@ -25,7 +25,6 @@
             <h1 class="search-results-title" title="@_request!.Query">@string.Format(T("Web_SearchResults_TitleFor", "Results for \u201c{0}\u201d"), _request.Query)</h1>
             <p class="subtitle search-results-subtitle">
                 <span>@CountText</span>
-                <span aria-hidden="true">·</span>
                 <span>@ScopeText</span>
                 @if (_updating || _refining)
                 {

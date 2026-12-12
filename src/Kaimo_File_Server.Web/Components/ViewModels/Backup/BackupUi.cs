@@ -68,6 +68,17 @@ public static class BackupUi
         _ => RepositoryIconClass,
     };
 
+    /// <summary>"1 h 5 min", "4 min 12 s" or "8 s"; null while a run has not finished.</summary>
+    public static string? Duration(DateTime? startedUtc, DateTime? finishedUtc)
+    {
+        if (startedUtc is not { } started || finishedUtc is not { } finished)
+            return null;
+        var span = finished - started;
+        return span.TotalHours >= 1 ? $"{(int)span.TotalHours} h {span.Minutes} min"
+            : span.TotalMinutes >= 1 ? $"{span.Minutes} min {span.Seconds} s"
+            : $"{Math.Max(0, span.Seconds)} s";
+    }
+
     public static string RunStatusLabel(BackupRunStatus status) => R("Web_Backup_Status_" + status);
 
     public static string RunTypeLabel(BackupRunType type) => R("Web_Backup_RunType_" + type);
@@ -145,10 +156,10 @@ public static class BackupUi
         var days = schedule.Days.Count == 7
             ? R("Web_Backup_Schedule_Daily")
             : string.Join(", ", WeekDays.Where(schedule.Days.Contains).Select(DayName));
-        return days + " · " + string.Join(", ", schedule.Times.Select(formatTime));
+        return string.Format(R("Web_Backup_Schedule_DaysAt"), days, string.Join(", ", schedule.Times.Select(formatTime)));
     }
 
-    /// <summary>"7 daily · 4 weekly · 12 monthly", or "keep all".</summary>
+    /// <summary>"7 daily, 4 weekly, 12 monthly", or "keep all".</summary>
     public static string RetentionText(BackupRetention retention)
     {
         if (retention.IsEmpty)
@@ -164,6 +175,6 @@ public static class BackupUi
         Add(retention.KeepWeekly, "Web_Backup_Retention_WeeklyValue");
         Add(retention.KeepMonthly, "Web_Backup_Retention_MonthlyValue");
         Add(retention.KeepYearly, "Web_Backup_Retention_YearlyValue");
-        return string.Join(" · ", parts);
+        return string.Join(", ", parts);
     }
 }

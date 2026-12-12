@@ -31,12 +31,12 @@ internal static class RsyncProgressText
         string rate = NotificationEvents.FormatSize(progress.BytesPerSecond);
         // Until rsync finishes its first file it reports neither counters nor a total.
         string figures = progress.ItemsTotal is null
-            ? $"{size} · {rate}/s"
+            ? string.Format(Text("Web_Jobs_Rsync_SizeRate", "{0} at {1}/s"), size, rate)
             : string.Format(
-                Text("Web_Jobs_Rsync_Transfer", "{0} checked · {1} transferred · {2} · {3}/s"),
+                Text("Web_Jobs_Rsync_Transfer", "{0} checked, {1} transferred ({2} at {3}/s)"),
                 Checked(progress), Number(progress.FilesTransferred), size, rate);
         if (progress.Remaining is { } remaining)
-            figures += " · " + string.Format(Text("Web_Jobs_Rsync_Remaining", "about {0} left"), Duration(remaining));
+            figures += ", " + string.Format(Text("Web_Jobs_Rsync_Remaining", "about {0} left"), Duration(remaining));
         return action + "\n" + figures;
     }
 

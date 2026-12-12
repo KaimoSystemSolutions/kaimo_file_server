@@ -120,8 +120,35 @@
     margin: 0;
 }
 
-.backup-page ::deep .backup-overview-tiles {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+/* ── Activity ── */
+
+/* Up to 200 runs: both panes scroll on their own, so the details stay in view beside a run
+   far down the list (e.g. one opened from the overview's day bars). */
+.backup-page ::deep .backup-activity {
+    grid-template-rows: minmax(0, 1fr);
+    height: max(480px, calc(100vh - 230px));
+}
+
+    .backup-page ::deep .backup-activity > .workspace-detail {
+        overflow-y: auto;
+    }
+
+    .backup-page ::deep .backup-activity > .workspace-list > .workspace-list-header {
+        position: sticky;
+        z-index: 1;
+        top: 0;
+    }
+
+@media (max-width: 1180px) {
+    /* Stacked: a shorter list, the details right below it. */
+    .backup-page ::deep .backup-activity {
+        grid-template-rows: none;
+        height: auto;
+    }
+
+        .backup-page ::deep .backup-activity > .workspace-list {
+            max-height: 45vh;
+        }
 }
 
 /* ── Job editor ── */
@@ -388,6 +415,11 @@
 .backup-page ::deep .backup-source-state--positive { --source-tone: var(--success); }
 .backup-page ::deep .backup-source-state--warning { --source-tone: var(--warning); }
 .backup-page ::deep .backup-source-state--negative { --source-tone: var(--danger); }
+
+.backup-page ::deep .backup-source-files {
+    margin-left: var(--space-3);
+    color: var(--text-secondary);
+}
 
 /* "Show changes" of a source: opens its backup point on the restore tab. */
 .backup-page ::deep .backup-source-changes {

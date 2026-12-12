@@ -94,8 +94,10 @@ public sealed partial class BackupViewModel(
     public async Task ReloadAsync()
     {
         if (_actor is null) return;
+        _loadedRuns = ActiveRuns.Select(r => r.RunId).ToHashSet(); // first: progress keeps arriving during the reload
         Jobs = await catalog.ListJobsAsync(_actor);
-        Runs = await catalog.ListRunsAsync(_actor);
+        await LoadRunsAsync(_actor);
+        await LoadHistoryAsync(_actor);
         if (Access.CanManageJobs)
         {
             SelectableShares = await catalog.ListSelectableSharesAsync(_actor);

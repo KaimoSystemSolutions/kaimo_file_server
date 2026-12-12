@@ -261,11 +261,7 @@
                         <div class="job-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@active.Progress">
                             <div class="job-progress-fill" style="width: @(active.Progress)%"></div>
                         </div>
-                        <span class="form-hint">
-                            @(active.IsCancellationRequested ? R("Web_Jobs_Cancelling")
-                                : active.IsRunning ? string.Format(R("Web_Backup_Running"), active.Progress) + (active.Detail is null ? "" : " · " + active.Detail)
-                                : R("Web_Backup_Queued"))
-                        </span>
+                        <BackupRunState Run="active" />
                     </div>
                 </div>
             }

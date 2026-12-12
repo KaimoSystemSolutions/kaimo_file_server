@@ -202,7 +202,7 @@ else
 
     // The Path column text for a remote share, so the row and the sort key stay identical.
     private static string RemotePathText(CloudAccessShareListItem share) =>
-        $"{(string.IsNullOrWhiteSpace(share.ConnectionName) ? share.ProviderDisplayName : share.ConnectionName)} · {share.RemotePath}";
+        $"{(string.IsNullOrWhiteSpace(share.ConnectionName) ? share.ProviderDisplayName : share.ConnectionName)}: {share.RemotePath}";
 
     protected override void OnInitialized() => VM.OnStateChanged += OnVmStateChanged;
 

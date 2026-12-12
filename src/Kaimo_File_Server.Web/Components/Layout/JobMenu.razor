@@ -51,7 +51,7 @@
                         <article class="job-menu-item">
                             <div class="job-menu-item-heading">
                                 <div>
-                                    <strong>@($"{Text("Web_Settings_Search_ReindexTitle", "Manual indexing")} · {ReindexScopeLabel}")</strong>
+                                    <strong>@($"{Text("Web_Settings_Search_ReindexTitle", "Manual indexing")}: {ReindexScopeLabel}")</strong>
                                     <small>@string.Format(
                                         Text("Web_Settings_Search_Indexing", "Indexing… {0} / {1} ({2} %)"),
                                         _reindex.Done, _reindex.Total, _reindex.Percent)</small>
@@ -142,7 +142,7 @@
                         <article class="job-menu-item">
                             <div class="job-menu-item-heading">
                                 <div>
-                                    <strong>@($"{Text("Web_Nav_Backup", "Backup")} · {run.Title}")</strong>
+                                    <strong>@($"{Text("Web_Nav_Backup", "Backup")}: {run.Title}")</strong>
                                     <small>@(run.IsRunning ? run.Detail : Text("Web_Backup_Queued", "Queued"))</small>
                                 </div>
                                 @if (!run.IsMaintenance || _canCancelMaintenance)

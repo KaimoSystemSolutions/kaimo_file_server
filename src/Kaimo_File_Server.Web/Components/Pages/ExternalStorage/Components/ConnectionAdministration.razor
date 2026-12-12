@@ -78,7 +78,10 @@ else
                             <span class="connection-provider-icon" style="color: @ProviderColor(connection.ProviderId)">@Assets.SVG(ProviderIcon(connection.ProviderId), new SvgOptions(Width: 18, Height: 18))</span>
                             <span class="connection-name-text">
                                 <strong>@connection.Name</strong>
-                                <small>@ProviderName(connection.ProviderId) · @(connection.AccountEmail ?? connection.AccountDisplayName ?? R("Web_CloudAccess_NotAuthorized"))</small>
+                                <span class="row-facts">
+                                    <small>@ProviderName(connection.ProviderId)</small>
+                                    <small>@(connection.AccountEmail ?? connection.AccountDisplayName ?? R("Web_CloudAccess_NotAuthorized"))</small>
+                                </span>
                             </span>
                         </span>
                         <StatusBadge Tone="@StateTone(connection.State)" Class="connection-state" Label="@StateName(connection.State)" />
@@ -102,7 +105,7 @@ else
                         <div class="connection-editor-heading">
                             <div>
                                 <h3>@R("Web_CloudAccess_EditConnection")</h3>
-                                <p>@_selected.Name · @ProviderName(_selected.ProviderId)</p>
+                                <p>@_selected.Name (@ProviderName(_selected.ProviderId))</p>
                             </div>
                             <div class="connection-enabled">
                                 <label class="toggle-switch" title="@R("Web_ExternalStorage_Enabled")">

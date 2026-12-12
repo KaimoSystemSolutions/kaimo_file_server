@@ -29,12 +29,10 @@ else
             @R("Web_AccessRestrictions_Hint")
             <InfoButton Text="@R("Web_AccessRestrictions_ProxyHint")" />
         </p>
-        <p class="access-current">
-            @R("Web_AccessRestrictions_CurrentConnection")
-            <span class="detail-value--mono">@VM.ClientAddress</span>
-            <span>·</span>
-            <span class="detail-value--mono">@VM.ClientHost</span>
-        </p>
+        <div class="info-card access-current">
+            <div class="info-row"><span class="info-key">@R("Web_AccessRestrictions_CurrentAddress")</span><span class="info-val">@VM.ClientAddress</span></div>
+            <div class="info-row"><span class="info-key">@R("Web_AccessRestrictions_CurrentDomain")</span><span class="info-val">@VM.ClientHost</span></div>
+        </div>
 
         @if (VM.Editing is { } rule)
         {

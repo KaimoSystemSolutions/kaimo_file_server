@@ -15,7 +15,7 @@ Related: [Database backup and restore](database-backup-and-restore.md) ·
 |---|---|---|
 | restic binary | Web image, `/usr/local/bin/restic` | Pinned official release (`RESTIC_VERSION` in `src/Kaimo_File_Server.Web/Dockerfile`), SHA-256 verified; licenses in `/usr/share/doc/restic/` |
 | Everything restic does | Web process | The credential vault that protects repository passwords lives there |
-| UI | `/backup` | Tabs Overview, Jobs, Restore, Repositories (Global), Activity |
+| UI | `/backup` | Tabs Overview (per job the last 14 days as bars, each run linked to its activity entry via `?tab=activity&run=<id>`), Jobs, Restore, Repositories (Global), Activity |
 | Catalog and authorization | `BackupCatalogService` | Every action re-checks the actor's permissions server-side |
 | Schedules, stale alerts | `BackupSchedulerService` | Polls every minute |
 | Execution | `BackupRunner` | One serial lane for backups and maintenance, one lane for restores |

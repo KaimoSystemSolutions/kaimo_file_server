@@ -988,11 +988,20 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your current connection:.
+        ///   Looks up a localized string similar to Your current IP address.
         /// </summary>
-        public static string Web_AccessRestrictions_CurrentConnection {
+        public static string Web_AccessRestrictions_CurrentAddress {
             get {
-                return ResourceManager.GetString("Web_AccessRestrictions_CurrentConnection", resourceCulture);
+                return ResourceManager.GetString("Web_AccessRestrictions_CurrentAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your current domain.
+        /// </summary>
+        public static string Web_AccessRestrictions_CurrentDomain {
+            get {
+                return ResourceManager.GetString("Web_AccessRestrictions_CurrentDomain", resourceCulture);
             }
         }
         
@@ -1096,7 +1105,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Not saved: this change would block your own current connection ({0} · {1})..
+        ///   Looks up a localized string similar to Not saved: this change would block your own current connection ({0}, {1})..
         /// </summary>
         public static string Web_AccessRestrictions_Error_SelfLockout {
             get {
@@ -1267,7 +1276,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} principals · {1} domains · {2} IP ranges.
+        ///   Looks up a localized string similar to {0} principals, {1} domains, {2} IP ranges.
         /// </summary>
         public static string Web_AccessRestrictions_Summary {
             get {
@@ -2851,6 +2860,24 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to If a file already exists.
+        /// </summary>
+        public static string Web_Backup_Activity_ConflictRule {
+            get {
+                return ResourceManager.GetString("Web_Backup_Activity_ConflictRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copied.
+        /// </summary>
+        public static string Web_Backup_Activity_Copied {
+            get {
+                return ResourceManager.GetString("Web_Backup_Activity_Copied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} new backup points.
         /// </summary>
         public static string Web_Backup_Activity_CopiedValue {
@@ -3063,6 +3090,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Backup_Activity_RestoreFilesValue {
             get {
                 return ResourceManager.GetString("Web_Backup_Activity_RestoreFilesValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selected items.
+        /// </summary>
+        public static string Web_Backup_Activity_RestoreItems {
+            get {
+                return ResourceManager.GetString("Web_Backup_Activity_RestoreItems", resourceCulture);
             }
         }
         
@@ -3558,6 +3594,51 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Backup_ConfirmDelete {
             get {
                 return ResourceManager.GetString("Web_Backup_ConfirmDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Missed.
+        /// </summary>
+        public static string Web_Backup_Day_Missed {
+            get {
+                return ResourceManager.GetString("Web_Backup_Day_Missed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Planned for {0}, but did not run.
+        /// </summary>
+        public static string Web_Backup_Day_MissedAt {
+            get {
+                return ResourceManager.GetString("Web_Backup_Day_MissedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No run.
+        /// </summary>
+        public static string Web_Backup_Day_NoRun {
+            get {
+                return ResourceManager.GetString("Web_Backup_Day_NoRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open in the activity log.
+        /// </summary>
+        public static string Web_Backup_Day_OpenRun {
+            get {
+                return ResourceManager.GetString("Web_Backup_Day_OpenRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Planned for {0}.
+        /// </summary>
+        public static string Web_Backup_Day_PlannedAt {
+            get {
+                return ResourceManager.GetString("Web_Backup_Day_PlannedAt", resourceCulture);
             }
         }
         
@@ -5155,6 +5236,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Jobs, last {0} days.
+        /// </summary>
+        public static string Web_Backup_Overview_History {
+            get {
+                return ResourceManager.GetString("Web_Backup_Overview_History", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The last run on {0} failed..
         /// </summary>
         public static string Web_Backup_Overview_JobFailed {
@@ -5191,7 +5281,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Last successful backup.
+        ///   Looks up a localized string similar to Last success: {0}.
         /// </summary>
         public static string Web_Backup_Overview_LastSuccess {
             get {
@@ -5200,7 +5290,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Next backup.
+        ///   Looks up a localized string similar to Next run: {0}.
         /// </summary>
         public static string Web_Backup_Overview_NextRun {
             get {
@@ -6415,7 +6505,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} backup points · latest {1}.
+        ///   Looks up a localized string similar to {0} backup points, latest {1}.
         /// </summary>
         public static string Web_Backup_Restore_PointCount {
             get {
@@ -6942,6 +7032,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Backup_Schedule_Days {
             get {
                 return ResourceManager.GetString("Web_Backup_Schedule_Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} at {1}.
+        /// </summary>
+        public static string Web_Backup_Schedule_DaysAt {
+            get {
+                return ResourceManager.GetString("Web_Backup_Schedule_DaysAt", resourceCulture);
             }
         }
         
@@ -8989,7 +9088,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} hourly windows selected · server time zone.
+        ///   Looks up a localized string similar to {0} hourly windows selected (server time zone).
         /// </summary>
         public static string Web_CloudSync_Schedule_Selected {
             get {
@@ -14065,7 +14164,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} · Files checked: {1} · {2} of {3}.
+        ///   Looks up a localized string similar to {0} Files checked: {1} ({2} of {3}).
         /// </summary>
         public static string Web_Jobs_CloudSync_Summary {
             get {
@@ -14182,7 +14281,16 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} checked · {1} transferred · {2} · {3}/s.
+        ///   Looks up a localized string similar to {0} at {1}/s.
+        /// </summary>
+        public static string Web_Jobs_Rsync_SizeRate {
+            get {
+                return ResourceManager.GetString("Web_Jobs_Rsync_SizeRate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} checked, {1} transferred ({2} at {3}/s).
         /// </summary>
         public static string Web_Jobs_Rsync_Transfer {
             get {
@@ -19168,7 +19276,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Service access saved · {0} changes.
+        ///   Looks up a localized string similar to Service access saved: {0} changes.
         /// </summary>
         public static string Web_ServiceAccess_Saved {
             get {
@@ -19492,7 +19600,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to automatic renewal.
+        ///   Looks up a localized string similar to Automatic.
         /// </summary>
         public static string Web_Settings_Cert_AutoRenew {
             get {
@@ -19699,7 +19807,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to no renewal.
+        ///   Looks up a localized string similar to None.
         /// </summary>
         public static string Web_Settings_Cert_NoRenew {
             get {
@@ -19749,6 +19857,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Settings_Cert_RegenerateNow {
             get {
                 return ResourceManager.GetString("Web_Settings_Cert_RegenerateNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Renewal.
+        /// </summary>
+        public static string Web_Settings_Cert_Renewal {
+            get {
+                return ResourceManager.GetString("Web_Settings_Cert_Renewal", resourceCulture);
             }
         }
         
@@ -21193,7 +21310,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Working memory · {0} % of {1}.
+        ///   Looks up a localized string similar to Working memory, {0} % of {1}.
         /// </summary>
         public static string Web_Settings_Mem_WorkingSet {
             get {
@@ -22773,6 +22890,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_ShareLinks_Col_Uploads {
             get {
                 return ResourceManager.GetString("Web_ShareLinks_Col_Uploads", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Created by.
+        /// </summary>
+        public static string Web_ShareLinks_CreatedBy {
+            get {
+                return ResourceManager.GetString("Web_ShareLinks_CreatedBy", resourceCulture);
             }
         }
         
@@ -24429,15 +24555,6 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_SyncHistory_Overline {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Overline", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Entries: {0}.
-        /// </summary>
-        public static string Web_SyncHistory_Problems_Count {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Problems_Count", resourceCulture);
             }
         }
         

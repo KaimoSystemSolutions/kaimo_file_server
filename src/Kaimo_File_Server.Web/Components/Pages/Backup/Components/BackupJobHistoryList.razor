@@ -1,0 +1,102 @@
+@using Kaimo_File_Server.Core.Domain.Backup
+@using Kaimo_File_Server.Infrastructure.Backup.Restic
+@using Kaimo_File_Server.Web.Components.Shared
+@using Kaimo_File_Server.Web.Components.ViewModels.Backup
+
+@* Every job with its last days as bars, its state and, if something is wrong, the reason.
+   Problems first, disabled jobs last (BackupOverviewStatus.SortJobs). *@
+
+@{
+    var now = DateTime.UtcNow;
+    var attention = BackupOverviewStatus.Attention(VM.Jobs, null, canManageJobs: false, now).ToDictionary(i => i.Id!.Value);
+    var rows = BackupOverviewStatus.SortJobs(VM.Jobs, now).Select(v => (View: v, Days: VM.HistoryOf(v.Job, DateFmt.Zone))).ToList();
+}
+
+<section class="backup-history" aria-label="@Heading">
+    @* The dates are part of every bar's name, so the header is for sighted users only. *@
+    <div class="backup-history-grid backup-history-header" aria-hidden="true">
+        <span>@Heading</span>
+        <div class="backup-history-days">
+            @foreach (var day in rows[0].Days)
+            {
+                <span class="@(day == rows[0].Days[^1] ? "backup-history-today" : null)"><small>@BackupUi.DayName(day.Date.DayOfWeek)</small>@day.Date.Day</span>
+            }
+        </div>
+    </div>
+
+    <ul class="backup-history-list">
+        @foreach (var (view, days) in rows)
+        {
+            var job = view.Job;
+            var issue = attention.GetValueOrDefault(job.Id);
+            <li class="backup-history-grid backup-history-job @(job.Enabled ? null : "backup-history-job--disabled")" @key="job.Id">
+                <div class="backup-history-name">
+                    <button type="button" title="@job.Name" @onclick="() => OnOpenJob.InvokeAsync(job.Id)">@job.Name</button>
+                    <small>@view.RepositoryName</small>
+                </div>
+                <div class="backup-history-days">
+                    @foreach (var day in days)
+                    {
+                        <BackupDayBar @key="day.Date" JobName="@job.Name" Day="day" OnOpenRun="OnOpenRun" />
+                    }
+                </div>
+                <div class="backup-history-state">
+                    <StatusBadge Tone="@(issue?.Tone ?? BackupUi.JobTone(job))"
+                                 Label="@(issue?.Reason == BackupAttentionReason.JobOverdue ? R("Web_Home_Backup_Overdue") : BackupUi.JobStatusLabel(job))" />
+                    <small>@string.Format(R("Web_Backup_Overview_LastSuccess"), DateFmt.FormatDateTime(job.LastSuccessAtUtc, R("Web_Backup_Never")))</small>
+                    @if (job.Enabled)
+                    {
+                        <small>@string.Format(R("Web_Backup_Overview_NextRun"), DateFmt.FormatDateTime(VM.NextRunUtc(job), R("Web_Backup_NoSchedule")))</small>
+                    }
+                </div>
+                @if (issue is not null)
+                {
+                    <p class="backup-history-message">@Message(issue, job)</p>
+                }
+            </li>
+        }
+    </ul>
+
+    <ul class="backup-history-legend">
+        @foreach (var (css, label) in Legend)
+        {
+            <li><span class="backup-history-swatch backup-history-swatch--@css" aria-hidden="true"></span>@label</li>
+        }
+    </ul>
+</section>
+
+@code {
+    /// <summary>Passed in instead of injected: the overview re-renders this list with itself on every change.</summary>
+    [Parameter, EditorRequired] public BackupViewModel VM { get; set; } = default!;
+    [Parameter] public EventCallback<Guid> OnOpenJob { get; set; }
+
+    /// <summary>Opens a run's activity entry.</summary>
+    [Parameter] public EventCallback<Guid> OnOpenRun { get; set; }
+
+    [Inject] private DateFormatService DateFmt { get; set; } = default!;
+
+    private static string Heading => string.Format(R("Web_Backup_Overview_History"), BackupJobHistory.Days);
+
+    private static IEnumerable<(string Css, string Label)> Legend =>
+    [
+        ("succeeded", BackupUi.RunStatusLabel(BackupRunStatus.Succeeded)),
+        ("warning", BackupUi.RunStatusLabel(BackupRunStatus.SucceededWithWarnings)),
+        ("failed", BackupUi.RunStatusLabel(BackupRunStatus.Failed)),
+        ("missed", R("Web_Backup_Day_Missed")),
+        ("running", BackupUi.RunStatusLabel(BackupRunStatus.Running)),
+        ("cancelled", BackupUi.RunStatusLabel(BackupRunStatus.Cancelled)),
+        ("norun", R("Web_Backup_Day_NoRun")),
+    ];
+
+    private string Message(BackupAttention issue, BackupJob job) => issue.Reason switch
+    {
+        BackupAttentionReason.JobFailed => string.Format(R("Web_Backup_Overview_JobFailed"), DateFmt.FormatDateTime(job.LastRunAtUtc))
+                                           + (VM.LastErrorCode(job.Id) is { } error ? " " + BackupViewModel.ErrorText(error) : ""),
+        BackupAttentionReason.JobOverdue => job.LastSuccessAtUtc is { } success
+            ? string.Format(R("Web_Backup_Overview_JobOverdue"), (int)(DateTime.UtcNow - success).TotalDays, DateFmt.FormatDateTime(success))
+            : R("Web_Backup_Overview_JobOverdueNever"),
+        _ => string.Format(R("Web_Backup_Overview_JobWarnings"), DateFmt.FormatDateTime(job.LastRunAtUtc)),
+    };
+
+    private static string R(string key) => BackupViewModel.R(key);
+}

@@ -63,7 +63,7 @@
     /// <summary>The form differs from the stored state.</summary>
     [Parameter] public bool Dirty { get; set; }
 
-    /// <summary>What is unsaved, e.g. "3 changes not saved yet · SMB"; a generic text when null.</summary>
+    /// <summary>What is unsaved, e.g. "3 changes not saved yet: SMB"; a generic text when null.</summary>
     [Parameter] public string? Summary { get; set; }
 
     /// <summary>A validation problem that blocks saving; shown instead of the summary.</summary>
@@ -89,13 +89,13 @@
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
 
-    /// <summary>Banner summary such as "3 changes not saved yet · SMB, WebDAV".</summary>
+    /// <summary>Banner summary such as "3 changes not saved yet: SMB, WebDAV".</summary>
     /// <param name="count">Number of changed values.</param>
     /// <param name="where">Optional list of the sections holding them.</param>
     public static string UnsavedCount(int count, string? where = null)
     {
         var text = count == 1 ? R("Web_SaveBanner_UnsavedCountOne") : string.Format(R("Web_SaveBanner_UnsavedCount"), count);
-        return string.IsNullOrEmpty(where) ? text : $"{text} · {where}";
+        return string.IsNullOrEmpty(where) ? text : $"{text}: {where}";
     }
 
     protected override void OnParametersSet()

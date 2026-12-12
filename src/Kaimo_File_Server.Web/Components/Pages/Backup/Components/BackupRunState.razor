@@ -1,0 +1,21 @@
+@using Kaimo_File_Server.Infrastructure.Backup.Restic
+@using Kaimo_File_Server.Web.Components.ViewModels.Backup
+
+@* Progress of an active run below its bar or name: state first, then what is being worked on (§10.5). *@
+<span class="row-facts">
+    <small class="form-hint">
+        @(Run.IsCancellationRequested ? R("Web_Jobs_Cancelling")
+            : Run.IsRunning ? string.Format(R("Web_Backup_Running"), Run.Progress)
+            : R("Web_Backup_Queued"))
+    </small>
+    @if (Run is { IsRunning: true, IsCancellationRequested: false, Detail: { Length: > 0 } detail })
+    {
+        <small class="form-hint">@detail</small>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public BackupRunSnapshot Run { get; set; } = default!;
+
+    private static string R(string key) => BackupViewModel.R(key);
+}

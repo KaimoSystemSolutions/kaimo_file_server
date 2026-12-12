@@ -72,11 +72,14 @@ else
                                 <span class="sync-provider-icon" style="color: @ProviderColor(ProviderIdFor(item))">@Assets.SVG(ProviderIcon(ProviderIdFor(item)), new SvgOptions(Width: 18, Height: 18))</span>
                                 <span class="sync-name-text">
                                     <strong>@DisplayName(item)</strong>
-                                    <small>@item.ConnectionName · @ProviderFor(item)</small>
+                                    <span class="row-facts">
+                                        <small>@ProviderFor(item)</small>
+                                        <small>@item.ConnectionName</small>
+                                    </span>
                                 </span>
                             </span>
                             <StatusBadge Tone="@SyncStateTone(item)" Class="sync-state" Label="@SyncState(item)" />
-                            <span class="sync-mode">@ModeName(item.Definition.Mode) · @(item.Definition.Schedule.IsEnabled ? R("Web_ExternalStorage_ScheduleEnabled") : R("Web_ExternalStorage_Disabled"))</span>
+                            <span class="sync-mode">@ModeName(item.Definition.Mode)<small>@(item.Definition.Schedule.IsEnabled ? R("Web_ExternalStorage_ScheduleEnabled") : R("Web_ExternalStorage_Disabled"))</small></span>
                         </button>
                     }
                 </div>
@@ -290,7 +293,7 @@ else
         {
             var hasError = !string.IsNullOrWhiteSpace(selected.Runtime?.LastErrorCode);
             var hasFailures = selected.Runtime?.LastRunFailureCount > 0;
-            <DetailHeader Title="@DisplayName(selected)" Subtitle="@($"{selected.ConnectionName} · {ProviderFor(selected)}")">
+            <DetailHeader Title="@DisplayName(selected)" Subtitle="@ProviderFor(selected)">
                 <Leading>
                     <span class="detail-head-icon" aria-hidden="true" style="color: @ProviderColor(ProviderIdFor(selected))">
                         @Assets.SVG(ProviderIcon(ProviderIdFor(selected)), new SvgOptions(Width: 20, Height: 20))

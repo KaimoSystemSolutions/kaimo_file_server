@@ -31,7 +31,7 @@ public partial class BackupViewModel
     public Task<bool> RestoreServerPointAsync(BackupServerPointView point) => RunAsync(async actor =>
     {
         await catalog.EnqueueServerRestoreAsync(actor, point.RepositoryId, point.SnapshotId);
-        Runs = await catalog.ListRunsAsync(actor);
+        await LoadRunsAsync(actor);
         SuccessMessage = R("Web_Backup_Restore_ServerStarted");
     });
     public BackupRestoreShare? RestoreShare { get; private set; }
@@ -173,7 +173,7 @@ public partial class BackupViewModel
             true,
             form.Mode == BackupRestoreMode.OtherShare ? form.TargetShareId : null,
             form.Mode == BackupRestoreMode.OtherShare ? form.TargetFolder : null));
-        Runs = await catalog.ListRunsAsync(actor);
+        await LoadRunsAsync(actor);
         SuccessMessage = R("Web_Backup_Restore_Started");
     });
 

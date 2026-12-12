@@ -54,6 +54,19 @@ public static class BackupScheduleCalculator
         return null;
     }
 
+    /// <summary>Every slot in [<paramref name="fromUtc"/>, <paramref name="toUtc"/>], oldest first.</summary>
+    public static IReadOnlyList<DateTime> SlotsBetween(BackupSchedule schedule, DateTime fromUtc, DateTime toUtc, TimeZoneInfo zone)
+    {
+        var slots = new List<DateTime>();
+        if (schedule.IsEmpty)
+            return slots;
+        // One extra day on each side absorbs any UTC offset.
+        for (var date = fromUtc.Date.AddDays(-1); date <= toUtc.Date.AddDays(1); date = date.AddDays(1))
+            slots.AddRange(SlotsOn(schedule, date, zone).Where(s => s >= fromUtc && s <= toUtc));
+        slots.Sort();
+        return slots;
+    }
+
     /// <summary>Most days between two consecutive scheduled weekdays (7 for once a week, 1 for daily, 0 if unscheduled).</summary>
     public static int LongestGapDays(BackupSchedule schedule)
     {

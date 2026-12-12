@@ -16,6 +16,9 @@
     steal the field's label. The trigger also cancels its click, so a surrounding
     <label> or <summary> never reacts to it.
 
+    `Trigger` replaces the icon where the explained element is itself the natural
+    thing to hover, e.g. a failed status badge that reveals the error text.
+
     The icon is the shared info.svg tinted with the semantic --info
     token so info buttons read the same everywhere.
 *@
@@ -24,10 +27,10 @@
 @using Kaimo_File_Server.Web.DynamicHelpers
 
 <span class="info-btn @(_open ? "info-btn--open" : null) @Class" @attributes="AdditionalAttributes">
-    <span class="info-btn__trigger"
+    <span class="info-btn__trigger @(Trigger is null ? null : "info-btn__trigger--content")"
           role="button"
           tabindex="0"
-          aria-label="@(AriaLabel ?? DefaultLabel)"
+          aria-label="@(AriaLabel ?? (Trigger is null ? DefaultLabel : null))"
           aria-describedby="@_id"
           @onclick="Toggle"
           @onclick:stopPropagation="true"
@@ -35,10 +38,17 @@
           @onkeydown="OnKeyDown"
           @onmouseleave="Close"
           @onfocusout="Close">
-        @* Round caps are what make info.svg's zero-length dot render — without them the
-           "i" is just a thin bar. Stroke 2 matches the icon's 24×24 grid for a thin outline. *@
-        @Assets.SVG("info.svg", new SvgOptions(Width: IconSize, Height: IconSize, StrokeWidth: 2f,
-            Style: "stroke-linecap:round;stroke-linejoin:round"))
+        @if (Trigger is not null)
+        {
+            @Trigger
+        }
+        else
+        {
+            @* Round caps are what make info.svg's zero-length dot render — without them the
+               "i" is just a thin bar. Stroke 2 matches the icon's 24×24 grid for a thin outline. *@
+            @Assets.SVG("info.svg", new SvgOptions(Width: IconSize, Height: IconSize, StrokeWidth: 2f,
+                Style: "stroke-linecap:round;stroke-linejoin:round"))
+        }
     </span>
     @* Positioned (position: fixed) by popover.js when the trigger is hovered or focused. *@
     <span id="@_id" class="info-btn__tip" role="tooltip">
@@ -67,7 +77,10 @@
     /// <summary>Optional heading shown at the top of the tooltip.</summary>
     [Parameter] public string? Title { get; set; }
 
-    /// <summary>Accessible label for the trigger. Defaults to the localized "More information".</summary>
+    /// <summary>Non-interactive content shown instead of the info icon; it also names the trigger.</summary>
+    [Parameter] public RenderFragment? Trigger { get; set; }
+
+    /// <summary>Accessible label for the trigger. Defaults to the localized "More information" (none with <see cref="Trigger"/>).</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
     /// <summary>Icon size in pixels. Defaults to 20.</summary>

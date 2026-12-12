@@ -17,7 +17,7 @@
                     aria-pressed="@(shown ? "true" : "false")" @onclick="() => VM.ToggleAction(action)">
                 @Assets.SVG(SyncChangeSummary.IconFile(action), new SvgOptions(Width: 13, Height: 13, StrokeWidth: 2.25f))
                 <span>@R("Web_SyncHistory_Kind_" + action)</span>
-                <span class="sync-kind-count">@VM.Totals.CountOf(action).ToString("N0")</span>
+                <span class="toggle-btn-count sync-kind-count">@VM.Totals.CountOf(action).ToString("N0")</span>
             </button>
         }
     </div>

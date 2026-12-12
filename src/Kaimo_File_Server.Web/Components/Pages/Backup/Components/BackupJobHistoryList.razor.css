@@ -1,0 +1,180 @@
+/* Job list of the backup overview: name, day bars and state share one grid with the header. */
+
+.backup-history {
+    margin-bottom: var(--space-5);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+}
+
+.backup-history-grid {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) minmax(0, 3fr) 210px;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3);
+}
+
+.backup-history-header {
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.backup-history-days {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.backup-history-header .backup-history-days > span {
+    display: grid;
+    justify-items: center;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+
+    .backup-history-header .backup-history-days small {
+        font-size: 11px;
+        font-weight: 500;
+    }
+
+.backup-history-header .backup-history-days > .backup-history-today {
+    color: var(--text-primary);
+    font-weight: 800;
+}
+
+.backup-history-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.backup-history-job {
+    border-bottom: 1px solid var(--border);
+}
+
+/* Dim the bars, not their container: opacity there would also fade the popover inside it and
+   trap it below the next rows. */
+.backup-history-job--disabled > .backup-history-name,
+.backup-history-job--disabled ::deep .backup-day-bar {
+    opacity: .5;
+}
+
+.backup-history-name,
+.backup-history-state {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+    .backup-history-name button {
+        justify-self: start;
+        max-width: 100%;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--radius-control);
+        background: none;
+        color: var(--text-primary);
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 650;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+        .backup-history-name button:hover {
+            text-decoration: underline;
+        }
+
+    .backup-history-name small,
+    .backup-history-state small {
+        overflow: hidden;
+        color: var(--text-secondary);
+        font-size: 12px;
+        line-height: 1.4;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+.backup-history-message {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.backup-history-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    color: var(--text-secondary);
+    font-size: 12px;
+    list-style: none;
+}
+
+    .backup-history-legend li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+.backup-history-swatch {
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-control);
+}
+
+.backup-history-swatch--succeeded {
+    background: var(--success);
+}
+
+.backup-history-swatch--warning {
+    background: var(--warning);
+}
+
+.backup-history-swatch--failed {
+    background: var(--danger);
+}
+
+.backup-history-swatch--missed {
+    border: 1.5px dashed var(--warning);
+    background: var(--warning-subtle);
+}
+
+.backup-history-swatch--running {
+    background: var(--info);
+}
+
+.backup-history-swatch--cancelled {
+    background: color-mix(in srgb, var(--info) 45%, var(--border-strong));
+}
+
+.backup-history-swatch--norun {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-tertiary);
+}
+
+@media (max-width: 900px) {
+    /* Stacked; header days and bars both span the full width and stay aligned. */
+    .backup-history-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+    }
+
+    .backup-history-days {
+        gap: 2px;
+    }
+}

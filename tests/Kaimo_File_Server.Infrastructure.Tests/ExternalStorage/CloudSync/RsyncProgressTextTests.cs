@@ -42,7 +42,7 @@ public sealed class RsyncProgressTextTests : IDisposable
     [Fact]
     public void Pull_ShowsCurrentFileCountersSizeRateAndRemainingTime()
         => Assert.Equal(
-            "Downloading sub/a.txt\n5 of 7 checked · 3 transferred · 3.4 MB · 1 MB/s · about 0:00:12 left",
+            "Downloading sub/a.txt\n5 of 7 checked, 3 transferred (3.4 MB at 1 MB/s), about 0:00:12 left",
             RsyncProgressText.Format(
                 Progress("sub/a.txt", 3, 5, 7, true, 3_565_158, 1_048_576, TimeSpan.FromSeconds(12)),
                 OptimizedSyncDirection.Pull));
@@ -50,7 +50,7 @@ public sealed class RsyncProgressTextTests : IDisposable
     [Fact]
     public void Push_WithProvisionalTotal_MarksTheTotalAndOmitsTheRemainingTime()
         => Assert.Equal(
-            "Uploading a.txt\n44 of ~1,096 checked · 2 transferred · 6 B · 2.9 KB/s",
+            "Uploading a.txt\n44 of ~1,096 checked, 2 transferred (6 B at 2.9 KB/s)",
             RsyncProgressText.Format(
                 Progress("a.txt", 2, 44, 1096, false, 6, 3000),
                 OptimizedSyncDirection.Push));
@@ -58,7 +58,7 @@ public sealed class RsyncProgressTextTests : IDisposable
     [Fact]
     public void FirstFileInFlight_WithoutCounters_ShowsOnlySizeAndRate()
         => Assert.Equal(
-            "Downloading big.bin\n2.1 MB · 1.9 MB/s",
+            "Downloading big.bin\n2.1 MB at 1.9 MB/s",
             RsyncProgressText.Format(
                 Progress("big.bin", bytes: 2_202_009, rate: 1_992_294),
                 OptimizedSyncDirection.Pull));

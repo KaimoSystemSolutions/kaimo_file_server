@@ -19,6 +19,10 @@
         flex: 1 1 360px;
     }
 
+    .backup-changes-filters .toggle-btn-count {
+        margin-left: var(--space-1);
+    }
+
 .backup-changes-search {
     flex: 1 1 200px;
     min-width: 0;
@@ -59,7 +63,7 @@
 }
 
 @media (max-width: 480px) {
-    /* Four "label · count" filters on one line; they wrap as a whole rather than mid-label. */
+    /* Four label + count filters on one line; they wrap as a whole rather than mid-label. */
     .backup-changes-filters .toggle-button-group {
         flex-wrap: wrap;
     }

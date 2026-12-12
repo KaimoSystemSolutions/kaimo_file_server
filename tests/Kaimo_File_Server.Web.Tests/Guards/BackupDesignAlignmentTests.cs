@@ -128,7 +128,8 @@ public class BackupDesignAlignmentTests
     [Fact]
     public void OverviewKeys_ExistInBothLanguages()
     {
-        var overview = File.ReadAllText(Path.Combine(FindRepoRoot(), "src/Kaimo_File_Server.Web/Components/Pages/Backup/Components/BackupOverview.razor"));
+        var overview = string.Concat(new[] { "BackupOverview.razor", "BackupJobHistoryList.razor", "BackupDayBar.razor" }
+            .Select(f => File.ReadAllText(Path.Combine(FindRepoRoot(), "src/Kaimo_File_Server.Web/Components/Pages/Backup/Components", f))));
         var used = Regex.Matches(overview, "\"(Web_\\w+)\"").Select(m => m.Groups[1].Value).Distinct().ToList();
         var en = Keys("Resources.resx");
         var de = Keys("Resources.de.resx");

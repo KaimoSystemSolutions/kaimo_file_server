@@ -71,6 +71,20 @@ public class InfoButtonTests
     }
 
     [Fact]
+    public void Trigger_CanBeReplaced_AndKeepsTheTooltip()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.Render<InfoButton>(p => p.Add(b => b.Text, "Hint").Add(b => b.Trigger, b => b.AddContent(0, "Failed")));
+
+        var trigger = cut.Find(".info-btn__trigger");
+        Assert.Equal("Failed", trigger.TextContent.Trim());
+        Assert.Empty(trigger.QuerySelectorAll("svg"));
+        // The content names the trigger; the generic "More information" would hide it.
+        Assert.Null(trigger.GetAttribute("aria-label"));
+        Assert.Equal("Hint", cut.Find("[role=tooltip]").TextContent.Trim());
+    }
+
+    [Fact]
     public void Click_PinsTooltip_AndSecondClickReleasesIt()
     {
         using var ctx = CreateContext();

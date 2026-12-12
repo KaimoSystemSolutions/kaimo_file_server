@@ -70,12 +70,14 @@ else
                                     OnOpenJobs="@(VM.Access.CanManageJobs ? EventCallback.Factory.Create(this, () => SwitchTab(BackupTab.Jobs)) : default)" />
                 break;
             case BackupTab.Activity:
-                <BackupActivity OnOpenJob="@(VM.Access.CanManageJobs ? EventCallback.Factory.Create<Guid>(this, id => SwitchTab(BackupTab.Jobs, id)) : default)"
+                <BackupActivity LinkedRunId="RunQuery"
+                                OnOpenJob="@(VM.Access.CanManageJobs ? EventCallback.Factory.Create<Guid>(this, id => SwitchTab(BackupTab.Jobs, id)) : default)"
                                 OnOpenRepository="@(VM.Access.CanManageRepositories ? EventCallback.Factory.Create<Guid>(this, id => SwitchTab(BackupTab.Repositories, id)) : default)"
                                 OnOpenChanges="@(VM.Access.CanRestore ? EventCallback.Factory.Create<(BackupRun Run, BackupSourceOutcome Source)>(this, OpenChangesAsync) : default)" />
                 break;
             default:
                 <BackupOverview OnOpenJob="id => SwitchTab(BackupTab.Jobs, id)"
+                                OnOpenRun="OpenRun"
                                 OnOpenRepository="id => SwitchTab(BackupTab.Repositories, id)" />
                 break;
         }
@@ -87,22 +89,26 @@ else
 
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
 
+    /// <summary>Run to open on the activity tab (links from the overview's day bars).</summary>
+    [SupplyParameterFromQuery(Name = "run")] public Guid? RunQuery { get; set; }
+
     private BackupTab _tab = BackupTab.Overview;
     private Guid? _selectedId;
-    private int _lastActiveRuns;
 
     protected override async Task OnInitializedAsync()
     {
         await VM.LoadAsync();
-        _lastActiveRuns = VM.ActiveRuns.Count;
         VM.RunnerChanged += OnRunnerChanged;
         VM.Changed += OnVmChanged;
     }
 
     private void OnVmChanged() => _ = InvokeAsync(StateHasChanged);
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
+        // Before the tab is chosen: the activity list must already hold the linked run when it renders.
+        if (!VM.IsLoading)
+            await VM.LinkRunAsync(RunQuery);
         // A restore-only operator has no jobs to oversee: start on the restore tab.
         var home = VM.Access.CanRestore && !VM.Access.CanManageJobs && !VM.Access.CanManageRepositories
             ? BackupTab.Restore
@@ -120,6 +126,14 @@ else
         Nav.NavigateTo("/backup?tab=" + tab.ToString().ToLowerInvariant(), replace: true);
     }
 
+    /// <summary>Overview → activity entry; unlike a tab switch this is a step the browser's back button undoes.</summary>
+    private void OpenRun(Guid runId)
+    {
+        _selectedId = null;
+        VM.ClearMessages();
+        Nav.NavigateTo($"/backup?tab=activity&run={runId}");
+    }
+
     /// <summary>Activity → restore tab, with the source's backup point selected in the changes view.</summary>
     private async Task OpenChangesAsync((BackupRun Run, BackupSourceOutcome Source) target)
     {
@@ -133,14 +147,9 @@ else
         }
     }
 
-    // A finished run changes job status and the activity list, so reload then; progress
-    // updates only re-render.
     private void OnRunnerChanged() => _ = InvokeAsync(async () =>
     {
-        var active = VM.ActiveRuns.Count;
-        if (active < _lastActiveRuns)
-            await VM.ReloadAsync();
-        _lastActiveRuns = active;
+        await VM.ReloadIfRunsChangedAsync();
         StateHasChanged();
         // Tab components keep their parameters, so they would not re-render on their own.
         VM.NotifyChanged();

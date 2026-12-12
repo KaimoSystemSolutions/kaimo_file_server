@@ -279,7 +279,7 @@ public sealed partial class AccessSettingsViewModel(
         });
     }
 
-    /// <summary>"3 principals · 1 domain · 2 IP ranges" for the rule list.</summary>
+    /// <summary>"3 principals, 1 domain, 2 IP ranges" for the rule list.</summary>
     public static string Summary(AccessRule rule) => string.Format(
         R("Web_AccessRestrictions_Summary"),
         rule.UserIds.Count + rule.GroupIds.Count + rule.DepartmentIds.Count,

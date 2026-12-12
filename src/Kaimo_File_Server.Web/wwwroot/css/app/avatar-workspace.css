@@ -140,6 +140,27 @@
         font-size: 11.5px;
     }
 
+/* Supporting facts under the name of a list row (DESIGN_SPEC §10.5): one <small> per fact, the
+   second starts at the same position in every row and moves below the first when the row is narrow. */
+.row-facts {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    min-width: 0;
+}
+
+    .row-facts > small {
+        flex: 1 1 8rem;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .row-facts > small:first-child:not(:only-child) {
+        flex: 0 1 9.5rem;
+    }
+
 .workspace-detail {
     min-width: 0;
     padding: var(--space-4) var(--space-4) var(--space-5);

@@ -12,7 +12,7 @@
 
 @* Activity: every restic operation (backup, init, …) with its outcome; doubles as audit log. *@
 
-<div class="workspace">
+<div class="workspace backup-activity">
     <section class="workspace-list" aria-label="@R("Web_Backup_Tab_Activity")">
         <div class="workspace-list-header">
             <span>@R("Web_Backup_Tab_Activity")</span>
@@ -24,14 +24,17 @@
         }
         @foreach (var run in VM.Runs)
         {
-            <button type="button" class="workspace-row @(_selectedId == run.Id ? "workspace-row--selected" : "")"
+            <button type="button" class="workspace-row @(_selectedId == run.Id ? "workspace-row--selected" : "")" @key="run.Id" @ref="_rows[run.Id]"
                     aria-pressed="@(_selectedId == run.Id ? "true" : "false")" @onclick="() => _selectedId = run.Id">
                 <span class="workspace-row-icon @BackupUi.RunIconClass(run.Type)">@Assets.SVG(BackupUi.RunIcon(run.Type), new SvgOptions(Width: 16, Height: 16))</span>
                 <span class="workspace-row-text">
-                    <strong>@BackupUi.RunTypeLabel(run.Type) · @RunSubject(run)</strong>
-                    <small>@DateFmt.FormatDateTime(run.StartedAtUtc ?? run.QueuedAtUtc) · @BackupUi.TriggerLabel(run.Trigger)</small>
+                    <strong>@BackupUi.RunTypeLabel(run.Type): @RunSubject(run)</strong>
+                    <span class="row-facts">
+                        <small>@DateFmt.FormatDateTime(run.StartedAtUtc ?? run.QueuedAtUtc)</small>
+                        <small>@BackupUi.TriggerLabel(run.Trigger)</small>
+                    </span>
                 </span>
-                <StatusBadge Tone="@BackupUi.RunTone(run.Status)" Label="@BackupUi.RunStatusLabel(run.Status)" />
+                <StatusBadge Tone="@BackupUi.RunTone(VM.StatusOf(run))" Label="@BackupUi.RunStatusLabel(VM.StatusOf(run))" />
             </button>
         }
     </section>
@@ -42,7 +45,7 @@
             var failed = !string.IsNullOrEmpty(current.ErrorCode);
             <DetailHeader Icon="@BackupUi.RunIcon(current.Type)" IconClass="@BackupUi.RunIconClass(current.Type)" Title="@BackupUi.RunTypeLabel(current.Type)" Subtitle="@RunSubject(current)">
                 <Status>
-                    <StatusBadge Tone="@BackupUi.RunTone(current.Status)" Label="@BackupUi.RunStatusLabel(current.Status)" />
+                    <StatusBadge Tone="@BackupUi.RunTone(VM.StatusOf(current))" Label="@BackupUi.RunStatusLabel(VM.StatusOf(current))" />
                 </Status>
             </DetailHeader>
 
@@ -62,7 +65,7 @@
 
             <div class="fact-tiles">
                 <FactTile Label="@R("Web_Backup_Activity_Started")" Value="@DateFmt.FormatDateTime(current.StartedAtUtc ?? current.QueuedAtUtc)" Compact />
-                <FactTile Label="@R("Web_Backup_Activity_Duration")" Value="@Duration(current)" Compact />
+                <FactTile Label="@R("Web_Backup_Activity_Duration")" Value="@BackupUi.Duration(current.StartedAtUtc, current.FinishedAtUtc)" Compact />
                 @if (current.JobId is { } jobId)
                 {
                     <FactTile Label="@R("Web_Backup_Activity_Job")" Value="@VM.JobName(jobId)" Compact
@@ -94,11 +97,12 @@
                             <span class="backup-source-state backup-source-state--@tone">
                                 @(source.ErrorCode is not null ? BackupViewModel.ErrorText(source.ErrorCode)
                                     : source.WarningCount > 0 ? string.Format(R("Web_Backup_Activity_SourceWarnings"), source.WarningCount)
-                                    : string.Format(R("Web_Backup_Activity_Snapshot"), source.SnapshotId?[..Math.Min(8, source.SnapshotId.Length)])
-                                      + (source.FilesNew + source.FilesChanged > 0
-                                          ? " · " + string.Format(R("Web_Backup_Activity_SourceFiles"), source.FilesNew, source.FilesChanged)
-                                          : ""))
+                                    : string.Format(R("Web_Backup_Activity_Snapshot"), source.SnapshotId?[..Math.Min(8, source.SnapshotId.Length)]))
                             </span>
+                            @if (source is { ErrorCode: null, WarningCount: 0 } && source.FilesNew + source.FilesChanged > 0)
+                            {
+                                <span class="backup-source-files">@string.Format(R("Web_Backup_Activity_SourceFiles"), source.FilesNew, source.FilesChanged)</span>
+                            }
                             @if (CanOpenChanges(source))
                             {
                                 <button type="button" class="btn-secondary btn-secondary--sm backup-source-changes" disabled="@VM.IsBusy"
@@ -128,9 +132,17 @@
                 <DetailSection Title="@R("Web_Backup_Activity_Restore")">
                     <ChildContent>
                         <PropertyRow Label="@R("Web_Backup_Restore_Mode")"
-                                     Value="@(R("Web_Backup_Restore_Mode_" + request.Mode) + (request.Mode == BackupRestoreMode.InPlace ? " · " + R("Web_Backup_Restore_Conflict_" + request.Conflict) : ""))" />
+                                     Value="@R("Web_Backup_Restore_Mode_" + request.Mode)" />
+                        @if (request.Mode == BackupRestoreMode.InPlace)
+                        {
+                            <PropertyRow Label="@R("Web_Backup_Activity_ConflictRule")" Value="@R("Web_Backup_Restore_Conflict_" + request.Conflict)" />
+                        }
                         <PropertyRow Label="@R("Web_Backup_Activity_RestoreSource")"
-                                     Value="@(SharePath(result?.SourceShareName, VM.RestoreSourceFolder(restore)) + (request.Items.Count == 0 ? "" : " · " + string.Join(", ", VM.RestoreItems(restore))))" Mono />
+                                     Value="@SharePath(result?.SourceShareName, VM.RestoreSourceFolder(restore))" Mono />
+                        @if (request.Items.Count > 0)
+                        {
+                            <PropertyRow Label="@R("Web_Backup_Activity_RestoreItems")" Value="@string.Join(", ", VM.RestoreItems(restore))" Mono />
+                        }
                         @if (result is not null && request.Mode != BackupRestoreMode.Download)
                         {
                             <PropertyRow Label="@R("Web_Backup_Activity_RestoreTarget")" Value="@SharePath(result.DestinationShareName, VM.RestoreTargetFolder(result))" Mono />
@@ -198,8 +210,11 @@
                         }
                         @if (maintenance.MirrorName is { } mirror)
                         {
-                            <PropertyRow Label="@R("Web_Backup_Maintenance_Mirror")"
-                                         Value="@(mirror + (maintenance.SnapshotsCopied is { } copied ? " · " + string.Format(R("Web_Backup_Activity_CopiedValue"), copied) : ""))" Entity />
+                            <PropertyRow Label="@R("Web_Backup_Maintenance_Mirror")" Value="@mirror" Entity />
+                            @if (maintenance.SnapshotsCopied is { } copied)
+                            {
+                                <PropertyRow Label="@R("Web_Backup_Activity_Copied")" Value="@string.Format(R("Web_Backup_Activity_CopiedValue"), copied)" />
+                            }
                         }
                     </ChildContent>
                     <Body>
@@ -269,7 +284,31 @@
         => OnOpenChanges.HasDelegate && source is { ErrorCode: null, SnapshotId: not null, ShareId: { } shareId }
            && VM.RestoreShares.Any(s => s.ShareId == shareId);
 
+    /// <summary>Run to select when it changes (a link from the overview); later clicks in the list win.</summary>
+    [Parameter] public Guid? LinkedRunId { get; set; }
+
     private Guid? _selectedId;
+    private Guid? _appliedLink;
+    private bool _revealSelected;
+    private readonly Dictionary<Guid, ElementReference> _rows = [];
+
+    protected override void OnParametersSet()
+    {
+        if (LinkedRunId == _appliedLink)
+            return;
+        _appliedLink = LinkedRunId;
+        _selectedId = LinkedRunId ?? _selectedId;
+        _revealSelected = LinkedRunId is not null && Selected is not null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_revealSelected)
+            return;
+        _revealSelected = false;
+        if (_selectedId is { } id && _rows.TryGetValue(id, out var row))
+            await row.FocusAsync(); // also scrolls the row into view
+    }
 
     private BackupRun? Selected => VM.Runs.FirstOrDefault(r => r.Id == _selectedId);
 
@@ -298,17 +337,6 @@
     // The share name is only recorded once the run started; a queued restore shows its folder.
     private static string SharePath(string? share, string? path)
         => string.Join("/", new[] { share, path }.Where(p => !string.IsNullOrEmpty(p))) is { Length: > 0 } text ? text : "–";
-
-    // Queued or still running runs have no duration yet.
-    private static string? Duration(BackupRun run)
-    {
-        if (run.StartedAtUtc is not { } started || run.FinishedAtUtc is not { } finished)
-            return null;
-        var span = finished - started;
-        return span.TotalHours >= 1 ? $"{(int)span.TotalHours} h {span.Minutes} min"
-            : span.TotalMinutes >= 1 ? $"{span.Minutes} min {span.Seconds} s"
-            : $"{Math.Max(0, span.Seconds)} s";
-    }
 
     private static string R(string key) => BackupViewModel.R(key);
 }

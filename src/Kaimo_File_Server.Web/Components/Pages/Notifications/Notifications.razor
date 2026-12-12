@@ -469,7 +469,10 @@ else
                                 <span class="workspace-row-icon">@Icons.SVG("mail.svg", new SvgOptions(Width: 16, Height: 16))</span>
                                 <span class="workspace-row-text">
                                     <strong>@EventName(delivery.EventType)</strong>
-                                    <small>@delivery.ToAddress · @DateFmt.FormatDateTime(delivery.CreatedAtUtc)</small>
+                                    <span class="row-facts">
+                                        <small>@DateFmt.FormatDateTime(delivery.CreatedAtUtc)</small>
+                                        <small>@delivery.ToAddress</small>
+                                    </span>
                                 </span>
                                 <StatusBadge Tone="@ToneOf(delivery.Status)" Label="@R("Web_Notifications_Status_" + delivery.Status)" />
                             </button>

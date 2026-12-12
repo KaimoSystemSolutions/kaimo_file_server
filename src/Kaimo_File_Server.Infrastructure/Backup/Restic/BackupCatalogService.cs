@@ -79,18 +79,51 @@ public sealed partial class BackupCatalogService(
         if (!access.CanAccessPage)
             return [];
         await using var db = await dbFactory.CreateDbContextAsync();
-        var query = db.BackupRuns.AsNoTracking().OrderByDescending(r => r.QueuedAtUtc).AsQueryable();
+        return await (await VisibleRunsAsync(db, actor, access))
+            .OrderByDescending(r => r.QueuedAtUtc).Take(take).ToListAsync();
+    }
+
+    /// <summary>One run, or null when it does not exist or is not visible to the actor (same rule as <see cref="ListRunsAsync"/>).</summary>
+    public async Task<BackupRun?> GetRunAsync(UserContext actor, Guid runId)
+    {
+        var access = await GetAccessAsync(actor);
+        if (!access.CanAccessPage)
+            return null;
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await (await VisibleRunsAsync(db, actor, access)).FirstOrDefaultAsync(r => r.Id == runId);
+    }
+
+    /// <summary>
+    /// Backup runs of visible jobs queued since <paramref name="sinceUtc"/>, oldest first. Without
+    /// logs and details, so it is not capped: an hourly job alone has hundreds of runs in two weeks.
+    /// </summary>
+    public async Task<IReadOnlyList<BackupRunSummary>> ListRunHistoryAsync(UserContext actor, DateTime sinceUtc)
+    {
+        var access = await GetAccessAsync(actor);
+        if (!access.CanAccessPage)
+            return [];
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await (await VisibleRunsAsync(db, actor, access))
+            .Where(r => r.Type == BackupRunType.Backup && r.JobId != null && r.QueuedAtUtc >= sinceUtc)
+            .OrderBy(r => r.QueuedAtUtc)
+            .Select(r => new BackupRunSummary(r.Id, r.JobId!.Value, r.Status, r.Trigger,
+                r.QueuedAtUtc, r.StartedAtUtc, r.FinishedAtUtc, r.BytesAdded, r.WarningCount, r.ErrorCode))
+            .ToListAsync();
+    }
+
+    private static async Task<IQueryable<BackupRun>> VisibleRunsAsync(ApplicationDbContext db, UserContext actor, BackupAccess access)
+    {
+        var query = db.BackupRuns.AsNoTracking();
         if (access.CanManageRepositories && access.JobsUnrestricted)
-            return await query.Take(take).ToListAsync();
+            return query;
 
         var jobs = await db.BackupJobs.AsNoTracking().Include(j => j.Sources).ToListAsync();
         var visible = jobs.Where(j => IsJobVisible(access, j)).Select(j => (Guid?)j.Id).ToList();
         // Restores carry no job: a scoped admin sees the restores they started themselves.
         var actorId = actor.User.Id;
-        query = access.CanManageRepositories
+        return access.CanManageRepositories
             ? query.Where(r => r.JobId == null || visible.Contains(r.JobId))
             : query.Where(r => visible.Contains(r.JobId) || (r.Type == BackupRunType.Restore && r.ActorUserId == actorId));
-        return await query.Take(take).ToListAsync();
     }
 
     // ══════════════════════════════════════════

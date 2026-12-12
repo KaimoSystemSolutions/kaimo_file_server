@@ -171,10 +171,10 @@
 
     private RenderFragment FilterButton(BackupChangeKind? kind, string label, int count) => @<button type="button" role="radio"
         aria-checked="@(_kind == kind ? "true" : "false")" class="toggle-btn @(_kind == kind ? "toggle-btn--active" : null)"
-        @onclick="() => { _kind = kind; ResetPaging(); }">@label · @count</button>;
+        @onclick="() => { _kind = kind; ResetPaging(); }">@label<span class="toggle-btn-count">@count</span></button>;
 
     private string BaseLabel(BackupPointView point)
-        => DateFmt.FormatDateTime(point.TimeUtc) + (point.JobName is null ? "" : " · " + point.JobName);
+        => DateFmt.FormatDateTime(point.TimeUtc) + (point.JobName is null ? "" : ", " + point.JobName);
 
     private static StatusTone Tone(BackupChangeKind kind) => kind switch
     {

@@ -10,7 +10,7 @@ else
 {
     @foreach (var group in VM.Problems)
     {
-        <DetailSection Title="@($"{Operation(group.Operation)} · {string.Format(R("Web_SyncHistory_Problems_Count"), group.Items.Count)}")">
+        <DetailSection Title="@($"{Operation(group.Operation)} ({group.Items.Count:N0})")">
             <Body>
                 @if (group.Reason.Length > 0)
                 {

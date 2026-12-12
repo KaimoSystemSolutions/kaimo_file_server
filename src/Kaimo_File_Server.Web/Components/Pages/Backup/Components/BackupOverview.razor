@@ -9,14 +9,14 @@
 @inject BackupViewModel VM
 @inject DateFormatService DateFmt
 
-@* Status at a glance: one banner, one plain sentence per job or repository that needs
-   attention (BackupOverviewStatus), what is running right now, then the key numbers. *@
+@* Status at a glance: one banner, one plain sentence per repository that needs attention
+   (BackupOverviewStatus), what is running right now, then every job with its last days. Job
+   problems are explained in the job's own row. *@
 
 @{
     var now = DateTime.UtcNow;
     var attention = BackupOverviewStatus.Attention(VM.Jobs, VM.Access.CanManageRepositories ? VM.Repositories : null, VM.Access.CanManageJobs, now);
-    var lastSuccess = VM.Jobs.Select(v => v.Job).Where(j => j.LastSuccessAtUtc is not null).MaxBy(j => j.LastSuccessAtUtc);
-    var next = VM.Jobs.Select(v => (v.Job, At: VM.NextRunUtc(v.Job))).Where(x => x.At is not null).OrderBy(x => x.At).FirstOrDefault();
+    var setup = attention.Where(i => i.IsRepository || i.Reason == BackupAttentionReason.NoJobs).ToList();
 }
 
 <section class="backup-overview-status" aria-label="@R("Web_Backup_Overview_Attention")">
@@ -30,31 +30,34 @@
             @(BackupOverviewStatus.NothingSetUp(VM.Jobs, attention) ? R("Web_Backup_Overview_NotSetUp")
                 : string.Format(R("Web_Backup_Overview_AttentionCount"), attention.Count))
         </div>
-        <ul class="backup-overview-list">
-            @foreach (var item in attention)
-            {
-                <li class="backup-overview-item">
-                    <span class="workspace-row-icon @(item.IsRepository ? BackupUi.RepositoryIconClass : BackupUi.JobIconClass)">
-                        @Assets.SVG(item.IsRepository ? "archive.svg" : "history.svg", new SvgOptions(Width: 16, Height: 16))
-                    </span>
-                    <span class="backup-overview-text">
-                        <strong>@Title(item)</strong>
-                        <small>@Message(item)</small>
-                    </span>
-                    @if (Badge(item) is { } badge)
-                    {
-                        <StatusBadge Tone="item.Tone" Label="@badge" />
-                    }
-                    @if (OpenCallback(item) is { HasDelegate: true } open)
-                    {
-                        <button type="button" class="btn-icon btn-icon--small" title="@R("Web_Detail_Open")"
-                                aria-label="@($"{R("Web_Detail_Open")}: {Title(item)}")" @onclick="() => open.InvokeAsync(item.Id ?? Guid.Empty)">
-                            @Assets.SVG("arrow_up_right.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2f))
-                        </button>
-                    }
-                </li>
-            }
-        </ul>
+        if (setup.Count > 0)
+        {
+            <ul class="backup-overview-list">
+                @foreach (var item in setup)
+                {
+                    <li class="backup-overview-item">
+                        <span class="workspace-row-icon @(item.IsRepository ? BackupUi.RepositoryIconClass : BackupUi.JobIconClass)">
+                            @Assets.SVG(item.IsRepository ? "archive.svg" : "history.svg", new SvgOptions(Width: 16, Height: 16))
+                        </span>
+                        <span class="backup-overview-text">
+                            <strong>@Title(item)</strong>
+                            <small>@Message(item)</small>
+                        </span>
+                        @if (Badge(item) is { } badge)
+                        {
+                            <StatusBadge Tone="item.Tone" Label="@badge" />
+                        }
+                        @if (OpenCallback(item) is { HasDelegate: true } open)
+                        {
+                            <button type="button" class="btn-icon btn-icon--small" title="@R("Web_Detail_Open")"
+                                    aria-label="@($"{R("Web_Detail_Open")}: {Title(item)}")" @onclick="() => open.InvokeAsync(item.Id ?? Guid.Empty)">
+                                @Assets.SVG("arrow_up_right.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2f))
+                            </button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
     }
 </section>
 
@@ -69,11 +72,7 @@
                     <span class="workspace-row-icon @RunIconClass(run)">@Assets.SVG(RunIcon(run), new SvgOptions(Width: 16, Height: 16))</span>
                     <span class="backup-overview-text">
                         <strong>@run.Title</strong>
-                        <small>
-                            @(run.IsCancellationRequested ? R("Web_Jobs_Cancelling")
-                                : run.IsRunning ? string.Format(R("Web_Backup_Running"), run.Progress) + (run.Detail is null ? "" : " · " + run.Detail)
-                                : R("Web_Backup_Queued"))
-                        </small>
+                        <BackupRunState Run="run" />
                     </span>
                     <div class="job-progress backup-overview-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@run.Progress">
                         <div class="job-progress-fill" style="width: @(run.Progress)%"></div>
@@ -84,19 +83,10 @@
     </section>
 }
 
-<div class="fact-tiles backup-overview-tiles">
-    <FactTile Icon="history.svg" IconColor="TileColor.Group" Label="@R("Web_Backup_Tab_Jobs")" Value="@VM.Jobs.Count.ToString()"
-              Segments="@Segments(BackupOverviewStatus.JobHealth(VM.Jobs, now))" />
-    @if (VM.Access.CanManageRepositories)
-    {
-        <FactTile Icon="archive.svg" IconColor="TileColor.Info" Label="@R("Web_Backup_Tab_Repositories")" Value="@VM.Repositories.Count.ToString()"
-                  Segments="@Segments(BackupOverviewStatus.RepositoryHealth(VM.Repositories))" />
-    }
-    <FactTile Icon="check.svg" IconColor="TileColor.Success" Label="@R("Web_Backup_Overview_LastSuccess")" Compact
-              Value="@DateFmt.FormatDateTime(lastSuccess?.LastSuccessAtUtc, R("Web_Backup_Never"))" Hint="@lastSuccess?.Name" />
-    <FactTile Icon="play.svg" IconColor="TileColor.Info" Label="@R("Web_Backup_Overview_NextRun")" Compact
-              Value="@DateFmt.FormatDateTime(next.At, R("Web_Backup_NoSchedule"))" Hint="@next.Job?.Name" />
-</div>
+@if (VM.Jobs.Count > 0)
+{
+    <BackupJobHistoryList VM="VM" OnOpenJob="OnOpenJob" OnOpenRun="OnOpenRun" />
+}
 
 @code {
     // Results and runner progress are announced by the view model; the page does not
@@ -108,7 +98,9 @@
     [Parameter] public EventCallback<Guid> OnOpenJob { get; set; }
     [Parameter] public EventCallback<Guid> OnOpenRepository { get; set; }
 
-    private BackupJob? JobOf(BackupAttention item) => VM.Jobs.FirstOrDefault(v => v.Job.Id == item.Id)?.Job;
+    /// <summary>Opens a run's activity entry.</summary>
+    [Parameter] public EventCallback<Guid> OnOpenRun { get; set; }
+
     private BackupRepository? RepositoryOf(BackupAttention item) => VM.Repositories.FirstOrDefault(v => v.Repository.Id == item.Id)?.Repository;
 
     private static string Title(BackupAttention item) => item.Reason switch
@@ -120,16 +112,9 @@
 
     private string Message(BackupAttention item)
     {
-        var job = JobOf(item);
         var repo = RepositoryOf(item);
         return item.Reason switch
         {
-            BackupAttentionReason.JobFailed => string.Format(R("Web_Backup_Overview_JobFailed"), DateFmt.FormatDateTime(job?.LastRunAtUtc))
-                                               + (LastError(item.Id) is { } error ? " " + BackupViewModel.ErrorText(error) : ""),
-            BackupAttentionReason.JobOverdue => job?.LastSuccessAtUtc is { } success
-                ? string.Format(R("Web_Backup_Overview_JobOverdue"), (int)(DateTime.UtcNow - success).TotalDays, DateFmt.FormatDateTime(success))
-                : R("Web_Backup_Overview_JobOverdueNever"),
-            BackupAttentionReason.JobWarnings => string.Format(R("Web_Backup_Overview_JobWarnings"), DateFmt.FormatDateTime(job?.LastRunAtUtc)),
             BackupAttentionReason.RepositoryKitPending => R("Web_Backup_Overview_RepositoryKitPending"),
             BackupAttentionReason.RepositoryError => BackupViewModel.ErrorText(repo?.LastErrorCode),
             BackupAttentionReason.RepositoryCheckFailed => string.Format(R("Web_Backup_Overview_RepositoryCheckFailed"), DateFmt.FormatDateTime(repo?.LastCheckAtUtc)),
@@ -138,14 +123,8 @@
         };
     }
 
-    // Runs are listed newest first; the latest failed run of the job names the cause.
-    private string? LastError(Guid? jobId) => VM.Runs.FirstOrDefault(r => r.JobId == jobId && !string.IsNullOrEmpty(r.ErrorCode))?.ErrorCode;
-
     private string? Badge(BackupAttention item)
-        => item.Reason == BackupAttentionReason.JobOverdue ? R("Web_Home_Backup_Overdue")
-            : JobOf(item) is { } job ? BackupUi.JobStatusLabel(job)
-            : RepositoryOf(item) is { } repo ? BackupUi.RepositoryStateLabel(repo)
-            : null;
+        => RepositoryOf(item) is { } repo ? BackupUi.RepositoryStateLabel(repo) : null;
 
     private EventCallback<Guid> OpenCallback(BackupAttention item)
         => item.IsRepository ? OnOpenRepository : VM.Access.CanManageJobs ? OnOpenJob : default;
@@ -155,14 +134,6 @@
 
     private static string RunIconClass(BackupRunSnapshot run)
         => BackupUi.RunIconClass(run.IsRestore ? BackupRunType.Restore : run.IsMaintenance ? BackupRunType.Check : BackupRunType.Backup);
-
-    private static IReadOnlyList<FactTileSegment> Segments(HealthCounts health) =>
-    [
-        new(health.Ok, R("Web_Home_Health_Ok"), TileColor.Success),
-        new(health.Warning, R("Web_Home_Health_Warning"), TileColor.Warning),
-        new(health.Failed, R("Web_Home_Health_Failed"), TileColor.Danger),
-        new(health.Inactive, R("Web_Home_Health_Inactive"), TileColor.Neutral),
-    ];
 
     private static string R(string key) => BackupViewModel.R(key);
 }

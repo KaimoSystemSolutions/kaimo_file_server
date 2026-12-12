@@ -560,11 +560,7 @@
                             <div class="job-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@maintenance.Progress">
                                 <div class="job-progress-fill" style="width: @(maintenance.Progress)%"></div>
                             </div>
-                            <span class="form-hint">
-                                @(maintenance.IsCancellationRequested ? R("Web_Jobs_Cancelling")
-                                    : maintenance.IsRunning ? string.Format(R("Web_Backup_Running"), maintenance.Progress) + (maintenance.Detail is null ? "" : " · " + maintenance.Detail)
-                                    : R("Web_Backup_Queued"))
-                            </span>
+                            <BackupRunState Run="maintenance" />
                         </div>
                     }
                     @if (repo.State == BackupRepositoryState.PendingRecoveryKit)
