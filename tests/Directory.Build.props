@@ -3,7 +3,7 @@
   <!-- Shared settings for every project under tests/. Package versions live in
        ../Directory.Packages.props (Central Package Management). -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>

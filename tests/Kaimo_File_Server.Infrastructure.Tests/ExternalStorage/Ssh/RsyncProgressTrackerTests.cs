@@ -5,7 +5,7 @@ using Kaimo_File_Server.Infrastructure.ExternalStorage.Ssh;
 namespace Kaimo_File_Server.Infrastructure.Tests.ExternalStorage.Ssh;
 
 /// <summary>
-/// The sample lines are verbatim rsync 3.2 output of
+/// Unless noted otherwise, the sample lines are verbatim rsync 3.2 output of
 /// <c>--itemize-changes --info=progress2 --no-h --8-bit-output</c> (split at <c>\r</c> and <c>\n</c>).
 /// </summary>
 public sealed class RsyncProgressTrackerTests
@@ -38,6 +38,22 @@ public sealed class RsyncProgressTrackerTests
         Assert.True(progress.TotalIsFinal);
         Assert.Equal(83, progress.Percent);
         Assert.Equal((long)(1.01 * 1024 * 1024), progress.BytesPerSecond);
+    }
+
+    /// <summary>rsync 3.5 (Ubuntu 26.04) appends the unit to the byte count and no longer scales the rate.</summary>
+    [Theory]
+    [InlineData("        4292608B  28% 4103892B/s    0:00:02  ", 4292608, 28, 4103892, 0)]
+    [InlineData("       10000000B  66% 4161683B/s    0:00:02 (xfr#2, to-chk=1/4)", 10000000, 75, 4161683, 2)]
+    public void Rsync35Line_WithUnitOnTheByteCount_IsRecognised(
+        string line, long bytes, int percent, long bytesPerSecond, int files)
+    {
+        var progress = new RsyncProgressTracker().Accept(line);
+
+        Assert.NotNull(progress);
+        Assert.Equal(bytes, progress.BytesTransferred);
+        Assert.Equal(percent, progress.Percent);
+        Assert.Equal(bytesPerSecond, progress.BytesPerSecond);
+        Assert.Equal(files, progress.FilesTransferred);
     }
 
     [Fact]

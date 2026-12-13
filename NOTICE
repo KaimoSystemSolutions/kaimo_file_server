@@ -163,8 +163,8 @@ install additional distribution packages:
 
   - kaimo_file_server (Host), kaimo_file_server.web (Web) and
     kaimo_file_server.samba_bridge: Microsoft's .NET runtime / ASP.NET Core
-    images (mcr.microsoft.com/dotnet/runtime:10.0, aspnet:10.0), which are
-    based on Ubuntu 24.04 LTS. The .NET runtime itself is MIT-licensed; its
+    images (mcr.microsoft.com/dotnet/runtime:11.0, aspnet:11.0), which are
+    based on Ubuntu 26.04 LTS. The .NET runtime itself is MIT-licensed; its
     license and third-party notices are shipped by Microsoft in
     /usr/share/dotnet/LICENSE.txt and /usr/share/dotnet/ThirdPartyNotices.txt.
     Added packages: libgssapi-krb5-2 (all three), libpq5 (Host, Web; from the

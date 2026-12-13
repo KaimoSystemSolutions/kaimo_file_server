@@ -3,6 +3,7 @@
   <!-- Shared test helpers (no tests): Sqlite/PostgreSQL database harnesses and common fakes. -->
   <PropertyGroup>
     <IsTestProject>false</IsTestProject>
+    <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>

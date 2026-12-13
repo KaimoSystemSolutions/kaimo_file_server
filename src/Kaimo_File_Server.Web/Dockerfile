@@ -8,7 +8,7 @@
 # installs libpq5 from its .deb and takes the two unmodified binaries out of
 # postgresql-client-17 (see NOTICE, "Operating system packages").
 # Keep this stage identical in the Host Dockerfile.
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.13 AS pgclient
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0.1 AS pgclient
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
     && install -d /usr/share/postgresql-common/pgdg \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && test -x /pgclient/root/usr/lib/postgresql/17/bin/pg_restore
 
 # This stage is used when run by VS in quick mode (default for debug configuration).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.13 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1 AS base
 USER root
 # Npgsql probes GSSAPI during startup — keep libgssapi-krb5-2 so password-
 # authenticated deployments do not emit a native-library load error.
@@ -133,7 +133,7 @@ EXPOSE 8443
 # SDK pinned to a patch version: newer SDKs prune packages that the framework
 # already contains from deps.json, which changes the NuGet license hash below.
 # Bump SDK and runtime together, then run third-party/nuget/update-licenses.py.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.402 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101 AS build
 ARG BUILD_CONFIGURATION=Release
 ARG TARGETARCH
 WORKDIR /src
@@ -158,7 +158,7 @@ RUN dotnet publish "./Kaimo_File_Server.Web.csproj" \
     -o /app/publish \
     /p:UseAppHost=false
 
-# The Blazor loader is a framework static asset in .NET 10. Keep a broken
+# The Blazor loader is a framework static asset since .NET 10. Keep a broken
 # restore layer from reaching Docker Hub as a seemingly healthy web image.
 RUN grep -q '"Route":"_framework/blazor.web.js"' \
     /app/publish/Kaimo_File_Server.Web.staticwebassets.endpoints.json

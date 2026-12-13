@@ -422,9 +422,12 @@ COPY --from=coverage /coverage/ /
 # ---------- Stage 4: slim production runtime ----------
 # Microsoft's runtime-deps image is plain Ubuntu 24.04 plus ca-certificates,
 # ICU, OpenSSL, libstdc++, tzdata and zlib -- all of which Samba needs anyway.
-# Using it instead of ubuntu:24.04 lets this image share those base layers
-# (~120 MB) with the Host, Web and SMB bridge images. Keep the tag in step with
-# their runtime/aspnet tag. The only other difference to ubuntu:24.04 is the
+# No .NET runs in this image. The tag deliberately stays on 10.0, unlike the
+# Host, Web and SMB bridge images: runtime-deps 11.0 is Ubuntu 26.04, while the
+# stages above build Samba and the helpers against the shared libraries of
+# ubuntu:24.04. Both must move to a new Ubuntu release together; only then can
+# this image share its base layers (~120 MB) with the .NET images again.
+# The only other difference to ubuntu:24.04 is the
 # "app" account (UID/GID 1654) for .NET apps: it is removed so that user sync
 # can create an SMB user named "app" and new accounts get the same UIDs as on
 # plain Ubuntu.

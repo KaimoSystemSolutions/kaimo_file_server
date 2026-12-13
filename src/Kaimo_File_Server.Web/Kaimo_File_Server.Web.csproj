@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<RootNamespace>Kaimo_File_Server.Web</RootNamespace>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
@@ -9,7 +9,7 @@
 		<DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 		<DockerfileContext>..\..</DockerfileContext>
 		<!-- Docker restores before it copies the .razor files. Explicitly opt in
-		     so the .NET 10 restore adds the Blazor framework web assets. -->
+		     so the .NET 10+ restore adds the Blazor framework web assets. -->
 		<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
 		<!-- The TypeScript package passes the sourcemap flag by default, overriding tsconfig.json. The emitted
 		     JS is the source minus types (no downleveling), so maps add nothing. -->
@@ -35,10 +35,8 @@
 	    <PrivateAssets>all</PrivateAssets>
 	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 	  </PackageReference>
-	  <!-- Pin the patched Microsoft.OpenApi 2.x (NU1903, GHSA-v5pm-xwqc-g5wc affects 2.0.0).
-	       Must stay on 2.x: the AspNetCore.OpenApi 10.0.x XML-comment source generator targets
-	       the 2.x API (settable IOpenApiMediaType.Example); 3.x makes it read-only and breaks the
-	       build (CS0200). Do not bump to 3.x until AspNetCore.OpenApi requires it. -->
+	  <!-- Must stay within the major version that AspNetCore.OpenApi requires
+	       (see Directory.Packages.props). -->
 	  <PackageReference Include="Microsoft.OpenApi" />
 	  <PackageReference Include="Microsoft.IdentityModel.Protocols" />
 	  <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" />
@@ -55,9 +53,7 @@
 	     AssignTargetPaths), so on a clean checkout (wwwroot/js is gitignored) the scripts were left out
 	     of build and publish: the released image served none. Compile first, then re-glob at execution
 	     time; CoreCompile later skips the already-run TypeScript targets. -->
-	<Target Name="IncludeTypeScriptOutputInContent"
-	        BeforeTargets="ResolveProjectStaticWebAssets"
-	        DependsOnTargets="SetTscExecutable;RunTscCompile">
+	<Target Name="IncludeTypeScriptOutputInContent" BeforeTargets="ResolveProjectStaticWebAssets" DependsOnTargets="SetTscExecutable;RunTscCompile">
 		<ItemGroup>
 			<Content Remove="wwwroot\js\**\*.js" />
 			<Content Include="wwwroot\js\**\*.js" />

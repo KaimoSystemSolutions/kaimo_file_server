@@ -1,5 +1,5 @@
 # Kaimo SMB Bridge (gRPC control plane). Context = repository root (Kaimo_File_Server).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.13 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1 AS base
 # libgssapi-krb5-2: Npgsql tries GSSAPI optionally and complains otherwise on startup.
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
@@ -21,7 +21,7 @@ EXPOSE 5080
 # SDK pinned to a patch version: newer SDKs prune packages that the framework
 # already contains from deps.json, which changes the NuGet license hash below.
 # Bump SDK and runtime together, then run third-party/nuget/update-licenses.py.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.402 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101 AS build
 ARG BUILD_CONFIGURATION=Release
 ARG TARGETARCH
 WORKDIR /src

@@ -5,53 +5,67 @@
        See https://learn.microsoft.com/nuget/consume-packages/central-package-management -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!-- Allow the floating xunit/Moq versions (2.* / 4.*) that the test project already used. -->
+    <!-- Floating versions (e.g. 2.*) are for test-only packages. Packages that ship in the images
+         need an exact version: the Dockerfiles compare the shipped package versions with
+         third-party/nuget/*.THIRD_PARTY_LICENSES.txt, so a floating patch would break the build. -->
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
     <!-- Let PackageVersion entries pin transitive dependencies too (e.g. AngleSharp via bunit). -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+  <!-- Package families that must move together. Change the version here, in one step; bumping the
+       packages one by one fails with NU1109 unless done in dependency order. Afterwards run
+       third-party/nuget/update-licenses.py. -->
+  <PropertyGroup>
+    <!-- ASP.NET Core, Microsoft.Extensions, EF Core and System.Security.Cryptography release together.
+         Keep in step with the runtime image tags in the Host, Web and SmbBridge Dockerfiles. -->
+    <DotNetPackageVersion>11.0.1</DotNetPackageVersion>
+    <IdentityModelVersion>8.25.0</IdentityModelVersion>
+    <GrpcVersion>2.85.0</GrpcVersion>
+  </PropertyGroup>
   <ItemGroup>
-    <!-- ASP.NET Core / runtime (kept on the net10.0 line: 10.0.x) -->
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.14" />
+    <!-- ASP.NET Core / runtime (kept on the net11.0 line: 11.0.x) -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="$(DotNetPackageVersion)" />
     <!-- Transitive pin: MimeKit (via MailKit) only requires Pkcs >= 10.0.0, which has known
          vulnerabilities (NU1902/NU1903, GHSA-2fmv-rv2c-59x7, GHSA-846f-f764-76mx). -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
-    <!-- Microsoft.OpenApi must stay on 2.x: the AspNetCore.OpenApi 10.0.x XML-comment source
-         generator targets the 2.x API (settable IOpenApiMediaType.Example); 3.x makes it
-         read-only and breaks the build (CS0200). 2.12.2+ is patched (NU1903, GHSA-v5pm-xwqc-g5wc).
-         Do not bump to 3.x until AspNetCore.OpenApi requires it. -->
-    <PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(DotNetPackageVersion)" />
+    <!-- Transitive pin: 10.0.2 has a known vulnerability (NU1903, GHSA-jhxf-6qff-p2jg). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(DotNetPackageVersion)" />
+    <!-- Microsoft.OpenApi must stay within the major version AspNetCore.OpenApi requires
+         (11.0.x: >= 3.11.0 and < 4.0.0). -->
+    <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />
     <!-- Entity Framework Core -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(DotNetPackageVersion)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <!-- Patched native SQLite bundle (NU1903, GHSA-2m69-gcr7-jv3q on the 2.1.11 transitive). -->
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <!-- Identity / JWT -->
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols" Version="8.23.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.23.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.23.0" />
-    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols" Version="$(IdentityModelVersion)" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="$(IdentityModelVersion)" />
+    <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="$(IdentityModelVersion)" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="$(IdentityModelVersion)" />
     <PackageVersion Include="BCrypt.Net-Next" Version="4.2.0" />
     <!-- gRPC (SMB bridge) -->
-    <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
-    <PackageVersion Include="Grpc.Core.Api" Version="2.85.0" />
+    <PackageVersion Include="Grpc.AspNetCore" Version="$(GrpcVersion)" />
+    <PackageVersion Include="Grpc.Core.Api" Version="$(GrpcVersion)" />
     <!-- Search: Elasticsearch + document text extraction -->
-    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
+    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.6.1" />
     <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
     <PackageVersion Include="PdfPig" Version="0.1.16" />
     <!-- Cloud / remote access -->
-    <PackageVersion Include="Google.Apis.Auth" Version="1.78.0" />
-    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.77.0.4301" />
-    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
-    <!-- Mail notifications: SMTP transport (MIT) and sandboxed Liquid templates (MIT) -->
-    <PackageVersion Include="MailKit" Version="4.18.2" />
+    <PackageVersion Include="Google.Apis.Auth" Version="1.79.0" />
+    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.79.0.4344" />
+    <PackageVersion Include="SSH.NET" Version="2026.0.1" />
+    <!-- Mail notifications: SMTP transport (MIT) and sandboxed Liquid templates (MIT).
+         Fluid.Core is held at 2.x: 3.x makes TemplateOptions immutable, which breaks
+         MailTemplateRenderer (CS1729/CS0200). -->
+    <PackageVersion Include="MailKit" Version="5.1.0" />
     <PackageVersion Include="Fluid.Core" Version="2.40.0" />
     <!-- Web-login second factor: QR code of the TOTP enrollment URI (MIT, no dependencies).
          Held at 1.6.0: from 1.7.0 on, the net6.0 asset group depends on System.Drawing.Common
@@ -63,12 +77,12 @@
     <!-- Native TypeScript 7 compiler (per-RID binaries in the package; no Node.js needed) for Web/Scripts/*.ts -->
     <PackageVersion Include="Microsoft.TypeScript.MSBuild" Version="7.0.1" />
     <!-- Test-only -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.*" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Moq" Version="4.*" />
-    <PackageVersion Include="bunit" Version="2.13.3" />
+    <PackageVersion Include="bunit" Version="2.*" />
     <!-- Pin the transitive AngleSharp bunit pulls in. -->
-    <PackageVersion Include="AngleSharp" Version="1.9.0" />
+    <PackageVersion Include="AngleSharp" Version="1.*" />
   </ItemGroup>
 </Project>

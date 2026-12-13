@@ -10,7 +10,8 @@ namespace Kaimo_File_Server.Infrastructure.ExternalStorage.Ssh;
 /// change nothing: a progress display must never fail a transfer.
 /// </summary>
 /// <remarks>
-/// A progress2 line reads <c>BYTES PCT% RATE TIME [(xfr#N, ir-chk|to-chk=LEFT/TOTAL)]</c>. rsync's
+/// A progress2 line reads <c>BYTES PCT% RATE TIME [(xfr#N, ir-chk|to-chk=LEFT/TOTAL)]</c>; rsync 3.5
+/// writes BYTES with a trailing <c>B</c>, older versions without. rsync's
 /// own percentage only counts bytes against the size found so far, so a converged tree sits at 0%
 /// and incremental recursion makes it jump back. The reported percentage is therefore the larger
 /// of bytes and checked entries, held monotonic and below 100 until the process has exited. In an
@@ -106,7 +107,7 @@ internal sealed partial class RsyncProgressTracker
     };
 
     [GeneratedRegex(
-        @"^\s*(?<bytes>\d+)\s+(?<pct>\d{1,3})%\s+(?<rate>\d+(?:[.,]\d+)?)(?<unit>[kMGT]?B)/s\s+\S+"
+        @"^\s*(?<bytes>\d+)B?\s+(?<pct>\d{1,3})%\s+(?<rate>\d+(?:[.,]\d+)?)(?<unit>[kMGT]?B)/s\s+\S+"
         + @"(?:\s+\(xfr#(?<xfr>\d+), (?<kind>ir|to)-chk=(?<left>\d+)/(?<total>\d+)\))?\s*$",
         RegexOptions.CultureInvariant)]
     private static partial Regex ProgressLine();
