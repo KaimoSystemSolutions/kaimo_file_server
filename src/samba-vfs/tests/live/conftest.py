@@ -114,6 +114,8 @@ def stack(request: pytest.FixtureRequest):
         "full_audit:success": "connect openat close renameat unlinkat mkdirat",
         "full_audit:failure": "connect openat renameat unlinkat mkdirat",
     }
+    # SHARE_OPTIONS: additional or overriding smb.conf options of the share.
+    share_options.update(getattr(request.module, "SHARE_OPTIONS", {}))
     # EXTRA_SHARES: further share names on the same directory, e.g. to drive
     # names the module must reject.
     shares = {SHARE: share_options}

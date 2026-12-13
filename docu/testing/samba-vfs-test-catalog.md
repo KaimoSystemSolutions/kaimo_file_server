@@ -98,6 +98,7 @@ How an authorization reply becomes allow or deny (`module/authz_reply.h`, tested
 | `mkdir` denied | Nothing created, no event | `test_mkdir_denied_creates_nothing` |
 | Event rejected | Directory still created; logged `not durably accepted` | `test_mkdir_event_failure_does_not_fail_operation` |
 | Samba's internal temporary directory name (`.::TMPNAME:D:…`) | Never sent to authd: `mkdirat`, `renameat`, `unlinkat` and `readdir` pass it straight through; only the final name gets a `MKDIR` event | `test_mkdir_never_reports_samba_temporary_names` |
+| Share option `vfs mkdir use tmp name = no` (file systems without `RENAME_NOREPLACE`) | `mkdirat` sees the final name: directory created, `MKDIR` event with the share-relative path; a denied create still creates nothing | `live/test_vfs_direct_mkdir.py` |
 
 ## Close capture (versioning after write)
 

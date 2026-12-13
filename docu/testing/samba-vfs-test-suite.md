@@ -141,8 +141,8 @@ partner.**
 - The per-test fixture `s` gives every test an empty share, an empty snapshot cache, a reset fake
   and a fresh log mark (`s.new_log()` returns only this test's log lines).
 - A test module changes the smbd environment by declaring `SAMBA_ENV = {...}` (e.g.
-  `KAIMO_AUTHZ_FAILOPEN=1`, kill switches, deadlines; `None` removes a variable) and adds share names
-  via `EXTRA_SHARES`.
+  `KAIMO_AUTHZ_FAILOPEN=1`, kill switches, deadlines; `None` removes a variable), adds share names
+  via `EXTRA_SHARES` and sets smb.conf share options via `SHARE_OPTIONS`.
 - The share stacks `kaimo_bridge` *and* `full_audit`, so tests can also verify what the next VFS
   layer received.
 

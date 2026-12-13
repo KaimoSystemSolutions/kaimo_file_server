@@ -590,7 +590,7 @@ static bool kaimo_is_reserved_client_path(vfs_handle_struct *handle,
 }
 
 /* Samba 4.19 mkdir_internal() creates a directory under a private name
- * (".::TMPNAME:D:<server id>:<name>"), applies its ACL/attributes, renames it
+ * (".::TMPNAME:D:<server id>:<guid>"), applies its ACL/attributes, renames it
  * into place, and removes it again on rollback; dir.c hides and reaps stale
  * ones. check_path_syntax() rejects such a name in every client path, so only
  * smbd itself can address it. The directory create was already authorized in
