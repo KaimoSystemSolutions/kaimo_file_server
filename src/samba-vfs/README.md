@@ -157,7 +157,7 @@ marker is removed.
 - **Manual release checks** (not automated): Windows Explorer "Previous Versions"
   UX, broad client interoperability, and revocation timing.
 
-Pinned build: self-built upstream **Samba 4.24.9**, `SMB_VFS_INTERFACE_VERSION = 52`.
+Pinned build: self-built upstream **Samba 4.25.3**, `SMB_VFS_INTERFACE_VERSION = 53`.
 A Samba upgrade means bumping [`samba-build.env`](samba-build.env) (version +
 archive digest + ABI), rebasing [`patches/`](patches), and re-reviewing every
 callback signature and access-mask constant; the CI workflow verifies the
