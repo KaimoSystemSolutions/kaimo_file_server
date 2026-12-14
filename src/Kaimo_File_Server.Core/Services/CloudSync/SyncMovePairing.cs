@@ -8,7 +8,9 @@ namespace Kaimo_File_Server.Core.Services.CloudSync;
 /// ids yet, so a move arrives as both). Display only: the engine already transferred the data.
 /// <list type="bullet">
 /// <item>Files: same endpoint, size and modification second. Only a unique match pairs; the
-/// same file name, then the same extension, breaks a tie. Anything still ambiguous stays.</item>
+/// same file name, then the same extension, breaks a tie. What is left pairs by endpoint, size
+/// and file name: cut and paste (and some servers) write a moved file anew, with a new time.
+/// Anything still ambiguous stays.</item>
 /// <item>Folders: a deleted folder whose former content (from the previous manifest) matches
 /// the created rows below exactly one created folder, path for path, becomes one folder move;
 /// its children become moved rows for drill-down.</item>
@@ -33,7 +35,8 @@ public static class SyncMovePairing
             PairFolders(candidates, deletedFolders, formerContent, remove, add, consumed);
         }
 
-        PairFiles(candidates.Where(i => !i.IsDirectory && !consumed.Contains(i)).ToList(), remove, add);
+        PairFiles(candidates, SecondOf, remove, add, consumed);
+        PairFiles(candidates, i => Path.GetFileName(i.Path).ToUpperInvariant(), remove, add, consumed);
         return new Result(remove, add);
     }
 
@@ -87,11 +90,18 @@ public static class SyncMovePairing
         }
     }
 
-    private static void PairFiles(List<SyncRunItem> files, List<SyncRunItem> remove, List<SyncRunItem> add)
+    /// <param name="trait">What a moved file keeps besides its size; null never matches.</param>
+    private static void PairFiles<TTrait>(
+        IReadOnlyList<SyncRunItem> candidates,
+        Func<SyncRunItem, TTrait> trait,
+        List<SyncRunItem> remove,
+        List<SyncRunItem> add,
+        HashSet<SyncRunItem> consumed)
     {
-        var groups = files
-            .Select(i => (Item: i, Key: (i.Direction, Size: SizeOf(i), Second: SecondOf(i))))
-            .Where(x => x.Key.Size is not null && x.Key.Second is not null)
+        var groups = candidates
+            .Where(i => !i.IsDirectory && !consumed.Contains(i))
+            .Select(i => (Item: i, Key: (i.Direction, Size: SizeOf(i), Trait: trait(i))))
+            .Where(x => x.Key.Size is not null && x.Key.Trait is not null)
             .GroupBy(x => x.Key, x => x.Item);
         foreach (var group in groups)
         {
@@ -100,6 +110,7 @@ public static class SyncMovePairing
             foreach (var (source, target) in Match(deleted, created))
             {
                 remove.AddRange([source, target]);
+                consumed.UnionWith([source, target]);
                 add.Add(Moved(target, source.Path, row =>
                 {
                     row.SizeBefore = source.SizeBefore;

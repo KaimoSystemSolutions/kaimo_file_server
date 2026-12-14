@@ -1,0 +1,59 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Services.CloudSync
+@using Kaimo_File_Server.Web.Components.Shared
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@*
+    The two ends of a sync and the way the files go: local share, arrow, external connection.
+    Every end says what it is, so a bare share or folder name never has to be guessed.
+*@
+
+<div class="sync-route">
+    <div class="sync-route-end">
+        <span class="tile-icon @TileColor.Folder.IconClass()" aria-hidden="true">
+            @Assets.SVG("folder.svg", new SvgOptions(Width: 22, Height: 22))
+        </span>
+        @EndText("Web_SyncHistory_Route_Local", ShareName ?? R("Web_SyncHistory_Route_ShareGone"), Sync.LocalPath, "Web_SyncHistory_Route_WholeShare")
+    </div>
+    <div class="sync-route-way sync-route-way--@Way" title="@R("Web_CloudSync_Mode_" + Sync.Mode)">
+        @Assets.SVG(Sync.Mode == SyncMode.TwoWay ? "arrows_left_right.svg" : "arrow_right.svg", new SvgOptions(Width: 28, Height: 28, StrokeWidth: 2f))
+        <span>@WayText</span>
+    </div>
+    <div class="sync-route-end">
+        <span class="tile-icon sync-route-provider" style="color: @ConnectionDisplay.ProviderColor(Sync.ProviderId)" aria-hidden="true">
+            @Assets.SVG(ConnectionDisplay.ProviderIcon(Sync.ProviderId), new SvgOptions(Width: 22, Height: 22))
+        </span>
+        @EndText("Web_SyncHistory_Route_Remote", Sync.ConnectionName, Sync.RemotePath, "Web_SyncHistory_Route_TopFolder")
+    </div>
+</div>
+
+@code {
+    /// <summary>The sync as recorded by a run or by its deletion.</summary>
+    [Parameter, EditorRequired] public SyncRun Sync { get; set; } = default!;
+
+    /// <summary>Current name of the local share; <c>null</c> when it was removed.</summary>
+    [Parameter] public string? ShareName { get; set; }
+
+    private string Way => Sync.Mode switch { SyncMode.Pull => "pull", SyncMode.Push => "push", _ => "both" };
+
+    /// <summary>Same words as the direction column of the change list.</summary>
+    private string? WayText => Sync.Mode switch
+    {
+        SyncMode.Pull => SyncChangeTree.DirectionText(SyncRunDirection.ToLocal),
+        SyncMode.Push => SyncChangeTree.DirectionText(SyncRunDirection.ToRemote),
+        _ => R("Web_CloudSync_Mode_TwoWay")
+    };
+
+    private RenderFragment EndText(string kindKey, string name, string path, string noPathKey) => __builder =>
+    {
+        var folder = path.Length == 0 ? R(noPathKey) : string.Format(R("Web_SyncHistory_Route_Folder"), path);
+        <span class="sync-route-text">
+            <small>@R(kindKey)</small>
+            <strong title="@name">@name</strong>
+            <span title="@folder">@folder</span>
+        </span>
+    };
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

@@ -1,0 +1,44 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@* Filters of the delta tree: change types (with their counts; none picked shows all, every picked
+   one is added) and path. The direction is filtered in its column header (SyncChangeTree). *@
+
+<div class="sync-filters">
+    <div class="toggle-button-group" role="group" aria-label="@R("Web_SyncHistory_Filter_Actions")">
+        @foreach (var action in SyncHistoryViewModel.ActionOrder)
+        {
+            var picked = VM.IsActionPicked(action);
+            <button type="button" class="toggle-btn sync-kind-btn @(picked ? "toggle-btn--active" : null)"
+                    style="@SyncChangeSummary.ColorStyle(action)"
+                    aria-pressed="@(picked ? "true" : "false")" @onclick="() => ChangeAsync(() => VM.ToggleAction(action))">
+                @Assets.SVG(SyncChangeSummary.IconFile(action), new SvgOptions(Width: 15, Height: 15, StrokeWidth: 2.5f))
+                <span>@R("Web_SyncHistory_Kind_" + action)</span>
+                <span class="toggle-btn-count sync-kind-count">@VM.Totals.CountOf(action).ToString("N0")</span>
+            </button>
+        }
+    </div>
+    <input type="search" class="edit-input sync-filters-search" maxlength="200"
+           placeholder="@R("Web_SyncHistory_Filter_Path")" aria-label="@R("Web_SyncHistory_Filter_Path")"
+           @bind="_path" @bind:event="oninput" @bind:after="() => ChangeAsync(() => VM.SetPathFilter(_path))" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SyncHistoryViewModel VM { get; set; } = default!;
+
+    /// <summary>The filter changed: the page shows the new rows.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task ChangeAsync(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+
+    private string _path = "";
+
+    protected override void OnInitialized() => _path = VM.PathFilter;
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

@@ -213,6 +213,11 @@ public class DateFormatService
             ? ToLocal(utc!.Value).ToString(DatePattern, CultureInfo.InvariantCulture)
             : nullText;
 
+    /// <summary>Day and month of a UTC timestamp in the active date format, e.g. for axis labels.</summary>
+    public string FormatDayMonth(DateTime utc)
+        => ToLocal(utc).ToString(DatePattern.Replace("y", ""), CultureInfo.InvariantCulture)
+            .TrimStart(' ', '.', '/', '-', ',').TrimEnd(' ', '/', '-', ',');
+
     /// <summary>Remote backends without timestamps report <see cref="DateTime.UnixEpoch"/> as a placeholder.</summary>
     private static bool IsKnown(DateTime? utc) => utc.HasValue && utc != DateTime.UnixEpoch;
 

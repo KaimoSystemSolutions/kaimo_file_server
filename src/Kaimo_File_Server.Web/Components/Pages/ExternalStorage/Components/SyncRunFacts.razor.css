@@ -1,0 +1,25 @@
+.sync-run-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    font-size: 12.5px;
+}
+
+    .sync-run-facts div {
+        display: flex;
+        gap: var(--space-1);
+        white-space: nowrap;
+    }
+
+    .sync-run-facts dt {
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+
+    .sync-run-facts dd {
+        margin: 0;
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }

@@ -1,0 +1,53 @@
+.sync-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+    .sync-filters .toggle-button-group {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    /* The shared group stretches its buttons; here they keep icon and label on one line. */
+    .sync-filters .toggle-btn {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: var(--space-2);
+        white-space: nowrap;
+    }
+
+    .sync-filters ::deep svg {
+        flex: 0 0 auto;
+    }
+
+/* Change-type filters (none picked = all shown): the icon always carries the type's --change-*
+   colour, a picked one is tinted and framed in it as well. */
+.sync-kind-btn {
+    color: var(--text-primary);
+}
+
+    .sync-kind-btn ::deep svg {
+        color: var(--change-color);
+    }
+
+    .sync-kind-btn.toggle-btn--active,
+    .sync-kind-btn.toggle-btn--active:hover {
+        background: color-mix(in srgb, var(--change-color) 16%, var(--bg-secondary));
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--change-color) 60%, transparent);
+        /* Hue of the type, pulled towards the strongest text so it stays readable on the tint. */
+        color: color-mix(in srgb, var(--change-color) 70%, var(--text-strong));
+    }
+
+.sync-kind-btn.toggle-btn--active .sync-kind-count {
+    background: color-mix(in srgb, var(--change-color) 30%, var(--bg-secondary));
+}
+
+.sync-filters-search {
+    flex: 1 1 180px;
+    width: auto;
+    min-width: 0;
+}

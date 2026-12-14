@@ -5,7 +5,7 @@
 @*
     Change counts of a run or a folder (or the type of one entry) as small chips. Every type carries
     its own icon next to its colour (--change-* tokens), so it never relies on hue alone; zero counts
-    are left out.
+    are left out. With ShowLabels the chips name their type ("3 Error") instead of hiding it.
 *@
 
 <span class="sync-change-summary">
@@ -18,11 +18,10 @@
 }
 else
 {
-    @Chip(Counts.Created, SyncRunAction.Created)
-    @Chip(Counts.Changed, SyncRunAction.Changed)
-    @Chip(Counts.Moved, SyncRunAction.Moved)
-    @Chip(Counts.Deleted, SyncRunAction.Deleted)
-    @Chip(Failed, SyncRunAction.Failed)
+    @foreach (var counted in SyncHistoryViewModel.ActionOrder)
+    {
+        @Chip(Counts.CountOf(counted), counted)
+    }
 }
 </span>
 
@@ -32,8 +31,8 @@ else
     /// <summary>Shows one labelled chip for a single entry instead of the counts.</summary>
     [Parameter] public SyncRunAction? Action { get; set; }
 
-    /// <summary>Failed entries, shown as a fifth chip.</summary>
-    [Parameter] public int Failed { get; set; }
+    /// <summary>Writes the type behind every count, e.g. in the tooltip of a run.</summary>
+    [Parameter] public bool ShowLabels { get; set; }
 
     private RenderFragment Chip(int count, SyncRunAction action) => __builder =>
     {
@@ -42,13 +41,24 @@ else
         string label = string.Format(R("Web_SyncHistory_CountTitle"), count, R("Web_SyncHistory_Kind_" + action));
         <span class="sync-change" style="@ColorStyle(action)" title="@label">
             @Icon(action)
-            <span aria-hidden="true">@count.ToString("N0")</span>
-            <span class="sync-change-label">@label</span>
+            @if (ShowLabels)
+            {
+                <span>@count.ToString("N0")</span>
+                <span>@R("Web_SyncHistory_Kind_" + action)</span>
+            }
+            else
+            {
+                <span aria-hidden="true">@count.ToString("N0")</span>
+                <span class="sync-change-label">@label</span>
+            }
         </span>
     };
 
     private MarkupString Icon(SyncRunAction action)
-        => Assets.SVG(IconFile(action), new SvgOptions(Width: 12, Height: 12, StrokeWidth: 2.25f));
+        => Assets.SVG(IconFile(action), ChipIcon);
+
+    /// <summary>Size of the icons in the chips and in the status badge above them (SyncRunStrip).</summary>
+    public static readonly SvgOptions ChipIcon = new(Width: 13, Height: 13, StrokeWidth: 2.5f);
 
     /// <summary>Icon of a change type, shared by the chips and the filter buttons.</summary>
     public static string IconFile(SyncRunAction action) => action switch
@@ -60,14 +70,14 @@ else
         _ => "warning.svg"
     };
 
-    /// <summary>Sets <c>--change-color</c> to the change type's token (failed = danger).</summary>
+    /// <summary>Sets <c>--change-color</c> to the change type's token.</summary>
     public static string ColorStyle(SyncRunAction action) => action switch
     {
         SyncRunAction.Created => "--change-color: var(--change-created)",
         SyncRunAction.Changed => "--change-color: var(--change-changed)",
         SyncRunAction.Moved => "--change-color: var(--change-moved)",
         SyncRunAction.Deleted => "--change-color: var(--change-deleted)",
-        _ => "--change-color: var(--danger)"
+        _ => "--change-color: var(--change-failed)"
     };
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;

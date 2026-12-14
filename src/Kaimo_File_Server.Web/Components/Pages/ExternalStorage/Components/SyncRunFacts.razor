@@ -1,0 +1,33 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.DynamicHelpers
+
+@* Duration and transferred data of one run, each with its label. *@
+
+<dl class="sync-run-facts">
+    @if (Duration(Run) is { } duration)
+    {
+        @Fact("Web_SyncHistory_Duration", duration)
+    }
+    @Fact("Web_SyncHistory_Direction_ToLocal", FormatHelper.FormatFileSize(Run.BytesDownloaded))
+    @Fact("Web_SyncHistory_Direction_ToRemote", FormatHelper.FormatFileSize(Run.BytesUploaded))
+</dl>
+
+@code {
+    [Parameter, EditorRequired] public SyncRun Run { get; set; } = default!;
+
+    private static RenderFragment Fact(string labelKey, string value) => __builder =>
+    {
+        <div><dt>@R(labelKey)</dt><dd>@value</dd></div>
+    };
+
+    /// <summary>An abandoned run is closed as interrupted without a finish time: no duration to show.</summary>
+    private static string? Duration(SyncRun run)
+    {
+        if (run.FinishedAtUtc is not { } finished)
+            return run.Status == SyncRunStatus.Running ? R("Web_SyncHistory_Running") : null;
+        var span = finished - run.StartedAtUtc;
+        return span.TotalHours >= 1 ? $@"{(int)span.TotalHours}:{span:mm\:ss}" : span.ToString(@"m\:ss");
+    }
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

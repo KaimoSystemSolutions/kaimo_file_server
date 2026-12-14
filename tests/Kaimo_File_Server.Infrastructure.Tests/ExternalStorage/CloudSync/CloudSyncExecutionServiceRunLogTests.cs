@@ -29,6 +29,7 @@ public sealed class CloudSyncExecutionServiceRunLogTests : DatabaseTestBase
     private readonly CancellationTokenSource _leaseLost = new();
     private readonly SignalingRuns _runs;
     private bool _completionWriteFails;
+    private string? _storedManifest;
 
     public CloudSyncExecutionServiceRunLogTests()
     {
@@ -67,7 +68,7 @@ public sealed class CloudSyncExecutionServiceRunLogTests : DatabaseTestBase
             .ReturnsAsync(true);
         var cloud = new Mock<ICloudConnection>();
         cloud.Setup(c => c.SyncAsync(
-                It.IsAny<IFileService>(), It.IsAny<UserContext>(), "/remote", "projects", SyncMode.TwoWay,
+                It.IsAny<IFileService>(), It.IsAny<UserContext>(), "/remote", "projects", _definition.Mode,
                 It.IsAny<CloudSyncTransferOptions?>(), It.IsAny<SyncManifest?>(), It.IsAny<Action<string?, int>?>(),
                 It.IsAny<ICollection<SyncFailure>?>(), It.IsAny<CancellationToken>()))
             .Returns((IFileService _, UserContext _, string _, string _, SyncMode _, CloudSyncTransferOptions? options,
@@ -80,6 +81,8 @@ public sealed class CloudSyncExecutionServiceRunLogTests : DatabaseTestBase
         var definitions = new Mock<ISyncDefinitionRepository>();
         definitions.Setup(r => r.GetBySharePathAsync(_share.Id, "projects", It.IsAny<CancellationToken>()))
             .ReturnsAsync(_definition);
+        definitions.Setup(r => r.GetManifestAsync(_definition.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_storedManifest);
         if (_completionWriteFails)
             definitions.Setup(r => r.MarkCompletedAsync(_definition.Id, It.IsAny<DateTime>(),
                     It.IsAny<IReadOnlyList<SyncFailure>?>(), It.IsAny<CancellationToken>()))
@@ -128,8 +131,8 @@ public sealed class CloudSyncExecutionServiceRunLogTests : DatabaseTestBase
             => inner.InsertItemsAsync(items, cancellationToken);
         public Task ReplaceItemsAsync(IReadOnlyCollection<long> removeIds, IReadOnlyList<SyncRunItem> add,
             CancellationToken cancellationToken = default) => inner.ReplaceItemsAsync(removeIds, add, cancellationToken);
-        public Task<IReadOnlyList<SyncRun>> ListRunsAsync(Guid syncDefinitionId, int take, CancellationToken cancellationToken = default)
-            => inner.ListRunsAsync(syncDefinitionId, take, cancellationToken);
+        public Task<IReadOnlyList<SyncRun>> ListRunsAsync(Guid syncDefinitionId, int take, bool onlyWithChanges = false, CancellationToken cancellationToken = default)
+            => inner.ListRunsAsync(syncDefinitionId, take, onlyWithChanges, cancellationToken);
         public Task<SyncRun?> GetRunAsync(Guid runId, CancellationToken cancellationToken = default)
             => inner.GetRunAsync(runId, cancellationToken);
         public Task<IReadOnlyList<SyncRunItem>> GetItemsAsync(Guid runId, CancellationToken cancellationToken = default)
@@ -164,6 +167,38 @@ public sealed class CloudSyncExecutionServiceRunLogTests : DatabaseTestBase
         Assert.Equal((SyncMode.TwoWay, _share.Id, _actor.User.Id), (run.Mode, run.LocalShareId, run.ActorUserId!.Value));
         Assert.Equal((1, 7L), (run.CreatedToLocal, run.BytesDownloaded));
         Assert.Single(await new SyncRunRepository(DbFactory).GetItemsAsync(run.Id));
+    }
+
+    /// <summary>
+    /// A mirroring push deletes a moved folder as one item; only the previous run's paths tell
+    /// what it held. They must reach the history also when the run itself does not trust the index.
+    /// </summary>
+    [Theory]
+    [InlineData(PushComparisonMode.Index)]
+    [InlineData(PushComparisonMode.Full)]
+    public async Task Push_MovedFolder_IsRecordedAsOneMove(PushComparisonMode comparison)
+    {
+        _definition.Mode = SyncMode.Push;
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings { PushMirror = true, PushComparison = comparison };
+        var lastRun = new SyncManifest(["projects/old", "projects/old/a.txt"])
+        {
+            Target = CloudSyncExecutionService.PushTarget(_connection.Id, "/remote", _share.Id, "projects"),
+            FullScanAtUtc = DateTime.UtcNow
+        };
+        _storedManifest = lastRun.Serialize();
+
+        await RunAsync((options, _, _) =>
+        {
+            options!.Recorder!.Created("projects/new", true, SyncRunDirection.ToRemote, null, DateTime.UtcNow);
+            options.Recorder.Created("projects/new/a.txt", false, SyncRunDirection.ToRemote, 7, DateTime.UtcNow);
+            options.Recorder.Deleted("projects/old", true, SyncRunDirection.ToRemote, null, null);
+            return Task.FromResult<SyncManifest?>(null);
+        });
+
+        var run = await FinishedRunAsync();
+        var rows = await new SyncRunRepository(DbFactory).GetItemsAsync(run.Id);
+        Assert.All(rows, row => Assert.Equal(SyncRunAction.Moved, row.Action));
+        Assert.Equal("projects/old", Assert.Single(rows, row => row.IsDirectory).OldPath);
     }
 
     [Fact]

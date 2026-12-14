@@ -163,6 +163,13 @@ a.btn-tinted {
 
 /* -- Banners -- */
 
+/* Provider messages carry long URLs and paths: wrap them instead of leaving the box. */
+.error-banner,
+.success-banner,
+.warning-banner {
+    overflow-wrap: anywhere;
+}
+
 .error-banner {
     padding: 10px 14px;
     background: var(--danger-subtle);

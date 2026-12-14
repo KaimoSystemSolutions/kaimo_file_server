@@ -108,11 +108,11 @@
     // Position tooltips as the pointer/focus reaches the trigger, before the CSS fade-in.
     function onEnter(e: PointerEvent | FocusEvent) {
         const t = e.target as Element | null;
-        const trigger = t && t.closest ? t.closest('.info-btn__trigger') : null;
+        const trigger = t && t.closest ? t.closest('.info-btn__trigger, [data-tip]') : null;
         if (!trigger) return;
         // Only when entering from outside the trigger (mimic pointerenter/focus).
         if (e.relatedTarget && trigger.contains(e.relatedTarget as Node)) return;
-        const tip = trigger.parentElement && trigger.parentElement.querySelector<HTMLElement>('.info-btn__tip');
+        const tip = trigger.parentElement && trigger.parentElement.querySelector<HTMLElement>('[role="tooltip"]');
         if (tip) window.infoPopover._position(tip, trigger);
     }
     document.addEventListener('pointerover', onEnter, true);

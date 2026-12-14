@@ -174,9 +174,10 @@ public sealed partial class CloudSyncExecutionService(
             SyncManifest? previousManifest = SyncManifest.Deserialize(storedManifest);
             // The mirror's mass-deletion guard measures against everything the last run to this
             // target left on the remote, also when the index is not trusted for this run.
-            int pushKnownFiles = previousManifest is { Target: { } indexed } && indexed == pushTarget
-                ? previousManifest.Files.Count
-                : 0;
+            SyncManifest? lastPush = previousManifest is { Target: { } indexed } && indexed == pushTarget
+                ? previousManifest
+                : null;
+            int pushKnownFiles = lastPush?.Files.Count ?? 0;
             if (pushTarget is not null)
                 previousManifest = definition.AdvancedSettings.PushComparison == PushComparisonMode.Full
                     ? null
@@ -185,7 +186,7 @@ public sealed partial class CloudSyncExecutionService(
             SyncManifest? newManifest;
             var failures = new List<SyncFailure>();
             using var runLog = StartRunLog(definition, share, storageConnection, actor,
-                applyDeletions ? previousManifest : null, failures, cancellationToken);
+                applyDeletions ? previousManifest : lastPush, failures, cancellationToken);
             try
             {
                 newManifest = await connection.SyncAsync(

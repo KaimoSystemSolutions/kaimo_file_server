@@ -1,0 +1,150 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+@inject DateFormatService DateFmt
+
+@*
+    Run selection of the sync history: one bar per run, oldest on the left, all of the same height
+    (colour and mark = outcome). Compact by default: a bar's facts show on hover or focus. Unfolded,
+    every bar carries its date and time, and the facts of the selected run stand below.
+    The arrows around the selected run's date step through the runs and turn the page of bars.
+*@
+
+<section class="sync-runs @(_open ? "sync-runs--open" : null)" aria-label="@R("Web_SyncHistory_Runs")">
+    <div class="sync-runs-head">
+        <span class="sync-runs-title">@R("Web_SyncHistory_Runs")</span>
+        @if (!_open)
+        {
+            @Bars
+        }
+        @if (VM.SelectedRun is { } selected)
+        {
+            <StatusBadge Class="sync-runs-status" Tone="@Tone(selected.Status)" Label="@R("Web_SyncHistory_Status_" + selected.Status)" />
+            <div class="sync-runs-stepper">
+                @StepButton("chevron_left.svg", "Web_SyncHistory_Older", VM.HasOlder, VM.SelectOlderAsync)
+                <strong aria-live="polite">@DateFmt.FormatDateTime(selected.StartedAtUtc)</strong>
+                @StepButton("chevron_right.svg", "Web_SyncHistory_Newer", VM.HasNewer, VM.SelectNewerAsync)
+            </div>
+        }
+        @{ var toggleLabel = R(_open ? "Web_SyncHistory_Runs_Collapse" : "Web_SyncHistory_Runs_Expand"); }
+        <button type="button" class="btn-icon btn-icon--small sync-runs-toggle" title="@toggleLabel" aria-label="@toggleLabel"
+                aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">
+            @Assets.SVG("chevron_down.svg", new SvgOptions(Width: 16, Height: 16, StrokeWidth: 2f))
+        </button>
+    </div>
+
+    @if (_open)
+    {
+        @Bars
+        <div class="sync-runs-foot">
+            @if (VM.SelectedRun is { } current)
+            {
+                <SyncRunFacts Run="current" />
+            }
+            <div class="toggle-row sync-runs-filter">
+                <span>@R("Web_SyncHistory_OnlyRunsWithChanges")</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked="@VM.OnlyRunsWithChanges" disabled="@(!VM.CanFilterRuns)"
+                           aria-label="@R("Web_SyncHistory_OnlyRunsWithChanges")"
+                           @onchange="e => ChangeAsync(() => VM.SetOnlyRunsWithChangesAsync(e.Value is true))" />
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SyncHistoryViewModel VM { get; set; } = default!;
+
+    /// <summary>Another run was selected: the page shows its changes.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool _open;
+
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        await change();
+        await OnChanged.InvokeAsync();
+    }
+
+    private RenderFragment Bars => __builder =>
+    {
+        <div class="sync-runs-bars">
+            @foreach (var run in VM.StripRuns)
+            {
+                var tipId = $"sync-run-{run.Id:N}";
+                <div class="sync-run-slot" @key="run.Id">
+                    <button type="button" class="sync-run" data-tip aria-describedby="@tipId" aria-label="@Describe(run)"
+                            aria-pressed="@(run.Id == VM.SelectedRun?.Id ? "true" : "false")" @onclick="() => ChangeAsync(() => VM.SelectRunAsync(run.Id))">
+                        <span class="sync-run-bar sync-run-bar--@Outcome(run)" aria-hidden="true"></span>
+                        @if (_open)
+                        {
+                            <span class="sync-run-label">@DateFmt.FormatDayMonth(run.StartedAtUtc)</span>
+                            <span class="sync-run-label">@DateFmt.FormatTimeOfDay(run.StartedAtUtc)</span>
+                        }
+                    </button>
+                    @* Shown by CSS on hover and focus, placed by popover.ts. *@
+                    <div id="@tipId" class="sync-run-tip" role="tooltip">
+                        <div class="sync-run-tip-head">
+                            <strong>@DateFmt.FormatDateTime(run.StartedAtUtc)</strong>
+                            <StatusBadge Tone="@Tone(run.Status)" ShowDot="false">
+                                @Assets.SVG(StatusIcon(run.Status), SyncChangeSummary.ChipIcon)
+                                @R("Web_SyncHistory_Status_" + run.Status)
+                            </StatusBadge>
+                        </div>
+                        @if (run.HasItemDetails && !SyncChangeCounts.Of(run).IsEmpty)
+                        {
+                            <SyncChangeSummary Counts="SyncChangeCounts.Of(run)" ShowLabels="true" />
+                        }
+                        else
+                        {
+                            <p>@R(run.HasItemDetails ? "Web_SyncHistory_NothingChanged" : "Web_SyncHistory_NoDetails")</p>
+                        }
+                        <SyncRunFacts Run="run" />
+                    </div>
+                </div>
+            }
+        </div>
+    };
+
+    private RenderFragment StepButton(string icon, string labelKey, bool enabled, Func<Task> onClick) => __builder =>
+    {
+        <button type="button" class="sync-runs-step" disabled="@(!enabled)" aria-label="@R(labelKey)" title="@R(labelKey)" @onclick="() => ChangeAsync(onClick)">
+            @Assets.SVG(icon, new SvgOptions(Width: 18, Height: 18, StrokeWidth: 2.5f))
+        </button>
+    };
+
+    /// <summary>The bar in words: "12.12.2026 20:14, Succeeded"; the tooltip describes the rest.</summary>
+    private string Describe(SyncRun run)
+        => $"{DateFmt.FormatDateTime(run.StartedAtUtc)}, {R("Web_SyncHistory_Status_" + run.Status)}";
+
+    /// <summary>Colour and mark of a bar; a run that found nothing to do stays neutral.</summary>
+    private static string Outcome(SyncRun run) => run.Status switch
+    {
+        SyncRunStatus.Failed => "failed",
+        SyncRunStatus.PartiallyFailed or SyncRunStatus.Interrupted => "warning",
+        SyncRunStatus.Cancelled => "cancelled",
+        SyncRunStatus.Running => "running",
+        _ => run.HasItemDetails && SyncChangeCounts.Of(run).IsEmpty ? "idle" : "changed"
+    };
+
+    /// <summary>Icon of the status in the tooltip, the size of the change chips' icons below it.</summary>
+    private static string StatusIcon(SyncRunStatus status) => status switch
+    {
+        SyncRunStatus.Succeeded => "check.svg",
+        SyncRunStatus.Running => "refresh.svg",
+        SyncRunStatus.Failed or SyncRunStatus.Cancelled => "circle_x.svg",
+        _ => "warning.svg"
+    };
+
+    private static StatusTone Tone(SyncRunStatus status) => status switch
+    {
+        SyncRunStatus.Succeeded => StatusTone.Positive,
+        SyncRunStatus.Failed => StatusTone.Negative,
+        SyncRunStatus.PartiallyFailed or SyncRunStatus.Interrupted => StatusTone.Warning,
+        _ => StatusTone.Neutral
+    };
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

@@ -3,51 +3,17 @@
 @inherits AppComponentBase
 
 @*
-    "Changes" tab of the sync history: filters and the delta tree of the selected run. The tree
-    is built by the view model; rows are virtualized, so a run with 20 000 entries stays fast.
+    Delta tree of the selected run: collapsible folders with summed changes, one row per change
+    or failure. The view model builds it; rows are virtualized, so a run with 20 000 entries
+    stays fast. No scroll box of its own: <Virtualize> follows the page scroll.
 *@
 
-<div class="sync-tree-filters">
-    <div class="toggle-button-group" role="group" aria-label="@R("Web_SyncHistory_Filter_Actions")">
-        @foreach (var action in Actions)
-        {
-            var shown = VM.IsActionShown(action);
-            <button type="button" class="toggle-btn sync-kind-btn @(shown ? "toggle-btn--active" : null)"
-                    style="@SyncChangeSummary.ColorStyle(action)"
-                    aria-pressed="@(shown ? "true" : "false")" @onclick="() => VM.ToggleAction(action)">
-                @Assets.SVG(SyncChangeSummary.IconFile(action), new SvgOptions(Width: 13, Height: 13, StrokeWidth: 2.25f))
-                <span>@R("Web_SyncHistory_Kind_" + action)</span>
-                <span class="toggle-btn-count sync-kind-count">@VM.Totals.CountOf(action).ToString("N0")</span>
-            </button>
-        }
-    </div>
-    <div class="toggle-button-group" role="radiogroup" aria-label="@R("Web_SyncHistory_Filter_Direction")">
-        @DirectionButton(null)
-        @DirectionButton(SyncRunDirection.ToLocal)
-        @DirectionButton(SyncRunDirection.ToRemote)
-    </div>
-    <input type="search" class="edit-input sync-tree-search" maxlength="200"
-           placeholder="@R("Web_SyncHistory_Filter_Path")" aria-label="@R("Web_SyncHistory_Filter_Path")"
-           @bind="_path" @bind:event="oninput" @bind:after="() => VM.SetPathFilter(_path)" />
-    <div class="toggle-row sync-tree-collapse">
-        <span>@R("Web_SyncHistory_CollapseFolders")</span>
-        <label class="toggle-switch">
-            <input type="checkbox" checked="@VM.CollapseFolderActions" aria-label="@R("Web_SyncHistory_CollapseFolders")"
-                   @onchange="e => VM.SetCollapseFolderActions(e.Value is true)" />
-            <span class="toggle-slider"></span>
-        </label>
-    </div>
-</div>
-
-@* No scroll box of its own: <Virtualize> follows the page scroll, so there is one scrollbar. *@
-<div class="sync-tree" role="table" aria-label="@R("Web_SyncHistory_Tab_Changes")" style="--grid-cols: @GridColumns">
+<div class="sync-tree" role="treegrid" aria-label="@R("Web_SyncHistory_Tab_Changes")" style="--grid-cols: @GridColumns">
     <div class="sync-tree-row sync-tree-head" role="row">
         @HeaderCell(SyncTreeColumn.Name, "Web_SyncHistory_Col_Path", 0)
         @HeaderCell(SyncTreeColumn.Change, "Web_SyncHistory_Col_Change", 1)
         @HeaderCell(SyncTreeColumn.Direction, "Web_SyncHistory_Col_Direction", 2)
-        @HeaderCell(SyncTreeColumn.Before, "Web_SyncHistory_Col_Before", 3)
-        @HeaderCell(SyncTreeColumn.After, "Web_SyncHistory_Col_After", 4)
-        @HeaderCell(SyncTreeColumn.Delta, "Web_SyncHistory_Col_Delta", null)
+        @HeaderCell(SyncTreeColumn.Size, "Web_SyncHistory_Inspector_Size", null)
     </div>
     @if (VM.Rows.Length == 0)
     {
@@ -55,31 +21,46 @@
     }
     else
     {
-        <div class="sync-tree-body">
+        <div class="sync-tree-body" role="rowgroup">
             <Virtualize Items="VM.Rows" ItemSize="36" Context="row" OverscanCount="10">
-                @{ var selected = VM.SelectedRow?.Path == row.Path; }
-                <button type="button" role="row" class="sync-tree-row @(selected ? "sync-tree-row--selected" : null)"
-                        aria-selected="@(selected ? "true" : "false")" @onclick="() => OnSelect.InvokeAsync(row)">
-                    <span role="cell" class="sync-tree-name" style="padding-inline-start: calc(@(row.Depth) * var(--space-4))">
-                        @if (row.IsFolder)
+                @{ var selected = VM.IsSelected(row); }
+                <div role="row" tabindex="0" class="sync-tree-row @(selected ? "sync-tree-row--selected" : null)"
+                     aria-level="@(row.Depth + 1)" aria-selected="@(selected ? "true" : "false")"
+                     aria-expanded="@(row.HasChildren ? (row.IsCollapsed ? "false" : "true") : null)"
+                     @onclick="() => OnSelect.InvokeAsync(row)" @onkeydown="e => OnRowKeyAsync(e, row)">
+                    <span role="gridcell" class="sync-tree-name" style="--depth: @row.Depth">
+                        @if (row.HasChildren)
                         {
-                            @Assets.SVG("folder.svg", new SvgOptions(Width: 16, Height: 16, Color: "var(--folder-stroke)", Fill: "var(--folder-fill)"))
+                            var label = R(row.IsCollapsed ? "Web_SearchResults_Expand" : "Web_SearchResults_Collapse");
+                            <button type="button" tabindex="-1" class="sync-tree-toggle @(row.IsCollapsed ? null : "sync-tree-toggle--open")"
+                                    title="@label" aria-label="@label"
+                                    @onclick="() => VM.ToggleFolder(row)" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                                @Assets.SVG("chevron_right.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2f))
+                            </button>
                         }
                         else
                         {
-                            @Assets.SVG("file.svg", new SvgOptions(Width: 16, Height: 16))
+                            <span class="sync-tree-toggle"></span>
                         }
-                        <span class="sync-tree-label" title="@row.Path">@row.Name</span>
-                        @if (SyncChangeCounts.Inside(row) is > 0 and var inside)
+                        @{ var icon = FileHelper.GetEntryIcon(row.Name, row.IsFolder, false); }
+                        @Assets.SVG(icon.File, new SvgOptions(Width: 16, Height: 16, Color: icon.Color, Fill: icon.Fill))
+                        <span class="sync-tree-path" title="@row.Path">
+                            @if (row.Prefix.Length > 0)
+                            {
+                                <span class="sync-tree-prefix">@row.Prefix</span>
+                            }
+                            <span class="sync-tree-label">@Name(row)</span>
+                        </span>
+                        @if (row.Inside > 0 && (row.IsCollapsed || !row.HasChildren))
                         {
-                            <small class="sync-tree-hint">@string.Format(R("Web_SyncHistory_CollapsedCount"), inside)</small>
+                            <small class="sync-tree-hint">@string.Format(R("Web_SyncHistory_CollapsedCount"), row.Inside.ToString("N0"))</small>
                         }
                         @if (row.Item?.OldPath is { } oldPath)
                         {
                             <small class="sync-tree-hint" title="@oldPath">@R("Web_SyncHistory_Moves_From") @oldPath</small>
                         }
                     </span>
-                    <span role="cell">
+                    <span role="gridcell">
                         @if (row.Item is { } item && row.Counts == SyncChangeCounts.Of(item))
                         {
                             <SyncChangeSummary Action="item.Action" />
@@ -89,17 +70,69 @@
                             <SyncChangeSummary Counts="row.Counts" />
                         }
                     </span>
-                    <span role="cell" class="sync-tree-dir">@DirectionLabel(row.Item?.Direction)</span>
-                    <span role="cell" class="sync-tree-num">@Size(row.Item?.SizeBefore)</span>
-                    <span role="cell" class="sync-tree-num">@Size(row.Item?.SizeAfter)</span>
-                    <span role="cell" class="sync-tree-num">@Delta(row.Item)</span>
-                </button>
+                    <span role="gridcell" class="sync-tree-dir" title="@DirectionText(row.Item?.Direction)">
+                        @if (row.Item?.Direction is { } direction)
+                        {
+                            @Assets.SVG(DirectionIcon(direction), new SvgOptions(Width: 14, Height: 14))
+                            <span>@DirectionText(direction)</span>
+                        }
+                    </span>
+                    <span role="gridcell" class="sync-tree-num" title="@(row.IsFolder && row.Size is not null ? R("Web_SyncHistory_FolderSize") : null)">
+                        @if (row.IsFolder)
+                        {
+                            @Size(row.Size)
+                        }
+                        else
+                        {
+                            <BeforeAfter Before="@Size(row.Item?.SizeBefore)" After="@Size(row.Item?.SizeAfter)" />
+                        }
+                    </span>
+                </div>
+                @if (selected)
+                {
+                    <div role="row" class="sync-tree-details"><div role="gridcell">@Details</div></div>
+                }
             </Virtualize>
         </div>
     }
 </div>
 
+@* Outside the tree: its container-type would become the reference box of the fixed menu. *@
+@if (_filterOpen)
+{
+    <div class="context-menu-backdrop" @onclick="CloseFilter"></div>
+    <div class="context-menu sync-tree-menu" role="menu" tabindex="-1" aria-label="@R("Web_SyncHistory_Filter_Direction")"
+         @ref="_filterMenu" @onkeydown="OnFilterKeyAsync">
+        @DirectionOption(null)
+        @DirectionOption(SyncRunDirection.ToLocal)
+        @DirectionOption(SyncRunDirection.ToRemote)
+    </div>
+}
+
 @code {
+    /// <summary>Filter button in the header of the direction column; tinted while a direction is picked.</summary>
+    private RenderFragment DirectionFilterButton => __builder =>
+    {
+        var label = R("Web_SyncHistory_Filter_Direction");
+        if (DirectionText(VM.DirectionFilter) is { } picked)
+            label += ": " + picked;
+        <button type="button" class="sync-tree-filter @(VM.DirectionFilter is null ? null : "sync-tree-filter--active")" @ref="_filterButton"
+                title="@label" aria-label="@label" aria-haspopup="menu" aria-expanded="@(_filterOpen ? "true" : "false")"
+                @onclick="OpenFilter" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+            @Assets.SVG("filter.svg", new SvgOptions(Width: 13, Height: 13, StrokeWidth: 2f, Fill: VM.DirectionFilter is null ? "none" : "currentColor"))
+        </button>
+    };
+
+    private RenderFragment DirectionOption(SyncRunDirection? direction) => __builder =>
+    {
+        bool picked = VM.DirectionFilter == direction;
+        <button type="button" role="menuitemradio" aria-checked="@(picked ? "true" : "false")"
+                class="context-menu-item @(picked ? "sync-tree-menu-item--picked" : null)" @onclick="() => PickDirectionAsync(direction)">
+            @Assets.SVG(direction is { } one ? DirectionIcon(one) : "sync-twoway.svg", new SvgOptions(Width: 14, Height: 14))
+            <span>@(DirectionText(direction) ?? R("Web_SyncHistory_Direction_Both"))</span>
+        </button>
+    };
+
     /// <summary>
     /// Sortable header cell like the file browser's (click cycles descending, ascending, off),
     /// keyboard-operable; <paramref name="resizeIndex"/> adds the drag handle on its right edge.
@@ -107,14 +140,17 @@
     private RenderFragment HeaderCell(SyncTreeColumn column, string labelKey, int? resizeIndex) => __builder =>
     {
         bool sorted = VM.SortColumn == column;
-        bool numeric = column is SyncTreeColumn.Before or SyncTreeColumn.After or SyncTreeColumn.Delta;
-        <span role="columnheader" tabindex="0" class="col-sortable sync-tree-th @(numeric ? "sync-tree-num" : null)"
+        <span role="columnheader" tabindex="0" class="col-sortable sync-tree-th @(column switch { SyncTreeColumn.Size => "sync-tree-num", SyncTreeColumn.Direction => "sync-tree-th--dir", _ => null })"
               aria-sort="@(!sorted ? "none" : VM.SortDescending ? "descending" : "ascending")"
               @onclick="() => VM.ToggleSort(column)" @onkeydown="e => OnHeaderKey(e, column)">
             <span class="col-header-text">@R(labelKey)</span>
             @if (sorted)
             {
                 <span class="sort-arrow @(VM.SortDescending ? "sort-arrow--desc" : "sort-arrow--asc")" aria-hidden="true"></span>
+            }
+            @if (column == SyncTreeColumn.Direction)
+            {
+                @DirectionFilterButton
             }
             @if (resizeIndex is { } index)
             {
@@ -125,49 +161,20 @@
         </span>
     };
 
-    private RenderFragment DirectionButton(SyncRunDirection? direction) => __builder =>
-    {
-        bool active = VM.DirectionFilter == direction;
-        <button type="button" role="radio" aria-checked="@(active ? "true" : "false")"
-                class="toggle-btn @(active ? "toggle-btn--active" : null)" @onclick="() => VM.SetDirection(direction)">
-            @if (direction is null)
-            {
-                @R("Web_SyncHistory_Direction_Both")
-            }
-            else
-            {
-                @DirectionLabel(direction)
-            }
-        </button>
-    };
+    /// <summary>A failure of the whole run has no path; it reads "Run".</summary>
+    internal static string Name(SyncChangeRow row) => row.Name.Length > 0 ? row.Name : R("Web_SyncHistory_Op_Run");
 
-    /// <summary>Download / upload icon plus text; empty for entries without a direction.</summary>
-    private RenderFragment DirectionLabel(SyncRunDirection? direction) => __builder =>
-    {
-        if (direction is null)
-            return;
-        <span class="sync-dir">
-            @Assets.SVG(direction == SyncRunDirection.ToLocal ? "download.svg" : "upload.svg", new SvgOptions(Width: 14, Height: 14))
-            <span>@DirectionText(direction)</span>
-        </span>
-    };
+    internal static string DirectionIcon(SyncRunDirection direction)
+        => direction == SyncRunDirection.ToLocal ? "download.svg" : "upload.svg";
 
-    internal static string DirectionText(SyncRunDirection? direction) => direction switch
+    internal static string? DirectionText(SyncRunDirection? direction) => direction switch
     {
         SyncRunDirection.ToLocal => R("Web_SyncHistory_Direction_ToLocal"),
         SyncRunDirection.ToRemote => R("Web_SyncHistory_Direction_ToRemote"),
-        _ => ""
+        _ => null
     };
 
-    internal static string Size(long? bytes) => bytes is { } value ? FormatHelper.FormatFileSize(value) : "";
-
-    private static string Delta(SyncRunItem? item)
-    {
-        if (item?.SizeBefore is not { } before || item.SizeAfter is not { } after || before == after)
-            return "";
-        long delta = after - before;
-        return (delta > 0 ? "+" : "−") + FormatHelper.FormatFileSize(Math.Abs(delta));
-    }
+    internal static string? Size(long? bytes) => bytes is { } value ? FormatHelper.FormatFileSize(value) : null;
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
 }

@@ -1,6 +1,7 @@
 using Kaimo_File_Server.Web.DynamicHelpers;
 using Microsoft.AspNetCore.Components;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -120,7 +121,7 @@ public class AssetProvider
                 .Replace("{height}", options.Height.ToString())
                 .Replace("{fill}", options.Fill)
                 .Replace("{color}", options.Color)
-                .Replace("{stroke-width}", options.StrokeWidth.ToString("0.0"))
+                .Replace("{stroke-width}", options.StrokeWidth.ToString("0.##", CultureInfo.InvariantCulture))
                 .Replace("{style}", options.Style is null ? "" : "style=\"" + options.Style +"\"")
                 .Replace("{class}", options.CssClass is null ? "" : "class=\"" + options.CssClass +"\"")
             ;

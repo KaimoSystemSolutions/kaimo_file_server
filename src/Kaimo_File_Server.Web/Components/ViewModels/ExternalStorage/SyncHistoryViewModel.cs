@@ -3,6 +3,7 @@ using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Identity;
+using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Management;
 using Kaimo_File_Server.Core.Services.Management;
 using Kaimo_File_Server.Infrastructure.Configuration;
@@ -11,7 +12,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
 /// <summary>
-/// Change history of one sync: run selection, delta tree (<c>.Tree.cs</c>), inspector
+/// Change history of one sync: run selection (<c>.Runs.cs</c>), delta tree (<c>.Tree.cs</c>), inspector
 /// (<c>.Inspector.cs</c>) and the deleted-syncs list (<c>.Deleted.cs</c>). Whoever sees a sync
 /// in the sync administration sees its history; a deleted sync needs global SyncAdmin.
 /// </summary>
@@ -22,11 +23,10 @@ public sealed partial class SyncHistoryViewModel(
     IUserContextFactory userContextFactory,
     AuthenticationStateProvider authenticationState,
     IUserRepository users,
+    IShareRepository shares,
     IConfigRepository config,
     ILogger<SyncHistoryViewModel> logger)
 {
-    public const int RunListSize = 200;
-
     private UserContext? _actor;
 
     public Guid DefinitionId { get; private set; }
@@ -34,19 +34,10 @@ public sealed partial class SyncHistoryViewModel(
     public bool IsDenied { get; private set; }
     public string? ErrorMessage { get; private set; }
 
-    /// <summary>Runs of the sync, newest first (the deletion row is kept apart).</summary>
-    public IReadOnlyList<SyncRun> Runs { get; private set; } = [];
-
     /// <summary>The record written when the sync was deleted; <c>null</c> while it exists.</summary>
     public SyncRun? DeletionRecord { get; private set; }
 
     public string? DeletedByName { get; private set; }
-    public SyncRun? SelectedRun { get; private set; }
-    public IReadOnlyList<SyncRunItem> Items { get; private set; } = [];
-
-    private int SelectedIndex => SelectedRun is null ? -1 : IndexOf(SelectedRun.Id);
-    public bool HasOlder => SelectedIndex >= 0 && SelectedIndex < Runs.Count - 1;
-    public bool HasNewer => SelectedIndex > 0;
 
     public async Task LoadAsync(Guid definitionId)
     {
@@ -67,8 +58,14 @@ public sealed partial class SyncHistoryViewModel(
                 return;
             }
 
-            var all = await runs.ListRunsAsync(definitionId, RunListSize);
-            Runs = all.Where(run => run.Kind == SyncRunKind.Run).ToArray();
+            OnlyRunsWithChanges = true;
+            var all = await ListRunsAsync();
+            CanFilterRuns = Runs.Count > 0;
+            if (!CanFilterRuns)
+            {
+                OnlyRunsWithChanges = false;
+                all = await ListRunsAsync();
+            }
             DeletionRecord = all.FirstOrDefault(run => run.Kind == SyncRunKind.DefinitionDeleted);
             if (DeletionRecord?.ActorUserId is { } deleterId)
                 DeletedByName = (await users.GetByIdAsync(deleterId))?.Name;
@@ -83,32 +80,6 @@ public sealed partial class SyncHistoryViewModel(
         {
             IsLoading = false;
         }
-    }
-
-    public Task SelectOlderAsync() => HasOlder ? SelectAsync(Runs[SelectedIndex + 1]) : Task.CompletedTask;
-    public Task SelectNewerAsync() => HasNewer ? SelectAsync(Runs[SelectedIndex - 1]) : Task.CompletedTask;
-
-    public Task SelectRunAsync(Guid runId)
-    {
-        int index = IndexOf(runId);
-        return index < 0 ? Task.CompletedTask : SelectAsync(Runs[index]);
-    }
-
-    private async Task SelectAsync(SyncRun? run)
-    {
-        SelectedRun = run;
-        SelectedRow = null;
-        PathHistory = [];
-        Items = run is null ? [] : await runs.GetItemsAsync(run.Id);
-        RebuildTree();
-    }
-
-    private int IndexOf(Guid runId)
-    {
-        for (int i = 0; i < Runs.Count; i++)
-            if (Runs[i].Id == runId)
-                return i;
-        return -1;
     }
 
     /// <summary>Same share scope as the sync administration; a deleted sync needs global SyncAdmin.</summary>

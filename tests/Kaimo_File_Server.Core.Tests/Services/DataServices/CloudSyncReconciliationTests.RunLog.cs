@@ -236,6 +236,26 @@ public sealed partial class CloudSyncReconciliationTests
     }
 
     [Fact]
+    public async Task RunLog_LocalCutAndPaste_WithANewModificationTime_IsAGuessedMove()
+    {
+        var remote = new InMemoryRemote();
+        remote.PutFile("/a.txt", "abc", Time(10));
+        var local = new InMemoryFileService();
+        local.PutFile("a.txt", "abc", Time(10));
+        local.PutDir("sub");
+        var (_, baseline) = await SyncRecordedAsync(remote, local, SyncMode.TwoWay, deletions: true);
+
+        local.RemoveFile("a.txt");
+        local.PutFile("sub/a.txt", "abc", Time(45));
+        var (store, _) = await SyncRecordedAsync(remote, local, SyncMode.TwoWay, deletions: true, previous: baseline);
+
+        var moved = Assert.Single(store.Items);
+        Assert.Equal((SyncRunAction.Moved, "sub/a.txt", "a.txt"), (moved.Action, moved.Path, moved.OldPath));
+        var run = store.CompletedRuns.Single();
+        Assert.Equal((1, 0, 0), (run.MovedGuessed, run.CreatedToRemote, run.DeletedRemote));
+    }
+
+    [Fact]
     public async Task RunLog_RemoteFolderMoveWithDeletions_IsOneFolderMove()
     {
         var remote = new InMemoryRemote();

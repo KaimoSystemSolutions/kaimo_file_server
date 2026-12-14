@@ -44,7 +44,7 @@ public sealed partial class SyncRunRecorder
 
     /// <param name="run">The run row with the definition snapshot; inserted as running at once.</param>
     /// <param name="previousManifest">
-    /// The delete-propagation baseline of the run, if any: after the run it tells how many
+    /// What the last run left on both sides, if known: after the run it tells how many
     /// items a deleted folder held, which pairs folder moves.
     /// </param>
     public SyncRunRecorder(

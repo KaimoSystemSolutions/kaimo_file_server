@@ -3,6 +3,7 @@ using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Identity;
+using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Management;
 using Kaimo_File_Server.Core.Services.CloudSync;
 using Kaimo_File_Server.Core.Services.Management;
@@ -18,8 +19,8 @@ namespace Kaimo_File_Server.Web.Tests.ViewModels.ExternalStorage;
 
 /// <summary>
 /// The sync history page: permission gate (same share scope as the sync list; deleted syncs
-/// need global SyncAdmin), run navigation, the delta tree with folder roll-ups and collapsed
-/// folder actions, client-side filters, moves, problems and the inspector's path history.
+/// need global SyncAdmin), run selection (<c>.Runs.cs</c>), the delta tree (<c>.Tree.cs</c>,
+/// <c>.Sort.cs</c>), the inspector (<c>.Inspector.cs</c>) and the deleted-syncs list.
 /// </summary>
 public partial class SyncHistoryViewModelTests
 {
@@ -32,12 +33,15 @@ public partial class SyncHistoryViewModelTests
     private readonly Mock<IManagementAuthService> _auth = new();
     private readonly Mock<IConfigRepository> _config = new();
     private readonly Mock<IUserRepository> _users = new();
+    private readonly Mock<IShareRepository> _shares = new();
     private bool _definitionExists = true;
 
     public SyncHistoryViewModelTests()
     {
-        _store.Setup(s => s.ListRunsAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => _runs.OrderByDescending(r => r.StartedAtUtc).ToList());
+        _store.Setup(s => s.ListRunsAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid _, int take, bool onlyWithChanges, CancellationToken _) => _runs
+                .Where(r => !onlyWithChanges || r.Kind != SyncRunKind.Run || r.TotalChanges + r.FailureCount > 0)
+                .OrderByDescending(r => r.StartedAtUtc).Take(take).ToList());
         _store.Setup(s => s.GetItemsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid id, CancellationToken _) => _items.GetValueOrDefault(id) ?? []);
         _store.Setup(s => s.GetPathHistoryAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -64,7 +68,7 @@ public partial class SyncHistoryViewModelTests
         contexts.Setup(f => f.CreateByUsernameAsync(_admin.Username)).ReturnsAsync(new UserContext(_admin, [], [], []));
         return new SyncHistoryViewModel(
             _store.Object, _definitions.Object, _auth.Object, contexts.Object, authState.Object,
-            _users.Object, _config.Object, NullLogger<SyncHistoryViewModel>.Instance);
+            _users.Object, _shares.Object, _config.Object, NullLogger<SyncHistoryViewModel>.Instance);
     }
 
     private SyncRun AddRun(int minutesAgo, params SyncRunItem[] items)
@@ -74,7 +78,10 @@ public partial class SyncHistoryViewModelTests
             SyncDefinitionId = _definition.Id,
             StartedAtUtc = DateTime.UtcNow.AddMinutes(-minutesAgo),
             Status = SyncRunStatus.Succeeded,
-            DisplayName = "Fotos"
+            DisplayName = "Fotos",
+            LocalShareId = _definition.LocalShareId,
+            CreatedToLocal = items.Count(item => item.Action != SyncRunAction.Failed),
+            FailureCount = items.Count(item => item.Action == SyncRunAction.Failed)
         };
         _runs.Add(run);
         foreach (var item in items)
@@ -128,7 +135,7 @@ public partial class SyncHistoryViewModelTests
 
         Assert.True(vm.IsDenied);
         Assert.Empty(vm.Runs);
-        _store.Verify(s => s.ListRunsAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _store.Verify(s => s.ListRunsAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -162,221 +169,6 @@ public partial class SyncHistoryViewModelTests
         Assert.Equal(deletion.Id, vm.DeletionRecord!.Id);
         Assert.Equal(SyncRunKind.Run, Assert.Single(vm.Runs).Kind);
         Assert.Equal("Admin", vm.DeletedByName);
-    }
-
-    [Fact]
-    public async Task Older_and_newer_navigate_between_runs()
-    {
-        var older = AddRun(60);
-        var newest = AddRun(5);
-        var vm = await LoadedAsync();
-
-        Assert.True(vm.HasOlder);
-        Assert.False(vm.HasNewer);
-        await vm.SelectOlderAsync();
-        Assert.Equal(older.Id, vm.SelectedRun!.Id);
-        Assert.False(vm.HasOlder);
-        await vm.SelectNewerAsync();
-        Assert.Equal(newest.Id, vm.SelectedRun!.Id);
-    }
-
-    [Fact]
-    public async Task Folder_rows_sum_their_descendants_and_sort_children_below_parents()
-    {
-        AddRun(5,
-            Item("a/z.txt", SyncRunAction.Deleted),
-            Item("a/b/y.txt", SyncRunAction.Changed),
-            Item("a/b/x.txt", SyncRunAction.Created),
-            Item("a b.txt", SyncRunAction.Created));
-
-        var vm = await LoadedAsync();
-
-        Assert.Equal(["a", "a/b", "a/b/x.txt", "a/b/y.txt", "a/z.txt", "a b.txt"], vm.Rows.Select(r => r.Path));
-        var a = vm.Rows[0];
-        Assert.Null(a.Item);
-        Assert.True(a.IsFolder);
-        Assert.Equal(new SyncChangeCounts(1, 1, 0, 1), a.Counts);
-        Assert.Equal(new SyncChangeCounts(1, 1, 0, 0), vm.Rows[1].Counts);
-        Assert.Equal([0, 1, 2, 2, 1, 0], vm.Rows.Select(r => r.Depth));
-        Assert.Equal("x.txt", vm.Rows[2].Name);
-    }
-
-    [Fact]
-    public async Task Folder_actions_collapse_into_one_row_unless_switched_off()
-    {
-        AddRun(5,
-            Item("new", SyncRunAction.Created, folder: true),
-            Item("new/1.txt", SyncRunAction.Created),
-            Item("new/2.txt", SyncRunAction.Created),
-            Item("new/3.txt", SyncRunAction.Changed));
-
-        var vm = await LoadedAsync();
-
-        Assert.True(vm.CollapseFolderActions);
-        Assert.Equal(["new", "new/3.txt"], vm.Rows.Select(r => r.Path));
-        Assert.Equal(2, vm.Rows[0].CollapsedCount);
-        Assert.Equal(new SyncChangeCounts(3, 1, 0, 0), vm.Rows[0].Counts);
-
-        vm.SetCollapseFolderActions(false);
-
-        Assert.Equal(4, vm.Rows.Length);
-        Assert.Equal(0, vm.Rows[0].CollapsedCount);
-    }
-
-    [Theory]
-    [InlineData(SyncRunAction.Created)]
-    [InlineData(SyncRunAction.Moved)]
-    public async Task Nested_folder_actions_fold_into_the_outermost_folder(SyncRunAction action)
-    {
-        AddRun(5,
-            Item("a", action, folder: true),
-            Item("a/b", action, folder: true),
-            Item("a/b/c.txt", action),
-            Item("a/d.txt", action));
-
-        var vm = await LoadedAsync();
-
-        var row = Assert.Single(vm.Rows);
-        Assert.Equal("a", row.Path);
-        Assert.Equal(3, row.CollapsedCount);
-
-        vm.SetCollapseFolderActions(false);
-
-        Assert.Equal(["a", "a/b", "a/b/c.txt", "a/d.txt"], vm.Rows.Select(r => r.Path));
-    }
-
-    [Fact]
-    public async Task A_deleted_folder_counts_its_former_content()
-    {
-        AddRun(5, Item("old", SyncRunAction.Deleted, folder: true, childCount: 5));
-
-        var vm = await LoadedAsync();
-
-        Assert.Equal(new SyncChangeCounts(0, 0, 0, 6), Assert.Single(vm.Rows).Counts);
-        Assert.Equal(new SyncChangeCounts(0, 0, 0, 6), vm.Totals);
-    }
-
-    [Fact]
-    public async Task A_moved_folder_is_not_counted_twice_with_its_moved_children()
-    {
-        AddRun(5,
-            new SyncRunItem { Path = "bilder", OldPath = "fotos", Action = SyncRunAction.Moved, IsDirectory = true, ChildCount = 2, Direction = SyncRunDirection.ToLocal },
-            new SyncRunItem { Path = "bilder/1.jpg", OldPath = "fotos/1.jpg", Action = SyncRunAction.Moved, Direction = SyncRunDirection.ToLocal },
-            new SyncRunItem { Path = "bilder/2.jpg", OldPath = "fotos/2.jpg", Action = SyncRunAction.Moved, Direction = SyncRunDirection.ToLocal });
-
-        var vm = await LoadedAsync();
-
-        var folder = Assert.Single(vm.Rows);
-        Assert.Equal(2, folder.CollapsedCount);
-        Assert.Equal(new SyncChangeCounts(0, 0, 3, 0), folder.Counts);
-        Assert.Equal(new SyncChangeCounts(0, 0, 3, 0), vm.Totals);
-        Assert.False(vm.IsInMovedFolder(vm.Moves.Single(m => m.Path == "bilder")));
-        Assert.True(vm.IsInMovedFolder(vm.Moves.Single(m => m.Path == "bilder/1.jpg")));
-    }
-
-    [Fact]
-    public async Task Filters_by_action_direction_and_path()
-    {
-        AddRun(5,
-            Item("docs/a.txt", SyncRunAction.Created, SyncRunDirection.ToRemote),
-            Item("docs/b.txt", SyncRunAction.Changed, SyncRunDirection.ToLocal),
-            Item("pics/c.jpg", SyncRunAction.Deleted, SyncRunDirection.ToLocal));
-        var vm = await LoadedAsync();
-
-        vm.ToggleAction(SyncRunAction.Changed);
-        Assert.DoesNotContain(vm.Rows, r => r.Path == "docs/b.txt");
-        Assert.False(vm.IsActionShown(SyncRunAction.Changed));
-        vm.ToggleAction(SyncRunAction.Changed);
-
-        vm.SetDirection(SyncRunDirection.ToLocal);
-        Assert.Equal(["docs", "docs/b.txt", "pics", "pics/c.jpg"], vm.Rows.Select(r => r.Path));
-        vm.SetDirection(null);
-
-        vm.SetPathFilter("PICS");
-        Assert.Equal(["pics", "pics/c.jpg"], vm.Rows.Select(r => r.Path));
-    }
-
-    [Fact]
-    public async Task Failures_go_to_problems_grouped_by_operation_and_reason()
-    {
-        AddRun(5,
-            Item("ok.txt", SyncRunAction.Created),
-            new SyncRunItem { Path = "a.txt", Action = SyncRunAction.Failed, FailureOperation = SyncFailureOperation.Upload, Reason = "quota" },
-            new SyncRunItem { Path = "b.txt", Action = SyncRunAction.Failed, FailureOperation = SyncFailureOperation.Upload, Reason = "quota" },
-            new SyncRunItem { Path = "c.txt", Action = SyncRunAction.Failed, FailureOperation = SyncFailureOperation.Download, Reason = "gone" });
-
-        var vm = await LoadedAsync();
-
-        Assert.Equal("ok.txt", Assert.Single(vm.Rows).Path);
-        Assert.Equal(2, vm.Problems.Count);
-        Assert.Equal(["a.txt", "b.txt"], vm.Problems[0].Items.Select(i => i.Path));
-        Assert.Equal(SyncFailureOperation.Upload, vm.Problems[0].Operation);
-        Assert.Equal("quota", vm.Problems[0].Reason);
-    }
-
-    [Fact]
-    public async Task Moves_lists_moved_rows()
-    {
-        AddRun(5,
-            new SyncRunItem { Path = "b/x.txt", OldPath = "a/x.txt", Action = SyncRunAction.Moved, MoveConfidence = SyncMoveConfidence.Guessed },
-            Item("c.txt", SyncRunAction.Created));
-
-        var vm = await LoadedAsync();
-
-        Assert.Equal("a/x.txt", Assert.Single(vm.Moves).OldPath);
-    }
-
-    [Fact]
-    public async Task Selecting_a_move_hidden_by_the_filter_still_opens_it_in_the_inspector()
-    {
-        var move = new SyncRunItem { Path = "b/x.txt", OldPath = "a/x.txt", Action = SyncRunAction.Moved };
-        AddRun(5, move);
-        var vm = await LoadedAsync();
-        vm.ToggleAction(SyncRunAction.Moved);
-
-        await vm.SelectItemAsync(vm.Moves[0]);
-
-        Assert.Equal("x.txt", vm.SelectedRow!.Name);
-        Assert.Same(vm.Moves[0], vm.SelectedRow.Item);
-        _store.Verify(s => s.GetPathHistoryAsync(_definition.Id, "b/x.txt", 20, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Selecting_a_row_loads_the_path_history_of_the_definition()
-    {
-        AddRun(5, Item("docs/a.txt", SyncRunAction.Changed));
-        var vm = await LoadedAsync();
-
-        await vm.SelectRowAsync(vm.Rows.Single(r => r.Path == "docs/a.txt"));
-
-        Assert.Equal("docs/a.txt", vm.SelectedRow!.Path);
-        _store.Verify(s => s.GetPathHistoryAsync(_definition.Id, "docs/a.txt", 20, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Selecting_a_synthesized_folder_row_queries_no_history()
-    {
-        AddRun(5, Item("docs/a.txt", SyncRunAction.Changed));
-        var vm = await LoadedAsync();
-
-        await vm.SelectRowAsync(vm.Rows.Single(r => r.Path == "docs"));
-
-        Assert.Empty(vm.PathHistory);
-        _store.Verify(s => s.GetPathHistoryAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Switching_runs_clears_the_selection()
-    {
-        AddRun(60, Item("a.txt", SyncRunAction.Created));
-        AddRun(5, Item("b.txt", SyncRunAction.Created));
-        var vm = await LoadedAsync();
-        await vm.SelectRowAsync(vm.Rows[0]);
-
-        await vm.SelectOlderAsync();
-
-        Assert.Null(vm.SelectedRow);
-        Assert.Equal("a.txt", Assert.Single(vm.Rows).Path);
     }
 
     [Fact]
@@ -473,19 +265,5 @@ public partial class SyncHistoryViewModelTests
 
         Assert.True(vm.IsDenied);
         _config.Verify(c => c.SetAsync(It.IsAny<string>(), It.IsAny<int>()), Times.Never);
-    }
-
-    [Fact]
-    public void ChangeCounts_TotalAndCountOf_ReadEachActionAndIgnoreFailed()
-    {
-        var counts = new SyncChangeCounts(Created: 1, Changed: 2, Moved: 3, Deleted: 4);
-
-        Assert.Equal(10, counts.Total);
-        Assert.Equal(1, counts.CountOf(SyncRunAction.Created));
-        Assert.Equal(2, counts.CountOf(SyncRunAction.Changed));
-        Assert.Equal(3, counts.CountOf(SyncRunAction.Moved));
-        Assert.Equal(4, counts.CountOf(SyncRunAction.Deleted));
-        Assert.Equal(0, counts.CountOf(SyncRunAction.Failed));
-        Assert.True(default(SyncChangeCounts).IsEmpty);
     }
 }

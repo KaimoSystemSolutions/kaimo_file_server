@@ -3,7 +3,7 @@ using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
-/// <summary>Inspector of the selected tree row: before/after values and the path's history across runs.</summary>
+/// <summary>Inspector of the selected tree row: its recorded change and the path's history across runs.</summary>
 public sealed partial class SyncHistoryViewModel
 {
     public const int PathHistorySize = 20;
@@ -11,38 +11,37 @@ public sealed partial class SyncHistoryViewModel
     public SyncChangeRow? SelectedRow { get; private set; }
     public IReadOnlyList<SyncPathHistoryEntry> PathHistory { get; private set; } = [];
 
+    /// <summary>Compares the entry, not the path: a path can have two entries in one run.</summary>
+    public bool IsSelected(SyncChangeRow row) => SelectedRow is { } selected && row.Item is not null && selected.Item == row.Item;
+
+    /// <summary>
+    /// A click on a row: opens its details, or closes them when they are open. A folder that only
+    /// holds changes has no details and is folded instead.
+    /// </summary>
     public async Task SelectRowAsync(SyncChangeRow row)
     {
-        SelectedRow = row;
-        PathHistory = [];
         if (row.Item is null)
+        {
+            ToggleFolder(row);
             return;
+        }
+        PathHistory = [];
+        if (IsSelected(row))
+        {
+            SelectedRow = null;
+            return;
+        }
+        SelectedRow = row;
         try
         {
-            PathHistory = await runs.GetPathHistoryAsync(DefinitionId, row.Path, PathHistorySize);
+            var history = await runs.GetPathHistoryAsync(DefinitionId, row.Path, PathHistorySize);
+            // Another row may have been selected while the query ran.
+            if (SelectedRow == row)
+                PathHistory = history;
         }
         catch (Exception exception)
         {
             logger.LogWarning(exception, "Unable to load the history of {Path} in sync {SyncId}", row.Path, DefinitionId);
         }
     }
-
-    /// <summary>Selects an entry from the moves list; its tree row may be filtered out.</summary>
-    public Task SelectItemAsync(SyncRunItem item)
-        => SelectRowAsync(Rows.FirstOrDefault(row => row.Item == item)
-            ?? new SyncChangeRow(item.Path, item.Path[(item.Path.LastIndexOf('/') + 1)..], 0,
-                item.IsDirectory, item, SyncChangeCounts.Of(item), 0));
-
-    public void ClearSelection()
-    {
-        SelectedRow = null;
-        PathHistory = [];
-    }
-
-    public static bool SizeDiffers(SyncRunItem item)
-        => item.SizeBefore is not null && item.SizeAfter is not null && item.SizeBefore != item.SizeAfter;
-
-    public static bool ModifiedDiffers(SyncRunItem item)
-        => item.ModifiedBeforeUtc is not null && item.ModifiedAfterUtc is not null
-           && item.ModifiedBeforeUtc != item.ModifiedAfterUtc;
 }

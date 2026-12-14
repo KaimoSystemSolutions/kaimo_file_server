@@ -24,8 +24,12 @@ public interface ISyncRunRepository
     Task CompleteRunAsync(SyncRun run, CancellationToken cancellationToken = default);
 
     /// <summary>Newest first, runs and the deletion row of one sync definition.</summary>
+    /// <param name="onlyWithChanges">
+    /// Leaves out successful runs that changed nothing. Runs without details (native rsync) stay:
+    /// nobody knows whether they changed something.
+    /// </param>
     Task<IReadOnlyList<SyncRun>> ListRunsAsync(
-        Guid syncDefinitionId, int take, CancellationToken cancellationToken = default);
+        Guid syncDefinitionId, int take, bool onlyWithChanges = false, CancellationToken cancellationToken = default);
 
     Task<SyncRun?> GetRunAsync(Guid runId, CancellationToken cancellationToken = default);
 

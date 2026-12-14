@@ -44,6 +44,7 @@
     --change-changed: var(--info);
     --change-moved: var(--entity-group);
     --change-deleted: var(--danger);
+    --change-failed: var(--warning);
 }
 
 /* -- Theme Variables -- */

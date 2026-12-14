@@ -1,0 +1,315 @@
+/* Run selection: one row with the bars and the selected run; unfolded, the bars get a row of
+   their own with dates. Colours and marks follow the backup day bars (BackupDayBar.razor.css). */
+.sync-runs {
+    margin-bottom: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+}
+
+.sync-runs-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-height: 46px;
+    padding: var(--space-2) var(--space-3);
+}
+
+.sync-runs-title {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+/* Status, date and toggle stay at the right edge in both states, so the arrows never move. */
+.sync-runs-head ::deep .sync-runs-status {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+}
+
+/* Date of the selected run between its two arrows: one control. */
+.sync-runs-stepper {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: stretch;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--bg-tertiary);
+}
+
+    .sync-runs-stepper strong {
+        align-self: center;
+        min-width: 17ch;
+        color: var(--text-strong);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+.sync-runs-step {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-strong);
+    cursor: pointer;
+}
+
+    .sync-runs-step:hover:not(:disabled) {
+        background: var(--bg-active);
+    }
+
+    .sync-runs-step:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+.sync-runs-toggle {
+    flex: 0 0 auto;
+}
+
+    .sync-runs-toggle ::deep svg {
+        transition: transform 120ms ease;
+    }
+
+.sync-runs--open .sync-runs-toggle ::deep svg {
+    transform: rotate(180deg);
+}
+
+.sync-runs-bars {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.sync-runs--open > .sync-runs-bars {
+    padding: var(--space-2);
+    border-top: 1px solid var(--border);
+}
+
+.sync-run-slot {
+    flex: 1 1 0;
+    /* A handful of runs must not stretch into wide blocks. */
+    max-width: 40px;
+    min-width: 0;
+}
+
+.sync-runs--open .sync-run-slot {
+    max-width: 96px;
+}
+
+.sync-run {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 3px 2px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-tertiary);
+    font: inherit;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.sync-runs--open .sync-run {
+    padding: var(--space-1);
+}
+
+    .sync-run:hover {
+        background: var(--bg-active);
+        color: var(--text-primary);
+    }
+
+    .sync-run[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent-subtle);
+        color: var(--text-strong);
+        font-weight: 700;
+    }
+
+    .sync-run:focus-visible {
+        outline-offset: 0;
+    }
+
+.sync-run-bar {
+    display: grid;
+    place-items: center;
+    height: 18px;
+    border-radius: var(--radius-control);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.sync-runs--open .sync-run-bar {
+    height: 24px;
+    margin-bottom: 2px;
+}
+
+.sync-run-bar--changed {
+    background: var(--success);
+}
+
+.sync-run-bar--idle {
+    background: var(--border-strong);
+}
+
+/* The vivid token: the text colour --warning is a brown next to the red in the light theme. */
+.sync-run-bar--warning {
+    background: var(--warning-vivid);
+}
+
+[data-theme="light"] .sync-run-bar--warning {
+    color: var(--text-strong);
+}
+
+    .sync-run-bar--warning::before {
+        content: "!";
+    }
+
+.sync-run-bar--failed {
+    background: var(--danger);
+}
+
+    .sync-run-bar--failed::before {
+        content: "×";
+    }
+
+.sync-run-bar--cancelled {
+    background: color-mix(in srgb, var(--info) 45%, var(--border-strong));
+}
+
+.sync-run-bar--running {
+    background: var(--info);
+    animation: sync-run-running 1.6s ease-in-out infinite;
+}
+
+@keyframes sync-run-running {
+    50% {
+        opacity: .6;
+    }
+}
+
+.sync-run-label {
+    overflow: hidden;
+    line-height: 1.35;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* -- Facts of a run on hover and focus; same layer and look as the InfoButton tooltip. -- */
+.sync-run-tip {
+    position: fixed;
+    z-index: 1200;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: var(--space-2);
+    width: max-content;
+    max-width: min(440px, calc(100vw - 32px));
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-lg);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease, visibility 120ms ease;
+}
+
+.sync-run:hover + .sync-run-tip,
+.sync-run:focus-visible + .sync-run-tip {
+    visibility: visible;
+    opacity: 1;
+}
+
+.sync-run-tip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    color: var(--text-strong);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Same box as the change chips below it (SyncChangeSummary.razor.css). */
+.sync-run-tip ::deep .status-badge {
+    gap: var(--space-1);
+    min-width: 0;
+    padding: 1px 6px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.sync-run-tip p {
+    max-width: 340px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+}
+
+.sync-runs-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-5);
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--border);
+}
+
+.sync-runs-filter {
+    gap: var(--space-2);
+    margin: 0 0 0 auto;
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+/* No room beside the date: the compact bars move below it. */
+@media (max-width: 900px) {
+    .sync-runs-head {
+        flex-wrap: wrap;
+    }
+
+        .sync-runs-head .sync-runs-bars {
+            flex-basis: 100%;
+            order: 1;
+        }
+
+    .sync-runs-stepper {
+        flex: 1 0 auto;
+    }
+
+        .sync-runs-stepper strong {
+            flex: 1;
+        }
+
+    .sync-run-slot {
+        max-width: none;
+    }
+}
+
+@media (max-width: 760px) {
+    /* Too narrow for a date per bar: the stepper and the tooltip carry it. */
+    .sync-run-label {
+        display: none;
+    }
+
+    .sync-run,
+    .sync-runs--open .sync-run {
+        padding: 3px 1px;
+    }
+}

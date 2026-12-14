@@ -1,0 +1,91 @@
+.sync-route {
+    display: grid;
+    grid-template-columns: minmax(0, auto) auto minmax(0, auto);
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+}
+
+.sync-route-end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+    .sync-route-end .tile-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+/* The provider's own colour, set inline; the tint follows it. */
+.sync-route-provider {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.sync-route-text {
+    display: grid;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+    .sync-route-text > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sync-route-text small {
+        color: var(--text-tertiary);
+        font-size: 11.5px;
+    }
+
+    .sync-route-text strong {
+        color: var(--text-strong);
+        font-size: 14px;
+        font-weight: 650;
+    }
+
+.sync-route-way {
+    display: grid;
+    justify-items: center;
+    color: var(--info);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* The local share stands on the left: a download points back to it. */
+.sync-route-way--pull ::deep svg {
+    transform: scaleX(-1);
+}
+
+@media (max-width: 640px) {
+    .sync-route {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+        width: 100%;
+    }
+
+    /* One below the other: the arrow points down or up, centred under the icons. */
+    .sync-route-way {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding-inline-start: 7px;
+    }
+
+        .sync-route-way ::deep svg {
+            transform: rotate(90deg);
+        }
+
+    .sync-route-way--pull ::deep svg {
+        transform: rotate(-90deg);
+    }
+}

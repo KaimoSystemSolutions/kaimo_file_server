@@ -1,71 +1,8 @@
-.sync-tree-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-}
-
-/* The shared group stretches its buttons; here they keep icon and label on one line. */
-.sync-tree-filters .toggle-btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-}
-
-.sync-tree-filters .toggle-button-group {
-    flex-wrap: wrap;
-    max-width: 100%;
-}
-
-/* Direction (single choice): the shared active state is too faint on the raised group, so the
-   chosen option gets the accent selection look (§9.2: --accent-subtle + --accent-border). */
-.sync-tree-filters .toggle-btn--active:not(.sync-kind-btn),
-.sync-tree-filters .toggle-btn--active:not(.sync-kind-btn):hover {
-    background: var(--accent-subtle);
-    box-shadow: 0 0 0 1px var(--accent-border);
-    color: var(--accent-strong);
-}
-
-/* Change-type filters (multi-select): an active one is tinted and framed in its own --change-*
-   colour, an inactive one is a plain neutral button, so the state never relies on hue alone. */
-.sync-kind-btn,
-.sync-dir {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.sync-kind-btn {
-    color: var(--text-secondary);
-}
-
-    .sync-kind-btn.toggle-btn--active,
-    .sync-kind-btn.toggle-btn--active:hover {
-        background: color-mix(in srgb, var(--change-color) 16%, var(--bg-secondary));
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--change-color) 60%, transparent);
-        /* Hue of the type, pulled towards the strongest text so it stays readable on the tint. */
-        color: color-mix(in srgb, var(--change-color) 70%, var(--text-strong));
-    }
-
-.sync-kind-btn.toggle-btn--active .sync-kind-count {
-    background: color-mix(in srgb, var(--change-color) 30%, var(--bg-secondary));
-}
-
-.sync-tree-search {
-    flex: 1 1 200px;
-    min-width: 0;
-}
-
-.sync-tree-collapse {
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
 /* No overflow clipping here: an overflow other than visible would make this box, not the page,
    the scroll container <Virtualize> listens to. The header carries the top rounding instead. */
 .sync-tree {
+    /* The columns follow the width left beside the inspector, not the window (see the end). */
+    container-type: inline-size;
     border: 1px solid var(--border);
     border-radius: var(--radius-surface);
     background: var(--bg-secondary);
@@ -75,10 +12,9 @@
     display: grid;
     grid-template-columns: var(--grid-cols);
     align-items: center;
-    gap: var(--space-2);
     width: 100%;
     height: 36px;
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-1);
     border: 0;
     border-bottom: 1px solid var(--border);
     background: transparent;
@@ -91,6 +27,12 @@
 
     .sync-tree-row:hover {
         background: var(--bg-hover);
+    }
+
+    /* The cells carry the spacing, not a grid gap: the hover of a header cell keeps clear of its
+       label, and its measured width is the column's width (columnResize.ts). */
+    .sync-tree-row > * {
+        padding-inline: var(--space-2);
     }
 
 .sync-tree-row--selected {
@@ -125,8 +67,6 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    margin-inline: calc(-1 * var(--space-1));
-    padding-inline: var(--space-1);
     user-select: none;
 }
 
@@ -144,6 +84,47 @@
         outline-offset: -2px;
     }
 
+/* Filter of the direction column, kept clear of the resize handle on the right edge. */
+.sync-tree-filter {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-inline-start: var(--space-1);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+    .sync-tree-filter:hover,
+    .sync-tree-filter[aria-expanded="true"] {
+        background: var(--bg-active);
+        color: var(--text-strong);
+    }
+
+.sync-tree-filter--active,
+.sync-tree-filter--active:hover {
+    border-color: var(--accent-border);
+    background: var(--accent-subtle);
+    color: var(--accent-strong);
+}
+
+.sync-tree-menu {
+    min-width: 150px;
+    outline: none;
+}
+
+.sync-tree-menu-item--picked,
+.sync-tree-menu-item--picked:hover {
+    background: var(--accent-subtle);
+    color: var(--accent-strong);
+    font-weight: 600;
+}
+
 /* Summed chips stay on one line so every row keeps its height (virtualized rows). */
 .sync-tree-row ::deep .sync-change-summary {
     flex-wrap: nowrap;
@@ -155,6 +136,7 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+    padding-inline-start: calc(var(--space-2) + var(--depth) * var(--space-4));
 }
 
 .sync-tree-label,
@@ -168,6 +150,53 @@
     flex: 0 1 auto;
 }
 
+.sync-tree-path {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+/* Merged parent folders give way before the folder itself. */
+.sync-tree-prefix {
+    flex: 0 1000 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-tertiary);
+    text-overflow: ellipsis;
+    white-space: pre;
+}
+
+/* Chevron of a folder; an empty slot keeps rows without one aligned. */
+.sync-tree-toggle {
+    display: inline-flex;
+    flex: 0 0 20px;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-tertiary);
+}
+
+button.sync-tree-toggle {
+    cursor: pointer;
+}
+
+    button.sync-tree-toggle:hover {
+        background: var(--bg-active);
+        color: var(--text-primary);
+    }
+
+    .sync-tree-toggle ::deep svg {
+        transition: transform 120ms ease;
+    }
+
+    .sync-tree-toggle--open ::deep svg {
+        transform: rotate(90deg);
+    }
+
 .sync-tree-hint {
     flex: 1 1 0;
     min-width: 0;
@@ -175,14 +204,22 @@
     font-size: 12px;
 }
 
+/* The item count keeps its width; the old path after it gets the rest. */
+.sync-tree-hint:has(+ .sync-tree-hint) {
+    flex: 0 0 auto;
+}
+
 .sync-tree-dir {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     overflow: hidden;
     color: var(--text-secondary);
     white-space: nowrap;
 }
 
-    .sync-tree-dir ::deep svg,
-    .sync-tree-filters ::deep svg {
+    .sync-tree-name ::deep svg,
+    .sync-tree-dir ::deep svg {
         flex: 0 0 auto;
     }
 
@@ -198,17 +235,59 @@
     padding: var(--space-6) var(--space-4);
 }
 
-@media (max-width: 900px) {
-    /* Path and change only; the inspector shows the rest. */
+.sync-tree-num ::deep .before-after {
+    flex-wrap: nowrap;
+}
+
+.sync-tree-row:focus-visible {
+    outline-offset: -2px;
+}
+
+/* Details below their row: only while the inspector has no room beside the list. */
+.sync-tree-details {
+    display: none;
+    border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 1100px) {
+    .sync-tree-details {
+        display: block;
+    }
+}
+
+/* Path, change and the direction as an icon with its filter; the details show the rest. */
+@container (max-width: 640px) {
     .sync-tree-row {
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto 24px;
     }
 
-    .sync-tree-row > :nth-child(n + 3) {
+    .sync-tree-row > :nth-child(n + 4),
+    .sync-tree-th .col-resize-handle,
+    .sync-tree-th--dir .sort-arrow {
         display: none;
     }
 
-    .sync-tree-th .col-resize-handle {
-        display: none;
+    /* Still read by screen readers. */
+    .sync-tree-th--dir .col-header-text,
+    .sync-tree-dir span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .sync-tree-th--dir,
+    .sync-tree-dir {
+        padding-inline: 0;
+    }
+
+    .sync-tree-filter {
+        margin: 0;
+    }
+
+    .sync-tree-dir {
+        position: relative;
+        justify-content: center;
     }
 }

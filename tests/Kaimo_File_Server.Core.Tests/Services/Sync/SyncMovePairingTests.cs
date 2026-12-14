@@ -6,7 +6,7 @@ namespace Kaimo_File_Server.Core.Tests.Services.Sync;
 
 /// <summary>
 /// Moves arrive as delete + create (no provider item ids yet). After the run they are paired
-/// by size and time; only a unique match becomes a guessed move.
+/// by size and time, else by size and file name; only a unique match becomes a guessed move.
 /// </summary>
 public sealed class SyncMovePairingTests
 {
@@ -44,12 +44,12 @@ public sealed class SyncMovePairingTests
 
     [Theory]
     [InlineData(11, 0, SyncRunDirection.ToRemote)]   // other size
-    [InlineData(10, 2, SyncRunDirection.ToRemote)]   // other second
+    [InlineData(10, 2, SyncRunDirection.ToRemote)]   // other second and other name
     [InlineData(10, 0, SyncRunDirection.ToLocal)]    // other endpoint
     public void DifferentSizeTimeOrDirection_IsNoMove(long size, int seconds, SyncRunDirection direction)
     {
         var result = SyncMovePairing.Pair(
-            [Deleted("a/x.txt"), Created("b/x.txt", size, T.AddSeconds(seconds), direction)], previousPaths: null);
+            [Deleted("a/x.txt"), Created("b/y.txt", size, T.AddSeconds(seconds), direction)], previousPaths: null);
 
         Assert.Empty(result.Remove);
         Assert.Empty(result.Add);
@@ -80,6 +80,40 @@ public sealed class SyncMovePairingTests
             [Deleted("a/x.docx"), Created("b/y.docx"), Created("b/z.pdf")], previousPaths: null);
 
         Assert.Equal("b/y.docx", Assert.Single(result.Add).Path);
+    }
+
+    // Cut and paste (and some servers) write the moved file anew, so it gets a new modification time.
+
+    [Fact]
+    public void SameNameAndSize_WithANewModificationTime_IsAMove()
+    {
+        var result = SyncMovePairing.Pair(
+            [Deleted("setup.exe", 392320), Created("tools/Setup.exe", 392320, T.AddDays(90))], previousPaths: null);
+
+        var moved = Assert.Single(result.Add);
+        Assert.Equal((SyncRunAction.Moved, "tools/Setup.exe", "setup.exe"), (moved.Action, moved.Path, moved.OldPath));
+        Assert.Equal((T, T.AddDays(90)), (moved.ModifiedBeforeUtc!.Value, moved.ModifiedAfterUtc!.Value));
+        Assert.Equal(2, result.Remove.Count);
+    }
+
+    [Fact]
+    public void SameNameAndSize_TwiceAtTheNewTime_StaysDeleteAndCreate()
+    {
+        var result = SyncMovePairing.Pair(
+            [Deleted("a/x.txt"), Created("b/x.txt", modified: T.AddDays(1)), Created("c/x.txt", modified: T.AddDays(2))],
+            previousPaths: null);
+
+        Assert.Empty(result.Remove);
+        Assert.Empty(result.Add);
+    }
+
+    [Fact]
+    public void MatchingTime_WinsOverAMatchingName()
+    {
+        var result = SyncMovePairing.Pair(
+            [Deleted("a/x.txt"), Created("b/renamed.txt"), Created("c/x.txt", modified: T.AddDays(1))], previousPaths: null);
+
+        Assert.Equal("b/renamed.txt", Assert.Single(result.Add).Path);
     }
 
     [Fact]

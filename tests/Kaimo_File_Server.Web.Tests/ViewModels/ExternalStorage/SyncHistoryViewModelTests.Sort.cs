@@ -22,18 +22,18 @@ public partial class SyncHistoryViewModelTests
 
         Assert.Null(vm.SortColumn);
 
-        vm.ToggleSort(SyncTreeColumn.After);
-        Assert.Equal(SyncTreeColumn.After, vm.SortColumn);
+        vm.ToggleSort(SyncTreeColumn.Size);
+        Assert.Equal(SyncTreeColumn.Size, vm.SortColumn);
         Assert.True(vm.SortDescending);
 
-        vm.ToggleSort(SyncTreeColumn.After);
-        Assert.Equal(SyncTreeColumn.After, vm.SortColumn);
+        vm.ToggleSort(SyncTreeColumn.Size);
+        Assert.Equal(SyncTreeColumn.Size, vm.SortColumn);
         Assert.False(vm.SortDescending);
 
-        vm.ToggleSort(SyncTreeColumn.After);
+        vm.ToggleSort(SyncTreeColumn.Size);
         Assert.Null(vm.SortColumn);
 
-        vm.ToggleSort(SyncTreeColumn.After);
+        vm.ToggleSort(SyncTreeColumn.Size);
         vm.ToggleSort(SyncTreeColumn.Name);
         Assert.Equal(SyncTreeColumn.Name, vm.SortColumn);
         Assert.True(vm.SortDescending);
@@ -49,15 +49,15 @@ public partial class SyncHistoryViewModelTests
             Sized("m.txt", SyncRunAction.Created, null, 50));
         var vm = await LoadedAsync();
 
-        vm.ToggleSort(SyncTreeColumn.After);
+        vm.ToggleSort(SyncTreeColumn.Size);
 
-        // "a" is a synthesized folder without a size; it sorts as the smallest value.
-        Assert.Equal(["z.txt", "m.txt", "a", "a/big.txt", "a/small.txt"], vm.Rows.Select(r => r.Path));
+        // "a" sorts by the sum of its files (910).
+        Assert.Equal(["a", "a/big.txt", "a/small.txt", "z.txt", "m.txt"], vm.Rows.Select(r => r.Path));
 
-        vm.ToggleSort(SyncTreeColumn.After);
+        vm.ToggleSort(SyncTreeColumn.Size);
 
-        Assert.Equal(["a", "a/small.txt", "a/big.txt", "m.txt", "z.txt"], vm.Rows.Select(r => r.Path));
-        Assert.Equal([0, 1, 1, 0, 0], vm.Rows.Select(r => r.Depth));
+        Assert.Equal(["m.txt", "z.txt", "a", "a/small.txt", "a/big.txt"], vm.Rows.Select(r => r.Path));
+        Assert.Equal([0, 0, 0, 1, 1], vm.Rows.Select(r => r.Depth));
     }
 
     [Fact]
@@ -68,11 +68,11 @@ public partial class SyncHistoryViewModelTests
             Sized("a.txt", SyncRunAction.Created, null, 2));
         var vm = await LoadedAsync();
 
-        vm.ToggleSort(SyncTreeColumn.After);
+        vm.ToggleSort(SyncTreeColumn.Size);
         Assert.Equal(["a.txt", "b.txt"], vm.Rows.Select(r => r.Path));
 
-        vm.ToggleSort(SyncTreeColumn.After);
-        vm.ToggleSort(SyncTreeColumn.After);
+        vm.ToggleSort(SyncTreeColumn.Size);
+        vm.ToggleSort(SyncTreeColumn.Size);
 
         Assert.Equal(["a.txt", "b.txt"], vm.Rows.Select(r => r.Path));
     }
@@ -85,28 +85,29 @@ public partial class SyncHistoryViewModelTests
             Item("e.txt", SyncRunAction.Moved),
             Item("c.txt", SyncRunAction.Created),
             Item("b.txt", SyncRunAction.Changed),
-            Item("a.txt", SyncRunAction.Created));
+            Item("a.txt", SyncRunAction.Created),
+            Failure("f.txt"));
         var vm = await LoadedAsync();
 
         vm.ToggleSort(SyncTreeColumn.Change);
         vm.ToggleSort(SyncTreeColumn.Change);
 
-        // Same order as the filter buttons: created, changed, moved, deleted.
-        Assert.Equal(["a.txt", "c.txt", "b.txt", "e.txt", "d.txt"], vm.Rows.Select(r => r.Path));
+        // Same order as the filter buttons: failed, created, changed, moved, deleted.
+        Assert.Equal(["f.txt", "a.txt", "c.txt", "b.txt", "e.txt", "d.txt"], vm.Rows.Select(r => r.Path));
     }
 
     [Fact]
-    public async Task Delta_sort_orders_by_size_difference()
+    public async Task Size_sort_uses_the_new_size_or_the_old_one_of_a_deleted_file()
     {
         AddRun(5,
-            Sized("grew.txt", SyncRunAction.Changed, 100, 1000),
-            Sized("shrank.txt", SyncRunAction.Changed, 1000, 10),
-            Sized("same.txt", SyncRunAction.Changed, 5, 5));
+            Sized("changed.txt", SyncRunAction.Changed, 5000, 100),
+            Sized("deleted.txt", SyncRunAction.Deleted, 700, null),
+            Sized("created.txt", SyncRunAction.Created, null, 900));
         var vm = await LoadedAsync();
 
-        vm.ToggleSort(SyncTreeColumn.Delta);
+        vm.ToggleSort(SyncTreeColumn.Size);
 
-        Assert.Equal(["grew.txt", "same.txt", "shrank.txt"], vm.Rows.Select(r => r.Path));
+        Assert.Equal(["created.txt", "deleted.txt", "changed.txt"], vm.Rows.Select(r => r.Path));
     }
 
     [Fact]
@@ -117,9 +118,9 @@ public partial class SyncHistoryViewModelTests
             Sized("big.txt", SyncRunAction.Created, null, 99),
             Sized("gone.txt", SyncRunAction.Deleted, 5, null));
         var vm = await LoadedAsync();
-        vm.ToggleSort(SyncTreeColumn.After);
+        vm.ToggleSort(SyncTreeColumn.Size);
 
-        vm.ToggleAction(SyncRunAction.Deleted);
+        vm.ToggleAction(SyncRunAction.Created);
 
         Assert.Equal(["big.txt", "small.txt"], vm.Rows.Select(r => r.Path));
     }

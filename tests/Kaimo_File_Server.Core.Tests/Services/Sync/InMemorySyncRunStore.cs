@@ -73,7 +73,7 @@ internal sealed class InMemorySyncRunStore : ISyncRunRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<SyncRun>> ListRunsAsync(Guid syncDefinitionId, int take, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<SyncRun>> ListRunsAsync(Guid syncDefinitionId, int take, bool onlyWithChanges = false, CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 
     public Task<SyncRun?> GetRunAsync(Guid runId, CancellationToken cancellationToken = default)

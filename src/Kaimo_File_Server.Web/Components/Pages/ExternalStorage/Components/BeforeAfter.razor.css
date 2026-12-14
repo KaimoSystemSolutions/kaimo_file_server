@@ -1,0 +1,15 @@
+.before-after {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+}
+
+    .before-after > span {
+        white-space: nowrap;
+    }
+
+    .before-after ::deep svg {
+        flex: 0 0 auto;
+        color: var(--text-tertiary);
+    }

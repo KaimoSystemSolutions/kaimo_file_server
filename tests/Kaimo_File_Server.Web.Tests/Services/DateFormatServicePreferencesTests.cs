@@ -47,6 +47,17 @@ public class DateFormatServicePreferencesTests
         Assert.Matches(@"^12/5/2026 2:30\s?PM$", service.FormatDateTime(AfternoonUtc).Replace(' ', ' '));
     }
 
+    [Theory]
+    [InlineData("browser", "de-DE", "05.12.")]
+    [InlineData("browser", "en-US", "12/5")]
+    [InlineData("browser", null, "12-05")]
+    public void Day_and_month_follow_the_date_format_without_the_year(string format, string? locale, string expected)
+    {
+        var service = Service(format);
+        service.UseClientLocale(locale);
+        Assert.Equal(expected, service.FormatDayMonth(AfternoonUtc));
+    }
+
     /// <summary>The pattern also parses typed times; ICU's narrow no-break space is on no keyboard.</summary>
     [Fact]
     public void Browser_time_pattern_of_a_us_browser_accepts_a_typed_time()

@@ -1,0 +1,34 @@
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@* "before → after" of one changed value; a value that only exists once, or reads the same on both
+   sides, stands alone. The note also follows a value whose rounded text hides the change. *@
+
+@if (Before is { } before && After is { } after && before != after)
+{
+    <span class="before-after">
+        <span>@before</span>
+        @Assets.SVG("arrow_right.svg", new SvgOptions(Width: 13, Height: 13))
+        <span>@after</span>
+        @if (Note is not null)
+        {
+            <span>(@Note)</span>
+        }
+    </span>
+}
+else
+{
+    @(After ?? Before)
+    @if (Note is not null)
+    {
+        @($" ({Note})")
+    }
+}
+
+@code {
+    [Parameter] public string? Before { get; set; }
+    [Parameter] public string? After { get; set; }
+
+    /// <summary>Addition behind a changed value, e.g. the difference; <c>null</c> when nothing changed.</summary>
+    [Parameter] public string? Note { get; set; }
+}

@@ -138,6 +138,31 @@ public sealed class SyncRunRepositoryTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task ListRuns_OnlyWithChanges_LeavesOutRunsWithNothingToShow()
+    {
+        var definitionId = Guid.NewGuid();
+        async Task<Guid> Add(int hour, Action<SyncRun>? set = null, SyncRunKind kind = SyncRunKind.Run)
+        {
+            var run = Run(definitionId, T0.AddHours(hour), kind);
+            run.Status = SyncRunStatus.Succeeded;
+            set?.Invoke(run);
+            await Repo().InsertRunAsync(run);
+            return run.Id;
+        }
+        var changed = await Add(1, run => run.MovedGuessed = 1);
+        await Add(2);
+        var failedItem = await Add(3, run => run.FailureCount = 1);
+        var interrupted = await Add(4, run => run.Status = SyncRunStatus.Interrupted);
+        var noDetails = await Add(5, run => run.HasItemDetails = false);
+        var deletion = await Add(6, kind: SyncRunKind.DefinitionDeleted);
+
+        var runs = await Repo().ListRunsAsync(definitionId, take: 10, onlyWithChanges: true);
+
+        Assert.Equal([deletion, noDetails, interrupted, failedItem, changed], runs.Select(r => r.Id));
+        Assert.Equal(6, (await Repo().ListRunsAsync(definitionId, take: 10)).Count);
+    }
+
+    [Fact]
     public async Task PathHistory_MatchesCurrentAndFormerPath_NewestFirst()
     {
         var definitionId = Guid.NewGuid();

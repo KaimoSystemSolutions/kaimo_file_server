@@ -9,21 +9,22 @@ using Microsoft.JSInterop;
 namespace Kaimo_File_Server.Web.Components.Pages.ExternalStorage.Components;
 
 /// <summary>
-/// State of the "Changes" tab: filter text, column widths (resized through the file browser's
-/// <c>columnResize.ts</c>) and the header keyboard handling. Sorting lives in the view model.
+/// State of the delta tree: column widths (resized through the file browser's
+/// <c>columnResize.ts</c>), the header keyboard handling and the menu of the direction filter.
+/// Sorting and filtering live in the view model.
 /// </summary>
 public partial class SyncChangeTree : IDisposable
 {
     [Parameter, EditorRequired] public SyncHistoryViewModel VM { get; set; } = default!;
     [Parameter] public EventCallback<SyncChangeRow> OnSelect { get; set; }
 
+    /// <summary>Details of the selected row, shown below it in narrow windows only.</summary>
+    [Parameter] public RenderFragment? Details { get; set; }
+
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    private static readonly SyncRunAction[] Actions =
-        [SyncRunAction.Created, SyncRunAction.Changed, SyncRunAction.Moved, SyncRunAction.Deleted];
-
     /// <summary>Column names as reported by columnResize.ts, in grid order.</summary>
-    private static readonly string[] Columns = ["path", "change", "direction", "before", "after", "delta"];
+    private static readonly string[] Columns = ["path", "change", "direction", "size"];
 
     private static readonly object ResizeOptions = new
     {
@@ -37,22 +38,61 @@ public partial class SyncChangeTree : IDisposable
     /// <summary>Fixed widths of every column but the path, which takes the rest (never below 180 px).</summary>
     private readonly Dictionary<string, int> _widths = new()
     {
-        ["change"] = 170, ["direction"] = 112, ["before"] = 84, ["after"] = 84, ["delta"] = 84
+        ["change"] = 166, ["direction"] = 144, ["size"] = 196
     };
 
-    private string _path = "";
     private DotNetObjectReference<SyncChangeTree>? _dotNetRef;
 
-    protected override void OnParametersSet() => _path = VM.PathFilter;
+    private bool _filterOpen;
+    private bool _filterPlaced;
+    private ElementReference _filterButton;
+    private ElementReference _filterMenu;
 
+    /// <summary>The widths are upper limits: widened columns shrink again when the window gets narrower.</summary>
     private string GridColumns => "minmax(180px, 1fr) " + string.Join(" ",
-        Columns.Skip(1).Select(column => _widths[column].ToString(CultureInfo.InvariantCulture) + "px"));
+        Columns.Skip(1).Select(column => string.Create(CultureInfo.InvariantCulture, $"minmax({MinColumnWidth}px, {_widths[column]}px)")));
 
     // Enter only: Space would also scroll the page, and Blazor cannot prevent that per key.
     private void OnHeaderKey(KeyboardEventArgs e, SyncTreeColumn column)
     {
         if (e.Key == "Enter")
             VM.ToggleSort(column);
+    }
+
+    private async Task OnRowKeyAsync(KeyboardEventArgs e, SyncChangeRow row)
+    {
+        if (e.Key == "Enter")
+            await OnSelect.InvokeAsync(row);
+        else if (e.Key == (row.IsCollapsed ? "ArrowRight" : "ArrowLeft"))
+            VM.ToggleFolder(row);
+    }
+
+    private void OpenFilter() => (_filterOpen, _filterPlaced) = (true, false);
+
+    private void CloseFilter() => _filterOpen = false;
+
+    private async Task PickDirectionAsync(SyncRunDirection? direction)
+    {
+        VM.SetDirection(direction);
+        CloseFilter();
+        await _filterButton.FocusAsync();
+    }
+
+    private async Task OnFilterKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape")
+            return;
+        CloseFilter();
+        await _filterButton.FocusAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_filterOpen || _filterPlaced)
+            return;
+        _filterPlaced = true;
+        await JS.InvokeVoidAsync("infoPopover.place", _filterMenu, _filterButton);
+        await _filterMenu.FocusAsync();
     }
 
     private async Task OnResizeStart(MouseEventArgs e, int leftIndex)

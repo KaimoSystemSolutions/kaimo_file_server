@@ -132,10 +132,11 @@ public partial class FileBrowser
     }
 
     /// <summary>
-    /// Paste inside the same share: copy the collected tree item by item, then (for a
-    /// cut) delete the originals. Each item is isolated so one failure never aborts the
-    /// batch, the progress toast is always removed, and originals are only deleted when
-    /// every copy succeeded — a partially failed cut must never lose data.
+    /// Paste inside the same share. A cut moves its items in place (<see cref="MoveCutItemsAsync"/>).
+    /// Everything else, i.e. a copy, or cut items that already exist in the target, is copied item by
+    /// item and (for a cut) the originals are deleted afterwards. Each item is isolated so one
+    /// failure never aborts the batch, the progress toast is always removed, and originals are only
+    /// deleted when every copy succeeded — a partially failed cut must never lose data.
     /// </summary>
     private async Task PasteWithinShareAsync()
     {
@@ -158,7 +159,7 @@ public partial class FileBrowser
         var (batchShare, batchPath) = (ShareName, SubPath);
         using var localJob = StartTransferJob();
         var cancellationToken = localJob.CancellationToken;
-        // Copies and (for a cut) the source deletes revert as one entry.
+        // Moves, copies and (for a cut) the source deletes revert as one entry.
         using var undoGroup = VM.BeginUndoGroup();
 
         RemoveClipboardToast();
@@ -168,14 +169,34 @@ public partial class FileBrowser
 
         var progressThrottle = new ProgressThrottle();
         var itemsToCopy = new List<FileMetadata>();
+        int moved = 0;
         int copied = 0;
         var failed = new List<string>();
         List<string> originalsKept = [];
-        bool cancelled = false;
-        bool storageFull = false;
+        var stop = PasteStop.None;
 
         try
         {
+            if (deleteOnPaste)
+            {
+                (failed, clipboardItems) = await MoveCutItemsAsync(
+                    clipboardItems,
+                    await VM.ListDirectoryAsync(targetFolder, operationTarget),
+                    async item =>
+                    {
+                        var result = await VM.MoveAsync(item, targetFolder, operationTarget);
+                        if (result.Success)
+                            moved++;
+                        return result;
+                    },
+                    item =>
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (progressThrottle.ShouldReport(isFinal: false))
+                            Report(item.Name, (int)(moved * 100f / clipboardItems.Count));
+                    });
+            }
+
             foreach (FileMetadata file in clipboardItems)
                 await listItemsRecursivley(itemsToCopy, file, operationTarget);
 
@@ -192,15 +213,11 @@ public partial class FileBrowser
 
                 if (!progressThrottle.ShouldReport(isFinal: i == itemsToCopy.Count - 1))
                     continue;
-                var progress = (int)(copied * 100f / Math.Max(1, itemsToCopy.Count));
-                var detail = string.Format(T("Web_Transfer_ProgressItem"), file.Name);
-                localJob.Update(detail, progress);
-                Toast.Update(progressToastId, detail, progress, ToastType.Progress);
-                StateHasChanged();
+                Report(file.Name, (int)(copied * 100f / Math.Max(1, itemsToCopy.Count)));
             }
 
             // Delete originals only for a cut where every copy succeeded.
-            if (deleteOnPaste && failed.Count == 0)
+            if (deleteOnPaste && copied == itemsToCopy.Count)
             {
                 originalsKept = await DeleteCutOriginalsAsync(
                     itemsToCopy,
@@ -210,16 +227,16 @@ public partial class FileBrowser
         }
         catch (OperationCanceledException)
         {
-            cancelled = true;
+            stop = PasteStop.Cancelled;
         }
         catch (IOException ex) when (Kaimo_File_Server.Core.Helpers.StorageErrors.IsDiskFull(ex))
         {
             // Every further item would fail the same way; a cut keeps its originals.
-            storageFull = true;
+            stop = PasteStop.StorageFull;
         }
         catch (Exception)
         {
-            Toast.Show(T("Web_Transfer_Error_Failed"), ToastType.Error);
+            stop = PasteStop.Error;
         }
         finally
         {
@@ -228,33 +245,21 @@ public partial class FileBrowser
             StateHasChanged();
         }
 
-        if (cancelled)
-        {
-            Toast.Show(T("Web_Transfer_Error_Cancelled"), ToastType.Info);
-        }
-        else if (storageFull)
-        {
-            Toast.Show(T("Web_Error_StorageFull"), ToastType.Error);
-        }
-        else if (originalsKept.Count > 0)
-        {
-            // Every copy exists but the cut is incomplete: keep the clipboard so it can be retried.
-            Toast.Show(string.Format(T("Web_Transfer_CutOriginalsKept"), originalsKept.Count),
-                ToastType.Error, tooltip: string.Join(Environment.NewLine, originalsKept));
-        }
-        else if (failed.Count == 0)
-        {
-            Toast.Show(deleteOnPaste ? T("Web_Transfer_CutSuccess") : T("Web_Transfer_CopySuccess"), ToastType.Success);
+        // Moved items are gone from their old place: this cut cannot be pasted a second time.
+        if (moved > 0)
             await ClearClipboardIfUnchanged(clipboardGeneration);
-        }
-        else if (copied > 0)
+
+        var (text, type, tooltip) = PasteMessage(deleteOnPaste, stop, moved + copied, failed, originalsKept);
+        Toast.Show(text, type, tooltip: tooltip);
+        if (type == ToastType.Success)
+            await ClearClipboardIfUnchanged(clipboardGeneration);
+
+        void Report(string name, int progress)
         {
-            Toast.Show(string.Format(T("Web_Transfer_PartialFailure"), copied, itemsToCopy.Count),
-                ToastType.Error, tooltip: string.Join(Environment.NewLine, failed));
-        }
-        else
-        {
-            Toast.Show(T("Web_Transfer_Error_Failed"), ToastType.Error);
+            var detail = string.Format(T("Web_Transfer_ProgressItem"), name);
+            localJob.Update(detail, progress);
+            Toast.Update(progressToastId, detail, progress, ToastType.Progress);
+            StateHasChanged();
         }
     }
 
@@ -289,25 +294,6 @@ public partial class FileBrowser
         {
             return false;
         }
-    }
-
-    /// <summary>
-    /// Deletes the originals of a cut whose copies all succeeded, innermost first so each folder
-    /// is empty when removed. Returns the names that could not be deleted; one failure never stops
-    /// the rest, and every copy exists, so nothing is lost. <paramref name="throwIfStopped"/> runs
-    /// before each item (cancellation).
-    /// </summary>
-    internal static async Task<List<string>> DeleteCutOriginalsAsync(
-        IReadOnlyList<FileMetadata> items, Func<FileMetadata, Task<OperationResult>> delete, Action throwIfStopped)
-    {
-        var failed = new List<string>();
-        for (var i = items.Count - 1; i >= 0; i--)
-        {
-            throwIfStopped();
-            if (!(await delete(items[i])).Success)
-                failed.Add(items[i].Name);
-        }
-        return failed;
     }
 
     /// <summary>

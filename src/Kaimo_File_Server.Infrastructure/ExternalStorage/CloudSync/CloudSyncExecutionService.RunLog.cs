@@ -11,13 +11,13 @@ public sealed partial class CloudSyncExecutionService
     /// Starts the history of one run: the row is inserted as running by the recorder's
     /// background writer, so a crashed run stays visible.
     /// </summary>
-    /// <param name="deleteBaseline">The delete-propagation baseline, used to pair folder moves.</param>
+    /// <param name="previousManifest">What the last run left on both sides, used to pair folder moves.</param>
     private RunLog StartRunLog(
         SyncDefinition definition,
         ShareDefinition share,
         StorageConnection connection,
         UserContext actor,
-        SyncManifest? deleteBaseline,
+        SyncManifest? previousManifest,
         IReadOnlyCollection<SyncFailure>? failures,
         CancellationToken cancellationToken,
         bool hasItemDetails = true)
@@ -38,7 +38,7 @@ public sealed partial class CloudSyncExecutionService
             ProviderId = connection.ProviderId,
             HasItemDetails = hasItemDetails
         };
-        return new RunLog(new SyncRunRecorder(syncRuns, run, deleteBaseline, logger), failures, cancellationToken);
+        return new RunLog(new SyncRunRecorder(syncRuns, run, previousManifest, logger), failures, cancellationToken);
     }
 
     /// <summary>

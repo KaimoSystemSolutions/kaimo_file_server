@@ -47,11 +47,16 @@ public sealed class SyncRunRepository(IDbContextFactory<ApplicationDbContext> db
     }
 
     public async Task<IReadOnlyList<SyncRun>> ListRunsAsync(
-        Guid syncDefinitionId, int take, CancellationToken cancellationToken = default)
+        Guid syncDefinitionId, int take, bool onlyWithChanges = false, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         return await db.SyncRuns.AsNoTracking()
             .Where(r => r.SyncDefinitionId == syncDefinitionId)
+            .Where(r => !onlyWithChanges || r.Kind != SyncRunKind.Run
+                        || r.Status != SyncRunStatus.Succeeded || !r.HasItemDetails || r.FailureCount > 0
+                        // SyncRun.TotalChanges, spelled out for the translation to SQL.
+                        || r.CreatedToLocal + r.CreatedToRemote + r.ChangedToLocal + r.ChangedToRemote
+                        + r.DeletedLocal + r.DeletedRemote + r.MovedGuessed > 0)
             .OrderByDescending(r => r.StartedAtUtc)
             .Take(take)
             .ToListAsync(cancellationToken);

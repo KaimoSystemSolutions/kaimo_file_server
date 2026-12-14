@@ -23848,38 +23848,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to After.
-        /// </summary>
-        public static string Web_SyncHistory_Col_After {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Col_After", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Before.
-        /// </summary>
-        public static string Web_SyncHistory_Col_Before {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Col_Before", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Change.
         /// </summary>
         public static string Web_SyncHistory_Col_Change {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Col_Change", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Δ size.
-        /// </summary>
-        public static string Web_SyncHistory_Col_Delta {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Col_Delta", resourceCulture);
             }
         }
         
@@ -23911,11 +23884,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Collapse folder actions.
+        ///   Looks up a localized string similar to Copy path.
         /// </summary>
-        public static string Web_SyncHistory_CollapseFolders {
+        public static string Web_SyncHistory_CopyPath {
             get {
-                return ResourceManager.GetString("Web_SyncHistory_CollapseFolders", resourceCulture);
+                return ResourceManager.GetString("Web_SyncHistory_CopyPath", resourceCulture);
             }
         }
         
@@ -24037,7 +24010,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Both directions.
+        ///   Looks up a localized string similar to All.
         /// </summary>
         public static string Web_SyncHistory_Direction_Both {
             get {
@@ -24064,47 +24037,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Downloaded in this run.
-        /// </summary>
-        public static string Web_SyncHistory_Downloaded_Title {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Downloaded_Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Duration.
         /// </summary>
         public static string Web_SyncHistory_Duration {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Duration", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Mode.
-        /// </summary>
-        public static string Web_SyncHistory_Fact_Mode {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Fact_Mode", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Status.
-        /// </summary>
-        public static string Web_SyncHistory_Fact_Status {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Fact_Status", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Transferred.
-        /// </summary>
-        public static string Web_SyncHistory_Fact_Transferred {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Fact_Transferred", resourceCulture);
             }
         }
         
@@ -24118,7 +24055,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Direction.
+        ///   Looks up a localized string similar to Filter by direction.
         /// </summary>
         public static string Web_SyncHistory_Filter_Direction {
             get {
@@ -24136,11 +24073,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} – sync of {1}.
+        ///   Looks up a localized string similar to Total size of the changed files in this folder.
         /// </summary>
-        public static string Web_SyncHistory_Heading {
+        public static string Web_SyncHistory_FolderSize {
             get {
-                return ResourceManager.GetString("Web_SyncHistory_Heading", resourceCulture);
+                return ResourceManager.GetString("Web_SyncHistory_FolderSize", resourceCulture);
             }
         }
         
@@ -24163,33 +24100,6 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Before and after.
-        /// </summary>
-        public static string Web_SyncHistory_Inspector_Compare {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Inspector_Compare", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Changes inside this folder.
-        /// </summary>
-        public static string Web_SyncHistory_Inspector_Contains {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Inspector_Contains", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Details.
-        /// </summary>
-        public static string Web_SyncHistory_Inspector_Details {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Inspector_Details", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Select a change to see its details..
         /// </summary>
         public static string Web_SyncHistory_Inspector_Empty {
@@ -24208,7 +24118,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Guessed move: a file of the same size and modification time disappeared at the old path and appeared at the new one in the same run. The provider does not report moves, so this may also be a deletion plus an unrelated new file..
+        ///   Looks up a localized string similar to Guessed move: a file of the same size and with the same modification time or name disappeared at the old path and appeared at the new one in the same run. The provider does not report moves, so this may also be a deletion plus an unrelated new file..
         /// </summary>
         public static string Web_SyncHistory_Inspector_GuessedMove {
             get {
@@ -24244,38 +24154,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Location.
-        /// </summary>
-        public static string Web_SyncHistory_Inspector_Location {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Inspector_Location", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Modified.
         /// </summary>
         public static string Web_SyncHistory_Inspector_Modified {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Inspector_Modified", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Property.
-        /// </summary>
-        public static string Web_SyncHistory_Inspector_Property {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Inspector_Property", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reason.
-        /// </summary>
-        public static string Web_SyncHistory_Inspector_Reason {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Inspector_Reason", resourceCulture);
             }
         }
         
@@ -24316,29 +24199,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed.
+        ///   Looks up a localized string similar to Error.
         /// </summary>
         public static string Web_SyncHistory_Kind_Failed {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Kind_Failed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to File.
-        /// </summary>
-        public static string Web_SyncHistory_Kind_File {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Kind_File", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Folder.
-        /// </summary>
-        public static string Web_SyncHistory_Kind_Folder {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Kind_Folder", resourceCulture);
             }
         }
         
@@ -24361,74 +24226,11 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Reported by the provider.
-        /// </summary>
-        public static string Web_SyncHistory_Moves_Certain {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Moves_Certain", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Detected by.
-        /// </summary>
-        public static string Web_SyncHistory_Moves_DetectedBy {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Moves_DetectedBy", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to From.
         /// </summary>
         public static string Web_SyncHistory_Moves_From {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Moves_From", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Guessed – size and time match.
-        /// </summary>
-        public static string Web_SyncHistory_Moves_Guessed {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Moves_Guessed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Guessed – same content.
-        /// </summary>
-        public static string Web_SyncHistory_Moves_GuessedFolder {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Moves_GuessedFolder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Moved with its folder.
-        /// </summary>
-        public static string Web_SyncHistory_Moves_InFolder {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Moves_InFolder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Kind.
-        /// </summary>
-        public static string Web_SyncHistory_Moves_Kind {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Moves_Kind", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No moves in this run..
-        /// </summary>
-        public static string Web_SyncHistory_Moves_None {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Moves_None", resourceCulture);
             }
         }
         
@@ -24496,6 +24298,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only runs with changes.
+        /// </summary>
+        public static string Web_SyncHistory_OnlyRunsWithChanges {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_OnlyRunsWithChanges", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Create folder.
         /// </summary>
         public static string Web_SyncHistory_Op_CreateDirectory {
@@ -24546,24 +24357,6 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_SyncHistory_Op_Upload {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Op_Upload", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Sync.
-        /// </summary>
-        public static string Web_SyncHistory_Overline {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Overline", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No problems in this run..
-        /// </summary>
-        public static string Web_SyncHistory_Problems_None {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Problems_None", resourceCulture);
             }
         }
         
@@ -24631,6 +24424,60 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Folder: {0}.
+        /// </summary>
+        public static string Web_SyncHistory_Route_Folder {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Route_Folder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local share.
+        /// </summary>
+        public static string Web_SyncHistory_Route_Local {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Route_Local", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to External connection.
+        /// </summary>
+        public static string Web_SyncHistory_Route_Remote {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Route_Remote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Share no longer exists.
+        /// </summary>
+        public static string Web_SyncHistory_Route_ShareGone {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Route_ShareGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Top folder.
+        /// </summary>
+        public static string Web_SyncHistory_Route_TopFolder {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Route_TopFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Whole share.
+        /// </summary>
+        public static string Web_SyncHistory_Route_WholeShare {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Route_WholeShare", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Still running.
         /// </summary>
         public static string Web_SyncHistory_Running {
@@ -24640,11 +24487,29 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Run.
+        ///   Looks up a localized string similar to Runs.
         /// </summary>
-        public static string Web_SyncHistory_RunSelect {
+        public static string Web_SyncHistory_Runs {
             get {
-                return ResourceManager.GetString("Web_SyncHistory_RunSelect", resourceCulture);
+                return ResourceManager.GetString("Web_SyncHistory_Runs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide dates and details.
+        /// </summary>
+        public static string Web_SyncHistory_Runs_Collapse {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Runs_Collapse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show dates and details.
+        /// </summary>
+        public static string Web_SyncHistory_Runs_Expand {
+            get {
+                return ResourceManager.GetString("Web_SyncHistory_Runs_Expand", resourceCulture);
             }
         }
         
@@ -24712,24 +24577,6 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Moves.
-        /// </summary>
-        public static string Web_SyncHistory_Tab_Moves {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Tab_Moves", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Problems.
-        /// </summary>
-        public static string Web_SyncHistory_Tab_Problems {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Tab_Problems", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Sync history.
         /// </summary>
         public static string Web_SyncHistory_Title {
@@ -24744,15 +24591,6 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_SyncHistory_Truncated {
             get {
                 return ResourceManager.GetString("Web_SyncHistory_Truncated", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Uploaded in this run.
-        /// </summary>
-        public static string Web_SyncHistory_Uploaded_Title {
-            get {
-                return ResourceManager.GetString("Web_SyncHistory_Uploaded_Title", resourceCulture);
             }
         }
         
