@@ -260,8 +260,9 @@ public partial class FileVersionService
         try
         {
             var (free, total) = _diskSpace(root);
-            var reserve = Math.Max(MinFreeBytes, (long)(total * MinFreeRatio));
-            return free - bytes >= reserve;
+            // Versions are a convenience copy and must never fill the disk they share with
+            // user data: keep the same reserve free that user writes keep.
+            return Storage.DiskSpaceGuard.LeavesReserve(free, total, bytes);
         }
         catch (Exception ex)
         {

@@ -30,6 +30,35 @@ public sealed class DiskSpaceGuardTests
         => Assert.Equal(50 * GiB, DiskSpaceGuard.ReserveFor(1000 * GiB));
 
     [Theory]
+    [InlineData(2_000)]
+    [InlineData(20_000)]
+    [InlineData(1_000_000)]
+    public void Reserve_IsCappedAtFiftyGiB_OnMultiTerabyteDisks(long totalGiB)
+        // The reserve protects Postgres, logs and the search index, whose needs do not grow
+        // with the disk: 5 % of 20 TiB (1 TiB) would lock away far more than they ever use.
+        => Assert.Equal(50 * GiB, DiskSpaceGuard.ReserveFor(totalGiB * GiB));
+
+    [Theory]
+    [InlineData(20_000, 151, DiskSpaceLevel.Ok)]       // above the 150 GiB warning cap
+    [InlineData(20_000, 149, DiskSpaceLevel.Low)]      // warned, writes still work
+    [InlineData(20_000, 51, DiskSpaceLevel.Low)]
+    [InlineData(20_000, 50, DiskSpaceLevel.Critical)]  // capped reserve reached
+    [InlineData(2_000, 151, DiskSpaceLevel.Ok)]        // 15 % would be 300 GiB
+    [InlineData(2_000, 149, DiskSpaceLevel.Low)]
+    public void Classify_MultiTerabyteDisk_UsesTheCappedThresholds(
+        long totalGiB, long freeGiB, DiskSpaceLevel expected)
+        => Assert.Equal(expected, DiskSpaceGuard.Classify(freeGiB * GiB, totalGiB * GiB));
+
+    [Fact]
+    public void EnsureRoomFor_MultiTerabyteDisk_AllowsWritesDownToTheCappedReserve()
+        => Guard(60 * GiB, 20_000 * GiB).EnsureRoomFor("/pool", 9 * GiB);
+
+    [Fact]
+    public void EnsureRoomFor_MultiTerabyteDisk_ThrowsBelowTheCappedReserve()
+        => Assert.Throws<InsufficientStorageException>(
+            () => Guard(60 * GiB, 20_000 * GiB).EnsureRoomFor("/pool", 11 * GiB));
+
+    [Theory]
     [InlineData(500, DiskSpaceLevel.Ok)]       // 50 %
     [InlineData(149, DiskSpaceLevel.Low)]      // below 15 %
     [InlineData(51, DiskSpaceLevel.Low)]       // just above the 50 GiB reserve

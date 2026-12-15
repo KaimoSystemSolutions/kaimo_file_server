@@ -8,12 +8,19 @@ namespace Kaimo_File_Server.Core.Storage;
 /// under ./data), so a pool filled to the last byte would take logins, ACL checks and SMB
 /// authorization down with it. Writes stop at the reserve; the level drives the alerts.
 /// Deletes are never checked: they are how space comes back.
+/// Both thresholds are a share of the volume with a floor and a cap (like the ZFS slop
+/// space): what the reserve protects does not grow with the disk, so 5 % of a
+/// multi-terabyte pool would lock away far more than the server ever needs.
 /// </summary>
 public sealed class DiskSpaceGuard
 {
-    public const long MinReserveBytes = 2L * 1024 * 1024 * 1024;
+    private const long GiB = 1024L * 1024 * 1024;
+
+    public const long MinReserveBytes = 2 * GiB;
+    public const long MaxReserveBytes = 50 * GiB;
     public const double ReserveRatio = 0.05;
     public const double WarningRatio = 0.15;
+    public const long MaxWarningBytes = 150 * GiB;
 
     // Short enough that a filling disk is noticed within one large upload, long enough that
     // a folder upload of thousands of small files does not statfs for each one.
@@ -29,16 +36,21 @@ public sealed class DiskSpaceGuard
         _time = time ?? TimeProvider.System;
     }
 
-    /// <summary>Bytes that must stay free: 5 % of the volume, at least 2 GiB.</summary>
+    /// <summary>Bytes that must stay free: 5 % of the volume, at least 2 GiB, at most 50 GiB.</summary>
     public static long ReserveFor(long totalBytes)
-        => Math.Max(MinReserveBytes, (long)(totalBytes * ReserveRatio));
+        => Math.Clamp((long)(totalBytes * ReserveRatio), MinReserveBytes, MaxReserveBytes);
+
+    /// <summary>Whether writing <paramref name="bytes"/> still leaves more than the reserve free.</summary>
+    public static bool LeavesReserve(long freeBytes, long totalBytes, long bytes)
+        => freeBytes - Math.Max(0, bytes) > ReserveFor(totalBytes);
 
     public static DiskSpaceLevel Classify(long freeBytes, long totalBytes)
     {
         var reserve = ReserveFor(totalBytes);
         if (freeBytes <= reserve) return DiskSpaceLevel.Critical;
-        // On small disks the reserve exceeds 15 %: warn well before it is reached anyway.
-        var warning = Math.Max((long)(totalBytes * WarningRatio), 2 * reserve);
+        // 15 %, at most 150 GiB, but never below twice the reserve: on small disks the reserve
+        // exceeds 15 %, and administrators must be warned well before writes stop.
+        var warning = Math.Max(Math.Min((long)(totalBytes * WarningRatio), MaxWarningBytes), 2 * reserve);
         return freeBytes < warning ? DiskSpaceLevel.Low : DiskSpaceLevel.Ok;
     }
 
@@ -74,7 +86,7 @@ public sealed class DiskSpaceGuard
         {
             return true;
         }
-        return free - Math.Max(0, bytes) > ReserveFor(total);
+        return LeavesReserve(free, total, bytes);
     }
 
     private (long Free, long Total) Cached(string path)

@@ -39,11 +39,6 @@ public partial class FileVersionService : IFileVersionService
 {
     private const long InMemoryReadLimitBytes = 8L * 1024 * 1024;
 
-    // Versions are a convenience copy and must never fill the disk they share with
-    // user data: keep the same reserve free that user writes keep (DiskSpaceGuard).
-    private const long MinFreeBytes = Storage.DiskSpaceGuard.MinReserveBytes;
-    private const double MinFreeRatio = Storage.DiskSpaceGuard.ReserveRatio;
-
     // Reconciliation never touches blobs this young (a concurrent writer in another
     // process may be between writing the blob and inserting its row) and removes
     // crash-left temp files older than a day.
