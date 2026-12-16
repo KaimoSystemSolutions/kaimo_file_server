@@ -1,5 +1,6 @@
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Services.Versioning;
+using Kaimo_File_Server.Core.Storage;
 using Xunit;
 
 namespace Kaimo_File_Server.Core.Tests.Services.Files;
@@ -118,6 +119,46 @@ public partial class FileVersionServiceTests
 
         Assert.Equal(VersionCaptureOutcome.LowSpace, result.Outcome);
         Assert.False(result.PreservesContent);
+    }
+
+    [Fact]
+    public async Task CaptureVersionAsync_HugeDisk_UsesTheSameCappedReserveAsUserWrites()
+    {
+        // 60 GiB free on a 1 PiB volume is above DiskSpaceGuard's 50 GiB cap: user writes go
+        // through, so versions must not be skipped by a separate 5 % (51 TiB) reserve.
+        var service = CreatePolicyService(VersioningPolicy.Default(), freeBytes: 60L << 30);
+
+        var result = await service.CaptureVersionAsync(ShareA, "doc.txt", ToStream("v1"));
+
+        Assert.Equal(VersionCaptureOutcome.Created, result.Outcome);
+    }
+
+    [Fact]
+    public async Task CaptureVersionAsync_HugeDisk_BelowTheCappedReserve_ReportsLowSpace()
+    {
+        var service = CreatePolicyService(VersioningPolicy.Default(), freeBytes: 40L << 30);
+
+        var result = await service.CaptureVersionAsync(ShareA, "doc.txt", ToStream("v1"));
+
+        Assert.Equal(VersionCaptureOutcome.LowSpace, result.Outcome);
+    }
+
+    [Theory]
+    [InlineData(0, VersionCaptureOutcome.LowSpace)]  // would leave exactly the reserve: refused like a user write
+    [InlineData(1, VersionCaptureOutcome.Created)]   // one byte above the reserve
+    public async Task CaptureVersionAsync_AtTheReserveBoundary_MatchesDiskSpaceGuard(
+        long bytesAboveReserve, VersionCaptureOutcome expected)
+    {
+        const string content = "v1";
+        var reserve = DiskSpaceGuard.ReserveFor(1L << 50);
+        var service = CreatePolicyService(
+            VersioningPolicy.Default(), freeBytes: reserve + content.Length + bytesAboveReserve);
+        var guard = new DiskSpaceGuard(_ => (reserve + content.Length + bytesAboveReserve, 1L << 50));
+
+        var result = await service.CaptureVersionAsync(ShareA, "doc.txt", ToStream(content));
+
+        Assert.Equal(expected, result.Outcome);
+        Assert.Equal(expected == VersionCaptureOutcome.Created, guard.HasRoomFor("/pool", content.Length));
     }
 
     [Fact]

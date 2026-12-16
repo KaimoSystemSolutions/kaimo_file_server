@@ -160,8 +160,9 @@ Implemented by `FileVersionService` (`src/Kaimo_File_Server.Core/Services/Versio
   so the cap never cuts the daily and weekly tiers. The newest version of an existing file is never removed by any
   rule, because snapshots are taken after a write and it is the only copy of the current content.
 - **Space guard.** A version is skipped (never the file operation itself) when writing the blob would
-  leave less than `max(2 GiB, 5 %)` free in the pool. A restore whose current content cannot be kept as
-  a version is refused (`VersionBackupUnavailableException`) unless that content already is the newest
+  leave no more than the `DiskSpaceGuard` reserve (5 %, at least 2 GiB, at most 50 GiB) free in the
+  pool, the same check user writes pass. A restore whose current content cannot be kept as a version
+  is refused (`VersionBackupUnavailableException`) unless that content already is the newest
   intact version (`IsNewestVersionAsync`) or the user confirms it a second time. After the write the
   restored content is snapshotted again (a new newest row sharing the existing blob), so retention never
   thins away the version that is now live.

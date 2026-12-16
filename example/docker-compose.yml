@@ -177,6 +177,13 @@ services:
       discovery.type: single-node
       xpack.security.enabled: "false"
       ES_JAVA_OPTS: ${ELASTIC_JAVA_OPTS:--Xms512m -Xmx512m}
+      # Keep the disk watermarks below Kaimo's free-space reserve (5 %, at most 50 GiB),
+      # so on a shared multi-terabyte volume Kaimo stops user writes before Elasticsearch
+      # turns its index read-only. The defaults cap the free space at 200/150/100 GB,
+      # which would block indexing while uploads still succeed.
+      cluster.routing.allocation.disk.watermark.low.max_headroom: "40gb"
+      cluster.routing.allocation.disk.watermark.high.max_headroom: "30gb"
+      cluster.routing.allocation.disk.watermark.flood_stage.max_headroom: "20gb"
     volumes:
       - ${LOCATION_ES:-./data/elasticsearch}:/usr/share/elasticsearch/data
     healthcheck:
