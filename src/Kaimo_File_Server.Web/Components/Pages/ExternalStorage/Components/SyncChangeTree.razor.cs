@@ -28,8 +28,8 @@ public partial class SyncChangeTree : IDisposable
 
     private static readonly object ResizeOptions = new
     {
-        wrap = ".sync-tree",
-        header = ".sync-tree-head > [role=columnheader]",
+        wrap = ".change-tree",
+        header = ".change-tree-head > [role=columnheader]",
         columns = Columns
     };
 

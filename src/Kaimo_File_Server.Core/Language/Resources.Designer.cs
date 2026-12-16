@@ -3400,15 +3400,6 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to All.
-        /// </summary>
-        public static string Web_Backup_Changes_All {
-            get {
-                return ResourceManager.GetString("Web_Backup_Changes_All", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Compared with.
         /// </summary>
         public static string Web_Backup_Changes_ComparedWith {
@@ -3427,6 +3418,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Folders are downloaded as a ZIP file. Deleted entries come from the older backup point..
+        /// </summary>
+        public static string Web_Backup_Changes_DownloadHint {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_DownloadHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Kind of change.
         /// </summary>
         public static string Web_Backup_Changes_Filter {
@@ -3441,6 +3441,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Backup_Changes_FirstPoint {
             get {
                 return ResourceManager.GetString("Web_Backup_Changes_FirstPoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inside: {0}.
+        /// </summary>
+        public static string Web_Backup_Changes_Inside {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_Inside", resourceCulture);
             }
         }
         
@@ -3508,11 +3517,38 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Path.
+        /// </summary>
+        public static string Web_Backup_Changes_Path {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_Path", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Deleted.
         /// </summary>
         public static string Web_Backup_Changes_Removed {
             get {
                 return ResourceManager.GetString("Web_Backup_Changes_Removed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore….
+        /// </summary>
+        public static string Web_Backup_Changes_Restore {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_Restore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens the entry in the content view together with the restore dialog. Deleted entries are restored from the older backup point..
+        /// </summary>
+        public static string Web_Backup_Changes_RestoreHint {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_RestoreHint", resourceCulture);
             }
         }
         
@@ -3535,6 +3571,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Select a change to show, download or restore it..
+        /// </summary>
+        public static string Web_Backup_Changes_SelectHint {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_SelectHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Show in the older backup point, ready to restore.
         /// </summary>
         public static string Web_Backup_Changes_ShowInBase {
@@ -3544,20 +3589,29 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Show in content.
+        /// </summary>
+        public static string Web_Backup_Changes_ShowInContent {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_ShowInContent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show in older backup point.
+        /// </summary>
+        public static string Web_Backup_Changes_ShowInOlder {
+            get {
+                return ResourceManager.GetString("Web_Backup_Changes_ShowInOlder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Show in this backup point.
         /// </summary>
         public static string Web_Backup_Changes_ShowInPoint {
             get {
                 return ResourceManager.GetString("Web_Backup_Changes_ShowInPoint", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Show more ({0} remaining).
-        /// </summary>
-        public static string Web_Backup_Changes_ShowMore {
-            get {
-                return ResourceManager.GetString("Web_Backup_Changes_ShowMore", resourceCulture);
             }
         }
         

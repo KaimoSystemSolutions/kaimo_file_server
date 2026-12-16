@@ -1,0 +1,224 @@
+/* -- Change tree --
+   Folding tree of changes with summed counts per folder: the delta tree of the sync history
+   (SyncChangeTree) and the changes of a backup point (BackupChangeTreeGrid). The component sets
+   its columns in --grid-cols and the row's depth in --depth on its name cell; its own extras
+   (filters in a header, direction column, details) stay in its scoped CSS.
+
+   No overflow clipping on the box: an overflow other than visible would make it, not the page,
+   the scroll container <Virtualize> listens to. The header carries the top rounding instead. */
+.change-tree {
+    /* Columns follow the width the component gets, not the window (container queries). */
+    container-type: inline-size;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--bg-secondary);
+}
+
+.change-tree-row {
+    display: grid;
+    grid-template-columns: var(--grid-cols);
+    align-items: center;
+    width: 100%;
+    height: 36px;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    text-align: start;
+    cursor: pointer;
+}
+
+    .change-tree-row:hover {
+        background: var(--bg-hover);
+    }
+
+    .change-tree-row:focus-visible {
+        outline-offset: -2px;
+    }
+
+    /* The cells carry the spacing, not a grid gap: the hover of a header cell keeps clear of its
+       label, and its measured width is the column's width (columnResize.ts). */
+    .change-tree-row > * {
+        padding-inline: var(--space-2);
+    }
+
+.change-tree-row--selected {
+    background: var(--accent-subtle);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+    .change-tree-row--selected:hover {
+        background: var(--accent-selected);
+    }
+
+.change-tree-head {
+    align-items: stretch;
+    border-top-left-radius: var(--radius-surface);
+    border-top-right-radius: var(--radius-surface);
+    background: var(--bg-tertiary);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: default;
+}
+
+    .change-tree-head:hover {
+        background: var(--bg-tertiary);
+    }
+
+/* Sortable header cell (with .col-sortable): the whole cell is the sort target. */
+.change-tree-th {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    user-select: none;
+}
+
+    .change-tree-th.change-tree-num {
+        justify-content: flex-end;
+    }
+
+    .change-tree-th .col-header-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .change-tree-th:focus-visible {
+        outline-offset: -2px;
+    }
+
+/* Summed chips stay on one line so every row keeps its height (virtualized rows). */
+.change-tree-row .sync-change-summary {
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+
+.change-tree-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-inline-start: calc(var(--space-2) + var(--depth, 0) * var(--space-4));
+}
+
+    .change-tree-name svg {
+        flex: 0 0 auto;
+    }
+
+.change-tree-label,
+.change-tree-hint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.change-tree-label {
+    flex: 0 1 auto;
+}
+
+.change-tree-path {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+/* Merged parent folders give way before the folder itself. */
+.change-tree-prefix {
+    flex: 0 1000 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-tertiary);
+    text-overflow: ellipsis;
+    white-space: pre;
+}
+
+/* Chevron of a folder; an empty slot keeps rows without one aligned. */
+.change-tree-toggle {
+    display: inline-flex;
+    flex: 0 0 20px;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-tertiary);
+}
+
+button.change-tree-toggle {
+    cursor: pointer;
+}
+
+    button.change-tree-toggle:hover {
+        background: var(--bg-active);
+        color: var(--text-primary);
+    }
+
+    .change-tree-toggle svg {
+        transition: transform 120ms ease;
+    }
+
+    .change-tree-toggle--open svg {
+        transform: rotate(90deg);
+    }
+
+.change-tree-hint {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+/* The item count keeps its width; a second hint after it (old path) gets the rest. */
+.change-tree-hint:has(+ .change-tree-hint) {
+    flex: 0 0 auto;
+}
+
+.change-tree-num {
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+}
+
+.change-tree .empty-state {
+    padding: var(--space-6) var(--space-4);
+}
+
+/* Change-type filter buttons in a .toggle-button-group (none picked = all shown). The icon always
+   carries the type's --change-* colour (set inline as --change-color), a picked one is tinted and
+   framed in it as well; icon and label stay on one line. */
+.change-kind-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+    .change-kind-btn svg {
+        flex: 0 0 auto;
+        color: var(--change-color);
+    }
+
+    .change-kind-btn.toggle-btn--active,
+    .change-kind-btn.toggle-btn--active:hover {
+        background: color-mix(in srgb, var(--change-color) 16%, var(--bg-secondary));
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--change-color) 60%, transparent);
+        /* Hue of the type, pulled towards the strongest text so it stays readable on the tint. */
+        color: color-mix(in srgb, var(--change-color) 70%, var(--text-strong));
+    }
+
+    .change-kind-btn.toggle-btn--active .toggle-btn-count {
+        background: color-mix(in srgb, var(--change-color) 30%, var(--bg-secondary));
+    }

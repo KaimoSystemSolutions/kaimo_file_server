@@ -96,6 +96,20 @@ public partial class BackupViewModel : IDisposable
             SelectedEntries.Add(name);
     });
 
+    /// <summary>
+    /// Single-use URL streaming a changed entry without leaving the changes view: a removed one
+    /// from the backup point it was compared with, any other from the selected one. Null when the
+    /// download is not allowed or the compared backup point no longer exists.
+    /// </summary>
+    public string? CreateChangeDownloadUrl(string baseUri, BackupChange change)
+    {
+        var source = change.Kind != BackupChangeKind.Removed ? BackupPoint
+            : BackupPoint is { } point
+                ? BackupPoints.FirstOrDefault(p => p.RepositoryId == point.RepositoryId && p.SnapshotId == Changes?.BaseSnapshotId)
+                : null;
+        return source is null ? null : CreateDownloadUrl(baseUri, source, change.Path);
+    }
+
     private async Task LoadChangesCoreAsync(UserContext actor, string? baseSnapshotId)
     {
         Changes = null;

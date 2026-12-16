@@ -13,7 +13,7 @@
 {
     <span class="sync-change" style="@ColorStyle(action)">
         @Icon(action)
-        @R("Web_SyncHistory_Kind_" + action)
+        @KindLabel(action)
     </span>
 }
 else
@@ -34,17 +34,22 @@ else
     /// <summary>Writes the type behind every count, e.g. in the tooltip of a run.</summary>
     [Parameter] public bool ShowLabels { get; set; }
 
+    /// <summary>Names of the types where another view calls them differently (backup changes); default: the sync history's.</summary>
+    [Parameter] public Func<SyncRunAction, string>? Label { get; set; }
+
+    private string KindLabel(SyncRunAction action) => Label?.Invoke(action) ?? R("Web_SyncHistory_Kind_" + action);
+
     private RenderFragment Chip(int count, SyncRunAction action) => __builder =>
     {
         if (count <= 0)
             return;
-        string label = string.Format(R("Web_SyncHistory_CountTitle"), count, R("Web_SyncHistory_Kind_" + action));
+        string label = string.Format(R("Web_SyncHistory_CountTitle"), count, KindLabel(action));
         <span class="sync-change" style="@ColorStyle(action)" title="@label">
             @Icon(action)
             @if (ShowLabels)
             {
                 <span>@count.ToString("N0")</span>
-                <span>@R("Web_SyncHistory_Kind_" + action)</span>
+                <span>@KindLabel(action)</span>
             }
             else
             {

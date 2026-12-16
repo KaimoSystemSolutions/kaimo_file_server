@@ -159,7 +159,7 @@ public class BackupDesignAlignmentTests
     [Fact]
     public void ChangesKeys_ExistInBothLanguages()
     {
-        var used = new[] { "BackupChanges.razor", "BackupRestore.razor", "BackupActivity.razor" }
+        var used = new[] { "BackupChanges.razor", "BackupChanges.razor.cs", "BackupChangeTreeGrid.razor", "BackupRestore.razor", "BackupActivity.razor" }
             .SelectMany(f => Regex.Matches(
                     File.ReadAllText(Path.Combine(FindRepoRoot(), "src/Kaimo_File_Server.Web/Components/Pages/Backup/Components", f)),
                     "\"(Web_\\w+)\"")
@@ -175,6 +175,22 @@ public class BackupDesignAlignmentTests
 
         Assert.Contains("Web_Backup_Changes_View", used);
         Assert.DoesNotContain(used, k => !en.Contains(k) || !de.Contains(k));
+    }
+
+    /// <summary>
+    /// The changes of a backup point are drawn like the sync history's delta tree: both use the
+    /// shared tree styles of app.css, neither keeps a copy of them.
+    /// </summary>
+    [Fact]
+    public void ChangesTree_SharesTheSyncHistoryTreeStyles()
+    {
+        string Read(string path) => File.ReadAllText(Path.Combine(FindRepoRoot(), "src/Kaimo_File_Server.Web", path));
+
+        Assert.Contains("@import url('app/change-tree.css')", Read("wwwroot/css/app.css"));
+        Assert.Contains("class=\"change-tree\"", Read("Components/Pages/Backup/Components/BackupChangeTreeGrid.razor"));
+        Assert.Contains("class=\"change-tree\"", Read("Components/Pages/ExternalStorage/Components/SyncChangeTree.razor"));
+        Assert.DoesNotContain(".change-tree {", Read("Components/Pages/ExternalStorage/Components/SyncChangeTree.razor.css"));
+        Assert.DoesNotContain(".change-tree", Read("Components/Pages/Backup/Components/BackupChanges.razor.css"));
     }
 
     [Fact]

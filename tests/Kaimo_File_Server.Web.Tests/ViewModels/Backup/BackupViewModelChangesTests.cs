@@ -47,6 +47,8 @@ public sealed class BackupViewModelChangesTests : DatabaseTestBase, IDisposable
     /// <summary>When true, <c>restic ls</c> fails (repository offline).</summary>
     private bool _lsFails;
 
+    private readonly BackupDownloadTokenService _tokens = new(new EphemeralDataProtectionProvider());
+
     public BackupViewModelChangesTests()
     {
         _user = SeedUser("alice");
@@ -132,7 +134,7 @@ public sealed class BackupViewModelChangesTests : DatabaseTestBase, IDisposable
         var executor = new BackupRestoreExecutor(DbFactory, resolver, restic, Mock.Of<IFileVersionService>(),
             Mock.Of<IFileChangeLog>(), new ShareLockManager(), config, TimeProvider.System, NullLogger<BackupRestoreExecutor>.Instance);
         var vm = new BackupViewModel(AuthStateFor("alice"), UserContextFactoryFor(("alice", ContextFor(_user))).Object, catalog,
-            Mock.Of<IBackupRunner>(r => r.Runs == Array.Empty<BackupRunSnapshot>()), Mock.Of<IDepartmentRepository>(), new BackupDownloadTokenService(new EphemeralDataProtectionProvider()),
+            Mock.Of<IBackupRunner>(r => r.Runs == Array.Empty<BackupRunSnapshot>()), Mock.Of<IDepartmentRepository>(), _tokens,
             executor, new DemoModeOptions(), TimeProvider.System, NullLogger<BackupViewModel>.Instance,
             Mock.Of<IUserRepository>());
         await vm.LoadAsync();
@@ -398,5 +400,55 @@ public sealed class BackupViewModelChangesTests : DatabaseTestBase, IDisposable
         Assert.Equal("point-old", vm.BackupPoint?.SnapshotId);
         Assert.False(vm.ShowChanges);
         Assert.Equal(["gone.txt"], vm.SelectedEntries);
+    }
+
+    // ── 6: downloads from the changes view, without leaving it ──────────
+
+    /// <summary>The download subject a URL of the view model carries.</summary>
+    private string Subject(string? url)
+    {
+        Assert.NotNull(url);
+        var token = Uri.UnescapeDataString(url.Split("token=")[1]);
+        Assert.True(_tokens.TryConsume(token, out var subject, out var userId));
+        Assert.Equal(_user.Id, userId);
+        return subject;
+    }
+
+    [Fact]
+    public async Task DownloadOfARemovedEntry_ComesFromThePointItWasComparedWith()
+    {
+        var vm = await LoadedAsync();
+        Assert.True(await vm.ShowChangesAsync(true));
+
+        var url = vm.CreateChangeDownloadUrl("https://kaimo.test/", new BackupChange("docs/gone.txt", BackupChangeKind.Removed, false));
+
+        Assert.Equal(Kaimo_File_Server.Web.Controllers.ResticDownloadController.DownloadSubject(_repo.Id, "point-old", "docs/gone.txt"), Subject(url));
+        Assert.True(vm.ShowChanges);
+        Assert.Equal("point-new", vm.BackupPoint?.SnapshotId);
+    }
+
+    [Fact]
+    public async Task DownloadOfAnAddedOrChangedEntry_ComesFromTheSelectedPoint()
+    {
+        var vm = await LoadedAsync();
+        Assert.True(await vm.ShowChangesAsync(true));
+
+        var url = vm.CreateChangeDownloadUrl("https://kaimo.test/", new BackupChange("docs", BackupChangeKind.Modified, true));
+
+        Assert.Equal(Kaimo_File_Server.Web.Controllers.ResticDownloadController.DownloadSubject(_repo.Id, "point-new", "docs"), Subject(url));
+    }
+
+    [Fact]
+    public async Task DownloadOfARemovedEntry_WhoseBasePointIsGone_IsNotOffered()
+    {
+        var vm = await LoadedAsync();
+        Assert.True(await vm.ShowChangesAsync(true));
+        await using (var db = NewContext())
+        {
+            await db.BackupSnapshots.Where(s => s.SnapshotId == "point-old").ExecuteDeleteAsync();
+        }
+        Assert.True(await vm.SelectRestoreShareAsync(_share.Id), vm.ErrorMessage);
+
+        Assert.Null(vm.CreateChangeDownloadUrl("https://kaimo.test/", new BackupChange("gone.txt", BackupChangeKind.Removed, false)));
     }
 }

@@ -1,0 +1,120 @@
+@using Kaimo_File_Server.Web.Components.Pages.ExternalStorage.Components
+@using Kaimo_File_Server.Web.Components.ViewModels.Backup
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@*
+    Changes tree of a backup point, drawn like the sync history's delta tree (shared .change-tree
+    styles, sync change chips): collapsible folders with summed changes, one row per change. Rows
+    are virtualized and follow the page scroll. The parent builds the rows (BackupChangeTree).
+*@
+
+<div class="change-tree" role="treegrid" aria-label="@R("Web_Backup_Changes_View")" style="--grid-cols: minmax(160px, 1fr) minmax(96px, 196px)">
+    <div class="change-tree-row change-tree-head" role="row">
+        @HeaderCell(BackupChangeColumn.Name, "Web_Backup_Changes_Path")
+        @HeaderCell(BackupChangeColumn.Change, "Web_Backup_Changes_Kind")
+    </div>
+    @if (Rows.Length == 0)
+    {
+        <div class="empty-state"><p>@EmptyText</p></div>
+    }
+    else
+    {
+        <div role="rowgroup">
+            <Virtualize Items="Rows" ItemSize="36" Context="row" OverscanCount="10">
+                @{ var selected = row.Path == SelectedPath; }
+                <div role="row" tabindex="0" class="change-tree-row @(selected ? "change-tree-row--selected" : null)"
+                     aria-level="@(row.Depth + 1)" aria-selected="@(selected ? "true" : "false")"
+                     aria-expanded="@(row.HasChildren ? (row.IsCollapsed ? "false" : "true") : null)"
+                     @onclick="() => OnSelect.InvokeAsync(row)" @onkeydown="e => OnRowKeyAsync(e, row)">
+                    <span role="gridcell" class="change-tree-name" style="--depth: @row.Depth">
+                        @if (row.HasChildren)
+                        {
+                            var label = R(row.IsCollapsed ? "Web_SearchResults_Expand" : "Web_SearchResults_Collapse");
+                            <button type="button" tabindex="-1" class="change-tree-toggle @(row.IsCollapsed ? null : "change-tree-toggle--open")"
+                                    title="@label" aria-label="@label"
+                                    @onclick="() => OnToggle.InvokeAsync(row)" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                                @Assets.SVG("chevron_right.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2f))
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="change-tree-toggle"></span>
+                        }
+                        @{ var icon = FileHelper.GetEntryIcon(row.Name, row.IsFolder, false); }
+                        @Assets.SVG(icon.File, new SvgOptions(Width: 16, Height: 16, Color: icon.Color, Fill: icon.Fill))
+                        <span class="change-tree-path" title="@(row.Prefix + row.Name)">
+                            @if (row.Prefix.Length > 0)
+                            {
+                                <span class="change-tree-prefix">@row.Prefix</span>
+                            }
+                            <span class="change-tree-label">@row.Name</span>
+                        </span>
+                        @if (row.HasChildren && row.IsCollapsed)
+                        {
+                            <small class="change-tree-hint">@string.Format(R("Web_Backup_Changes_Inside"), row.Inside.ToString("N0"))</small>
+                        }
+                    </span>
+                    <span role="gridcell">
+                        @if (row is { Change: { } change, Inside: 0 })
+                        {
+                            <SyncChangeSummary Action="BackupChangeTree.ToAction(change.Kind)" Label="@KindLabel" />
+                        }
+                        else
+                        {
+                            <SyncChangeSummary Counts="row.Counts" Label="@KindLabel" />
+                        }
+                    </span>
+                </div>
+            </Virtualize>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BackupChangeRow[] Rows { get; set; } = [];
+    [Parameter] public string? SelectedPath { get; set; }
+    [Parameter] public BackupChangeColumn? SortColumn { get; set; }
+    [Parameter] public bool SortDescending { get; set; }
+
+    /// <summary>Shown instead of rows: nothing changed, or the filter matches none.</summary>
+    [Parameter] public string EmptyText { get; set; } = "";
+
+    [Parameter] public EventCallback<BackupChangeRow> OnSelect { get; set; }
+    [Parameter] public EventCallback<BackupChangeRow> OnToggle { get; set; }
+    [Parameter] public EventCallback<BackupChangeColumn> OnSort { get; set; }
+
+    /// <summary>Sortable header cell like the sync history's (click cycles descending, ascending, off).</summary>
+    private RenderFragment HeaderCell(BackupChangeColumn column, string labelKey) => __builder =>
+    {
+        bool sorted = SortColumn == column;
+        <span role="columnheader" tabindex="0" class="col-sortable change-tree-th"
+              aria-sort="@(!sorted ? "none" : SortDescending ? "descending" : "ascending")"
+              @onclick="() => OnSort.InvokeAsync(column)" @onkeydown="e => OnHeaderKeyAsync(e, column)">
+            <span class="col-header-text">@R(labelKey)</span>
+            @if (sorted)
+            {
+                <span class="sort-arrow @(SortDescending ? "sort-arrow--desc" : "sort-arrow--asc")" aria-hidden="true"></span>
+            }
+        </span>
+    };
+
+    // Enter only: Space would also scroll the page, and Blazor cannot prevent that per key.
+    private Task OnHeaderKeyAsync(KeyboardEventArgs e, BackupChangeColumn column)
+        => e.Key == "Enter" ? OnSort.InvokeAsync(column) : Task.CompletedTask;
+
+    private Task OnRowKeyAsync(KeyboardEventArgs e, BackupChangeRow row)
+        => e.Key == "Enter" ? OnSelect.InvokeAsync(row)
+            : row.HasChildren && e.Key == (row.IsCollapsed ? "ArrowRight" : "ArrowLeft") ? OnToggle.InvokeAsync(row)
+            : Task.CompletedTask;
+
+    /// <summary>The chips say what the filter buttons say (the backup names, not the sync ones).</summary>
+    internal static string KindLabel(SyncRunAction action) => R(action switch
+    {
+        SyncRunAction.Created => "Web_Backup_Changes_Added",
+        SyncRunAction.Deleted => "Web_Backup_Changes_Removed",
+        _ => "Web_Backup_Changes_Modified",
+    });
+
+    private static string R(string key) => BackupViewModel.R(key);
+}

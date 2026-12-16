@@ -8312,9 +8312,6 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   <data name="Web_Backup_Changes_Filter" xml:space="preserve">
     <value>Art der Änderung</value>
   </data>
-  <data name="Web_Backup_Changes_All" xml:space="preserve">
-    <value>Alle</value>
-  </data>
   <data name="Web_Backup_Changes_Added" xml:space="preserve">
     <value>Neu</value>
   </data>
@@ -8348,14 +8345,35 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   <data name="Web_Backup_Changes_ShowInPoint" xml:space="preserve">
     <value>In diesem Sicherungsstand zeigen</value>
   </data>
-  <data name="Web_Backup_Changes_ShowMore" xml:space="preserve">
-    <value>Mehr anzeigen (noch {0})</value>
-  </data>
   <data name="Web_Backup_Changes_NotLoaded" xml:space="preserve">
     <value>Der Vergleich wurde nicht abgeschlossen.</value>
   </data>
   <data name="Web_Backup_Changes_Retry" xml:space="preserve">
     <value>Erneut vergleichen</value>
+  </data>
+  <data name="Web_Backup_Changes_Path" xml:space="preserve">
+    <value>Pfad</value>
+  </data>
+  <data name="Web_Backup_Changes_Inside" xml:space="preserve">
+    <value>Darin: {0}</value>
+  </data>
+  <data name="Web_Backup_Changes_SelectHint" xml:space="preserve">
+    <value>Wähle eine Änderung aus, um sie anzuzeigen, herunterzuladen oder wiederherzustellen.</value>
+  </data>
+  <data name="Web_Backup_Changes_ShowInContent" xml:space="preserve">
+    <value>Im Inhalt zeigen</value>
+  </data>
+  <data name="Web_Backup_Changes_ShowInOlder" xml:space="preserve">
+    <value>Im älteren Stand zeigen</value>
+  </data>
+  <data name="Web_Backup_Changes_DownloadHint" xml:space="preserve">
+    <value>Ordner werden als ZIP-Datei heruntergeladen. Gelöschte Einträge kommen aus dem älteren Sicherungsstand.</value>
+  </data>
+  <data name="Web_Backup_Changes_Restore" xml:space="preserve">
+    <value>Wiederherstellen…</value>
+  </data>
+  <data name="Web_Backup_Changes_RestoreHint" xml:space="preserve">
+    <value>Öffnet den Eintrag in der Inhaltsansicht und dazu den Wiederherstellen-Dialog. Gelöschte Einträge kommen aus dem älteren Sicherungsstand.</value>
   </data>
   <data name="Web_Settings_FileServicesSaved" xml:space="preserve">
     <value>Einstellungen gespeichert: {0}</value>

@@ -8373,9 +8373,6 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Backup_Changes_Filter" xml:space="preserve">
     <value>Kind of change</value>
   </data>
-  <data name="Web_Backup_Changes_All" xml:space="preserve">
-    <value>All</value>
-  </data>
   <data name="Web_Backup_Changes_Added" xml:space="preserve">
     <value>New</value>
   </data>
@@ -8409,14 +8406,35 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Backup_Changes_ShowInPoint" xml:space="preserve">
     <value>Show in this backup point</value>
   </data>
-  <data name="Web_Backup_Changes_ShowMore" xml:space="preserve">
-    <value>Show more ({0} remaining)</value>
-  </data>
   <data name="Web_Backup_Changes_NotLoaded" xml:space="preserve">
     <value>The comparison did not finish.</value>
   </data>
   <data name="Web_Backup_Changes_Retry" xml:space="preserve">
     <value>Compare again</value>
+  </data>
+  <data name="Web_Backup_Changes_Path" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="Web_Backup_Changes_Inside" xml:space="preserve">
+    <value>Inside: {0}</value>
+  </data>
+  <data name="Web_Backup_Changes_SelectHint" xml:space="preserve">
+    <value>Select a change to show, download or restore it.</value>
+  </data>
+  <data name="Web_Backup_Changes_ShowInContent" xml:space="preserve">
+    <value>Show in content</value>
+  </data>
+  <data name="Web_Backup_Changes_ShowInOlder" xml:space="preserve">
+    <value>Show in older backup point</value>
+  </data>
+  <data name="Web_Backup_Changes_DownloadHint" xml:space="preserve">
+    <value>Folders are downloaded as a ZIP file. Deleted entries come from the older backup point.</value>
+  </data>
+  <data name="Web_Backup_Changes_Restore" xml:space="preserve">
+    <value>Restore…</value>
+  </data>
+  <data name="Web_Backup_Changes_RestoreHint" xml:space="preserve">
+    <value>Opens the entry in the content view together with the restore dialog. Deleted entries are restored from the older backup point.</value>
   </data>
   <data name="Web_Settings_FileServicesSaved" xml:space="preserve">
     <value>Settings saved: {0}</value>

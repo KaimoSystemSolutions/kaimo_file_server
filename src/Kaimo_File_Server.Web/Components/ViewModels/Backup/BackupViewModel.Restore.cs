@@ -179,11 +179,15 @@ public partial class BackupViewModel
 
     /// <summary>Single-use URL streaming one entry of the current folder (file raw, folder as ZIP).</summary>
     public string? CreateEntryDownloadUrl(string baseUri, string name)
+        => BackupPoint is null ? null
+            : CreateDownloadUrl(baseUri, BackupPoint, Kaimo_File_Server.Core.Helpers.ShareRelativePath.Combine(BrowseFolder, name));
+
+    /// <summary>Single-use URL streaming one share-relative path of a backup point of the selected share.</summary>
+    private string? CreateDownloadUrl(string baseUri, BackupPointView point, string path)
     {
-        if (_actor is null || demo.ReadOnly || !RestoreRights.FromBackup || BackupPoint is null)
+        if (_actor is null || demo.ReadOnly || !RestoreRights.FromBackup)
             return null;
-        var subject = Controllers.ResticDownloadController.DownloadSubject(
-            BackupPoint.RepositoryId, BackupPoint.SnapshotId, Kaimo_File_Server.Core.Helpers.ShareRelativePath.Combine(BrowseFolder, name));
+        var subject = Controllers.ResticDownloadController.DownloadSubject(point.RepositoryId, point.SnapshotId, path);
         return $"{baseUri.TrimEnd('/')}/api/file-backups/download?token={Uri.EscapeDataString(downloadTokens.Protect(subject, _actor.User.Id))}";
     }
 }

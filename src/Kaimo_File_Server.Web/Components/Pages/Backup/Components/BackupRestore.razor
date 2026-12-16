@@ -110,7 +110,7 @@
 
             @if (VM.ShowChanges && VM.BackupPoint is not null)
             {
-                <BackupChanges />
+                <BackupChanges OnRestore="OpenDialogAsync" />
             }
             else
             {

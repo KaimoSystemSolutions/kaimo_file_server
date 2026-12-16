@@ -8,8 +8,8 @@
     stays fast. No scroll box of its own: <Virtualize> follows the page scroll.
 *@
 
-<div class="sync-tree" role="treegrid" aria-label="@R("Web_SyncHistory_Tab_Changes")" style="--grid-cols: @GridColumns">
-    <div class="sync-tree-row sync-tree-head" role="row">
+<div class="change-tree" role="treegrid" aria-label="@R("Web_SyncHistory_Tab_Changes")" style="--grid-cols: @GridColumns">
+    <div class="change-tree-row change-tree-head" role="row">
         @HeaderCell(SyncTreeColumn.Name, "Web_SyncHistory_Col_Path", 0)
         @HeaderCell(SyncTreeColumn.Change, "Web_SyncHistory_Col_Change", 1)
         @HeaderCell(SyncTreeColumn.Direction, "Web_SyncHistory_Col_Direction", 2)
@@ -21,18 +21,18 @@
     }
     else
     {
-        <div class="sync-tree-body" role="rowgroup">
+        <div class="change-tree-body" role="rowgroup">
             <Virtualize Items="VM.Rows" ItemSize="36" Context="row" OverscanCount="10">
                 @{ var selected = VM.IsSelected(row); }
-                <div role="row" tabindex="0" class="sync-tree-row @(selected ? "sync-tree-row--selected" : null)"
+                <div role="row" tabindex="0" class="change-tree-row @(selected ? "change-tree-row--selected" : null)"
                      aria-level="@(row.Depth + 1)" aria-selected="@(selected ? "true" : "false")"
                      aria-expanded="@(row.HasChildren ? (row.IsCollapsed ? "false" : "true") : null)"
                      @onclick="() => OnSelect.InvokeAsync(row)" @onkeydown="e => OnRowKeyAsync(e, row)">
-                    <span role="gridcell" class="sync-tree-name" style="--depth: @row.Depth">
+                    <span role="gridcell" class="change-tree-name" style="--depth: @row.Depth">
                         @if (row.HasChildren)
                         {
                             var label = R(row.IsCollapsed ? "Web_SearchResults_Expand" : "Web_SearchResults_Collapse");
-                            <button type="button" tabindex="-1" class="sync-tree-toggle @(row.IsCollapsed ? null : "sync-tree-toggle--open")"
+                            <button type="button" tabindex="-1" class="change-tree-toggle @(row.IsCollapsed ? null : "change-tree-toggle--open")"
                                     title="@label" aria-label="@label"
                                     @onclick="() => VM.ToggleFolder(row)" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                                 @Assets.SVG("chevron_right.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2f))
@@ -40,24 +40,24 @@
                         }
                         else
                         {
-                            <span class="sync-tree-toggle"></span>
+                            <span class="change-tree-toggle"></span>
                         }
                         @{ var icon = FileHelper.GetEntryIcon(row.Name, row.IsFolder, false); }
                         @Assets.SVG(icon.File, new SvgOptions(Width: 16, Height: 16, Color: icon.Color, Fill: icon.Fill))
-                        <span class="sync-tree-path" title="@row.Path">
+                        <span class="change-tree-path" title="@row.Path">
                             @if (row.Prefix.Length > 0)
                             {
-                                <span class="sync-tree-prefix">@row.Prefix</span>
+                                <span class="change-tree-prefix">@row.Prefix</span>
                             }
-                            <span class="sync-tree-label">@Name(row)</span>
+                            <span class="change-tree-label">@Name(row)</span>
                         </span>
                         @if (row.Inside > 0 && (row.IsCollapsed || !row.HasChildren))
                         {
-                            <small class="sync-tree-hint">@string.Format(R("Web_SyncHistory_CollapsedCount"), row.Inside.ToString("N0"))</small>
+                            <small class="change-tree-hint">@string.Format(R("Web_SyncHistory_CollapsedCount"), row.Inside.ToString("N0"))</small>
                         }
                         @if (row.Item?.OldPath is { } oldPath)
                         {
-                            <small class="sync-tree-hint" title="@oldPath">@R("Web_SyncHistory_Moves_From") @oldPath</small>
+                            <small class="change-tree-hint" title="@oldPath">@R("Web_SyncHistory_Moves_From") @oldPath</small>
                         }
                     </span>
                     <span role="gridcell">
@@ -77,7 +77,7 @@
                             <span>@DirectionText(direction)</span>
                         }
                     </span>
-                    <span role="gridcell" class="sync-tree-num" title="@(row.IsFolder && row.Size is not null ? R("Web_SyncHistory_FolderSize") : null)">
+                    <span role="gridcell" class="change-tree-num" title="@(row.IsFolder && row.Size is not null ? R("Web_SyncHistory_FolderSize") : null)">
                         @if (row.IsFolder)
                         {
                             @Size(row.Size)
@@ -140,7 +140,7 @@
     private RenderFragment HeaderCell(SyncTreeColumn column, string labelKey, int? resizeIndex) => __builder =>
     {
         bool sorted = VM.SortColumn == column;
-        <span role="columnheader" tabindex="0" class="col-sortable sync-tree-th @(column switch { SyncTreeColumn.Size => "sync-tree-num", SyncTreeColumn.Direction => "sync-tree-th--dir", _ => null })"
+        <span role="columnheader" tabindex="0" class="col-sortable change-tree-th @(column switch { SyncTreeColumn.Size => "change-tree-num", SyncTreeColumn.Direction => "sync-tree-th--dir", _ => null })"
               aria-sort="@(!sorted ? "none" : VM.SortDescending ? "descending" : "ascending")"
               @onclick="() => VM.ToggleSort(column)" @onkeydown="e => OnHeaderKey(e, column)">
             <span class="col-header-text">@R(labelKey)</span>

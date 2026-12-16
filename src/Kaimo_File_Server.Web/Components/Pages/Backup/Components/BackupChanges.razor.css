@@ -1,5 +1,6 @@
-/* Changes view of the restore tab. The list reuses the backup browser table (.backup-browse*,
-   styled from Backup.razor.css); only its columns and the extras below are its own. */
+/* Changes view of the restore tab. The tree and the kind filter buttons are the shared change
+   tree of the sync history (css/app/change-tree.css), the selection bar the content view's
+   (.selection-toolbar.backup-restore-toolbar); only the layout around them is here. */
 
 /* Same distance below the view switch as the content view's breadcrumb. */
 .backup-changes {
@@ -16,15 +17,13 @@
 }
 
     .backup-changes-filters .toggle-button-group {
-        flex: 1 1 360px;
-    }
-
-    .backup-changes-filters .toggle-btn-count {
-        margin-left: var(--space-1);
+        flex-wrap: wrap;
+        max-width: 100%;
     }
 
 .backup-changes-search {
     flex: 1 1 200px;
+    width: auto;
     min-width: 0;
 }
 
@@ -32,19 +31,11 @@
     margin: 0;
 }
 
-/* Kind badge, then name with its folder. Wins over the browser's responsive column sets. */
-.backup-changes .backup-browse-row.backup-changes-row {
-    grid-template-columns: 104px minmax(0, 1fr);
-}
-
-.backup-changes .backup-changes-row .backup-browse-name {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-}
-
-.backup-changes-open {
-    flex: 0 1 auto;
+/* Name of the selected entry in the bar; long names give way before the buttons. */
+.backup-changes-selected {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .backup-changes-folder {
@@ -57,27 +48,7 @@
     white-space: nowrap;
 }
 
-.backup-changes-more {
-    display: flex;
-    justify-content: center;
-}
-
 @media (max-width: 480px) {
-    /* Four label + count filters on one line; they wrap as a whole rather than mid-label. */
-    .backup-changes-filters .toggle-button-group {
-        flex-wrap: wrap;
-    }
-
-    .backup-changes-filters .toggle-btn {
-        padding-inline: var(--space-1);
-        font-size: 12px;
-        white-space: nowrap;
-    }
-
-    .backup-changes .backup-browse-row.backup-changes-row {
-        grid-template-columns: 88px minmax(0, 1fr);
-    }
-
     .backup-changes-folder {
         display: none;
     }

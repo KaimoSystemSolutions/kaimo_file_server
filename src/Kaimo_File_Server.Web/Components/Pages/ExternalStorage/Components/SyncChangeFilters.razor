@@ -10,12 +10,12 @@
         @foreach (var action in SyncHistoryViewModel.ActionOrder)
         {
             var picked = VM.IsActionPicked(action);
-            <button type="button" class="toggle-btn sync-kind-btn @(picked ? "toggle-btn--active" : null)"
+            <button type="button" class="toggle-btn change-kind-btn @(picked ? "toggle-btn--active" : null)"
                     style="@SyncChangeSummary.ColorStyle(action)"
                     aria-pressed="@(picked ? "true" : "false")" @onclick="() => ChangeAsync(() => VM.ToggleAction(action))">
                 @Assets.SVG(SyncChangeSummary.IconFile(action), new SvgOptions(Width: 15, Height: 15, StrokeWidth: 2.5f))
                 <span>@R("Web_SyncHistory_Kind_" + action)</span>
-                <span class="toggle-btn-count sync-kind-count">@VM.Totals.CountOf(action).ToString("N0")</span>
+                <span class="toggle-btn-count">@VM.Totals.CountOf(action).ToString("N0")</span>
             </button>
         }
     </div>
