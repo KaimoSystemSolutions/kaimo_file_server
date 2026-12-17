@@ -1,12 +1,11 @@
-# 🐢 Kaimo File Server
+
+<div align="center">
+  <img width="128" height="128" alt="Kaimo File Server Logo" src="https://github.com/user-attachments/assets/772e5ad2-b108-4602-916e-491bd4c16236" />
+  <h1>Kaimo File Server</h1>
+</div>
 
 The Kaimo File Server is a self-hosted file server, which allows you to use the file server however you like.
 It is a Docker Compose solution, which is meant to run on a VM / LXC of a hypervisor like Proxmox for example.
-
-⚠️ Databases created by a beta release can **not** be upgraded to 1.0 — start 1.0 with an empty database.
-As with any file server, keep regular backups of sensitive data.
-
-
 
 ## ✨ Features
 
