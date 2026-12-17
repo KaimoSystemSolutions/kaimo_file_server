@@ -54,6 +54,7 @@ namespace Kaimo_File_Server.Infrastructure.Persistence
         // -- Local search index (alternative to Elasticsearch) --
         public DbSet<SearchDocumentRecord> SearchDocuments { get; set; }
         public DbSet<SearchTermRecord> SearchTerms { get; set; }
+        public DbSet<SearchExclusion> SearchExclusions { get; set; }
 
         // -- Departments & Scoped Roles --
         public DbSet<Department> Departments { get; set; }

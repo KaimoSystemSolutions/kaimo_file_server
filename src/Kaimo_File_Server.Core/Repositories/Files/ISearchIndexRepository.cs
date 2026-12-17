@@ -51,12 +51,14 @@ public interface ISearchIndexRepository
     /// Raw, ranked, UNFILTERED search page. Each token matches as a case-insensitive substring of
     /// the file name and, from three characters on, of any word of the content (not across word
     /// boundaries); two-character tokens only rank when a longer token is present. No excerpt is filled in (see <see cref="GetExcerptsAsync"/>).
-    /// Recycle-bin documents are left out unless <paramref name="includeRecycleBin"/> is set.
+    /// Recycle-bin documents are left out unless <paramref name="includeRecycleBin"/> is set, and so
+    /// is everything on or below an <paramref name="excluded"/> path (case-insensitive).
     /// Results must pass the ACL filter before they are exposed.
     /// </summary>
     Task<List<FileDocument>> SearchAsync(
         IReadOnlyList<string> tokens, string? shareName, string? pathPrefix,
-        int offset, int limit, bool includeRecycleBin = false, CancellationToken ct = default);
+        int offset, int limit, bool includeRecycleBin = false, CancellationToken ct = default,
+        IReadOnlyCollection<SearchExclusionEntry>? excluded = null);
 
     /// <summary>
     /// Unmarked content excerpts around the first content match of any token, keyed by document

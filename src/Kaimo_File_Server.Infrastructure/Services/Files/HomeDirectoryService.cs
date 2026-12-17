@@ -50,7 +50,8 @@ public sealed class HomeDirectoryService(
     IShareLinkRepository shareLinks,
     IFileChangeLogRepository changeLog,
     ILogger<HomeDirectoryService> logger,
-    SharePoolMoveService? poolMove = null)
+    SharePoolMoveService? poolMove = null,
+    ISearchExclusionRepository? searchExclusions = null)
 {
     /// <summary>Name of the home-folder share, identical on every transport.</summary>
     public const string ShareName = "users";
@@ -290,6 +291,8 @@ public sealed class HomeDirectoryService(
                 await acls.DeleteAsync(entry.Id);
 
         await versions.DeletePathAsync(share.Id, home);
+        if (searchExclusions != null)
+            await searchExclusions.DeletePathAsync(share.Id, home);
         await changeLog.AppendAsync(new FileChangeLogEntry
         {
             ShareId = share.Id,

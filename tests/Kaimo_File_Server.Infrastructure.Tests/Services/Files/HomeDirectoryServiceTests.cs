@@ -44,6 +44,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
     private readonly AclService _aclService;
     private readonly Mock<IManagementAuthService> _mgmt = new();
     private readonly Mock<IUserRepository> _userRepo = new();
+    private readonly Mock<ISearchExclusionRepository> _exclusions = new();
 
     public HomeDirectoryServiceTests()
     {
@@ -145,7 +146,8 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
             versions.Object, links.Object, changes.Object,
             NullLogger<HomeDirectoryService>.Instance,
             new SharePoolMoveService(shares.Object, new ShareLockManager(), NullLogger<SharePoolMoveService>.Instance)
-            { DisableGracePeriod = TimeSpan.Zero })
+            { DisableGracePeriod = TimeSpan.Zero },
+            _exclusions.Object)
         {
             // The temp folder lies on the root filesystem on Linux CI runners, which the real
             // check would report as "pool volume missing". Tests opt in to that case explicitly.
@@ -326,6 +328,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
         Assert.False(File.Exists(Path.Combine(aliceDir, "docs", "a.txt")));
         Assert.Equal([bobLink], _links);
         Assert.Contains(aliceHome, _deletedVersionPaths);
+        _exclusions.Verify(e => e.DeletePathAsync(_shares.Single().Id, aliceHome), Times.Once);
         Assert.Contains(_changes, c => c.Path == aliceHome && c.ChangeType == FileChangeType.Deleted);
         // Alice still has an enabled home, so she gets a fresh empty one with her access restored.
         Assert.True(Directory.Exists(aliceDir));

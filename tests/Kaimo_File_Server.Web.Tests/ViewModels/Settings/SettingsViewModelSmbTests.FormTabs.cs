@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
+using Bunit.TestDoubles;
 using Kaimo_File_Server.Core.Services;
 using Kaimo_File_Server.Core.Storage;
 using Kaimo_File_Server.Web.Components.Pages.Settings.Components;
@@ -31,6 +32,7 @@ public partial class SettingsViewModelSmbTests
         ctx.Services.AddSingleton(new AssetProvider(env.Object));
         ctx.Services.AddSingleton(new DateFormatService(h.Config.Object));
         ctx.Services.AddSingleton(TimeProvider.System);
+        ctx.ComponentFactories.AddStub<SearchExclusionsAdmin>();
         return ctx;
     }
 

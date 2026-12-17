@@ -16729,6 +16729,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Hide items from everyone’s search.
+        /// </summary>
+        public static string Web_Perm_ManageSearchExclusions {
+            get {
+                return ResourceManager.GetString("Web_Perm_ManageSearchExclusions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Manage share links.
         /// </summary>
         public static string Web_Perm_ManageShareLinks {
@@ -17107,6 +17116,51 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Hidden from search for everyone by an administrator.
+        /// </summary>
+        public static string Web_Properties_HiddenByAdmin {
+            get {
+                return ResourceManager.GetString("Web_Properties_HiddenByAdmin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden via folder “{0}”.
+        /// </summary>
+        public static string Web_Properties_HiddenVia {
+            get {
+                return ResourceManager.GetString("Web_Properties_HiddenVia", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide from search for everyone.
+        /// </summary>
+        public static string Web_Properties_HideForEveryone {
+            get {
+                return ResourceManager.GetString("Web_Properties_HideForEveryone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide from my search.
+        /// </summary>
+        public static string Web_Properties_HideForMe {
+            get {
+                return ResourceManager.GetString("Web_Properties_HideForMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only search results change; the item stays available. “Hidden” in the search bar still finds it..
+        /// </summary>
+        public static string Web_Properties_HideHint {
+            get {
+                return ResourceManager.GetString("Web_Properties_HideHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Item ID.
         /// </summary>
         public static string Web_Properties_ItemId {
@@ -17148,6 +17202,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Properties_Owner {
             get {
                 return ResourceManager.GetString("Web_Properties_Owner", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search.
+        /// </summary>
+        public static string Web_Properties_Search {
+            get {
+                return ResourceManager.GetString("Web_Properties_Search", resourceCulture);
             }
         }
         
@@ -17917,11 +17980,92 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Exclude from search.
+        /// </summary>
+        public static string Web_Search_Exclude {
+            get {
+                return ResourceManager.GetString("Web_Search_Exclude", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exclude.
+        /// </summary>
+        public static string Web_Search_ExcludeConfirm {
+            get {
+                return ResourceManager.GetString("Web_Search_ExcludeConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to “{0}” is hidden from your search.
+        /// </summary>
+        public static string Web_Search_Excluded {
+            get {
+                return ResourceManager.GetString("Web_Search_Excluded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is permanent: the item no longer shows up in your search results until you include it again, in its properties in the file browser or in your profile under Search. A hidden folder hides everything inside it. “Hidden” in the search bar still finds it. Only your own search is affected..
+        /// </summary>
+        public static string Web_Search_ExcludeHint {
+            get {
+                return ResourceManager.GetString("Web_Search_ExcludeHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You have hidden the maximum number of items. Include some again first..
+        /// </summary>
+        public static string Web_Search_ExcludeLimit {
+            get {
+                return ResourceManager.GetString("Web_Search_ExcludeLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exclude “{0}” from search?.
+        /// </summary>
+        public static string Web_Search_ExcludeTitle {
+            get {
+                return ResourceManager.GetString("Web_Search_ExcludeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Show hits of this share.
         /// </summary>
         public static string Web_Search_ExpandShare {
             get {
                 return ResourceManager.GetString("Web_Search_ExpandShare", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to file.
+        /// </summary>
+        public static string Web_Search_GoToFile {
+            get {
+                return ResourceManager.GetString("Web_Search_GoToFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden.
+        /// </summary>
+        public static string Web_Search_Hidden {
+            get {
+                return ResourceManager.GetString("Web_Search_Hidden", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden for everyone.
+        /// </summary>
+        public static string Web_Search_HiddenForEveryone {
+            get {
+                return ResourceManager.GetString("Web_Search_HiddenForEveryone", resourceCulture);
             }
         }
         
@@ -17976,6 +18120,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Search_NoResults {
             get {
                 return ResourceManager.GetString("Web_Search_NoResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open file.
+        /// </summary>
+        public static string Web_Search_OpenFile {
+            get {
+                return ResourceManager.GetString("Web_Search_OpenFile", resourceCulture);
             }
         }
         
@@ -18084,6 +18237,105 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Search_ShowAll {
             get {
                 return ResourceManager.GetString("Web_Search_ShowAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden.
+        /// </summary>
+        public static string Web_Search_ShowHidden {
+            get {
+                return ResourceManager.GetString("Web_Search_ShowHidden", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show hidden items: recycle bin and items hidden from search.
+        /// </summary>
+        public static string Web_Search_ShowHiddenOff {
+            get {
+                return ResourceManager.GetString("Web_Search_ShowHiddenOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden items are shown (recycle bin, items hidden from search). Click to hide them.
+        /// </summary>
+        public static string Web_Search_ShowHiddenOn {
+            get {
+                return ResourceManager.GetString("Web_Search_ShowHiddenOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing hidden..
+        /// </summary>
+        public static string Web_SearchExclusions_Empty {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide recycle bins again.
+        /// </summary>
+        public static string Web_SearchExclusions_HideRecycleBins {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_HideRecycleBins", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These files and folders do not show up in your search results; a folder hides everything inside it. “Hidden” in the search bar still finds them. Hide more items with right click → Exclude from search on the search results page, or in the item’s properties in the file browser..
+        /// </summary>
+        public static string Web_SearchExclusions_Info {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_Info", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recycle bins (all shares).
+        /// </summary>
+        public static string Web_SearchExclusions_RecycleBins {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_RecycleBins", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recycle bins are included in your search..
+        /// </summary>
+        public static string Web_SearchExclusions_RecycleBinsOff {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_RecycleBinsOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show in search again.
+        /// </summary>
+        public static string Web_SearchExclusions_Remove {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_Remove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to “{0}” shows up in search again.
+        /// </summary>
+        public static string Web_SearchExclusions_Removed {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_Removed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden from search.
+        /// </summary>
+        public static string Web_SearchExclusions_Title {
+            get {
+                return ResourceManager.GetString("Web_SearchExclusions_Title", resourceCulture);
             }
         }
         
@@ -21972,6 +22224,24 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Settings_Search_Toggle {
             get {
                 return ResourceManager.GetString("Web_Settings_Search_Toggle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Files and folders that nobody finds in the search by default, in the shares you manage. Hide more in the item’s properties in the file browser. Users still find them with “Hidden” in the search bar..
+        /// </summary>
+        public static string Web_Settings_SearchExclusions_Description {
+            get {
+                return ResourceManager.GetString("Web_Settings_SearchExclusions_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden from search for everyone.
+        /// </summary>
+        public static string Web_Settings_SearchExclusions_Title {
+            get {
+                return ResourceManager.GetString("Web_Settings_SearchExclusions_Title", resourceCulture);
             }
         }
         

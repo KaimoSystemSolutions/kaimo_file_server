@@ -9,9 +9,19 @@ namespace Kaimo_File_Server.Web.Controllers.Api;
 /// <param name="ShareId">Optional: restrict the search to one share.</param>
 /// <param name="Path">Optional share-relative folder (requires <paramref name="ShareId"/>): that folder and below.</param>
 /// <param name="Limit">Maximum number of hits (1–50, default 25).</param>
-/// <param name="IncludeRecycleBin">Optional: also return recycle-bin contents (default false; always on when <paramref name="Path"/> lies in a recycle bin).</param>
+/// <param name="IncludeRecycleBin">
+/// Former recycle-bin switch, still honored: reveals recycle-bin contents only, never search
+/// exclusions (older apps ignore <see cref="SearchHitDto.Hidden"/>). <paramref name="IncludeHidden"/> wins.
+/// </param>
+/// <param name="IncludeHidden">
+/// Optional "Show hidden" (default false): also return what the caller's search hides by default —
+/// recycle-bin contents and the caller's own and everyone's search exclusions. Each such hit says why
+/// in <see cref="SearchHitDto.Hidden"/>. A <paramref name="Path"/> inside a recycle bin or a hidden
+/// folder always shows its contents.
+/// </param>
 public sealed record SearchRequestDto(
-    string? Q, Guid? ShareId = null, string? Path = null, int? Limit = null, bool? IncludeRecycleBin = null);
+    string? Q, Guid? ShareId = null, string? Path = null, int? Limit = null, bool? IncludeRecycleBin = null,
+    bool? IncludeHidden = null);
 
 /// <summary>One piece of a highlight snippet; <c>Highlighted</c> marks the matched text.</summary>
 public sealed record SnippetSegmentDto(string Text, bool Highlighted);
@@ -32,6 +42,20 @@ public sealed record SearchHitDto(
     long Size,
     IReadOnlyList<SnippetSegmentDto> Snippet)
 {
+    /// <summary>
+    /// Why the hit is hidden by default (only with <c>includeHidden</c>): <c>recycleBin</c>,
+    /// <c>own</c> (the caller hid it) or <c>everyone</c> (an administrator hid it); null when visible.
+    /// </summary>
+    public string? Hidden { get; init; }
+
+    internal static string? HiddenName(SearchHiddenReason reason) => reason switch
+    {
+        SearchHiddenReason.RecycleBin => "recycleBin",
+        SearchHiddenReason.Own => "own",
+        SearchHiddenReason.Everyone => "everyone",
+        _ => null
+    };
+
     public static SearchHitDto From(FileDocument d, Guid shareId, string shareName) => new(
         shareId,
         shareName,
@@ -44,5 +68,8 @@ public sealed record SearchHitDto(
         // render HTML, so user-controlled names/content cannot inject anything.
         SearchSnippet.Split(d.HighlightSnippet)
             .Select(s => new SnippetSegmentDto(s.Text, s.Highlighted))
-            .ToList());
+            .ToList())
+    {
+        Hidden = HiddenName(d.HiddenReason)
+    };
 }

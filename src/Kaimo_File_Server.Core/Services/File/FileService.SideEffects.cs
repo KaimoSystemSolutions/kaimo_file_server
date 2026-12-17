@@ -90,6 +90,12 @@ public partial class FileService
         try { await _acl.DeleteAclAsync(_shareId, relativePath); }
         catch (Exception ex) { failures.Add(ex); }
 
+        if (_searchExclusions != null)
+        {
+            try { await _searchExclusions.DeletePathAsync(_shareId, relativePath); }
+            catch (Exception ex) { failures.Add(ex); }
+        }
+
         if (isDirectory && _mountGuard != null)
         {
             try { await _mountGuard.DetachAsync(_shareId, relativePath); }
@@ -133,6 +139,13 @@ public partial class FileService
 
         try { await _acl.RenameAclPathAsync(_shareId, oldRelativePath, newRelativePath); }
         catch (Exception ex) { failures.Add(ex); }
+
+        // Search exclusions follow the item like its ACL (a move into the recycle bin included).
+        if (_searchExclusions != null)
+        {
+            try { await _searchExclusions.RenamePathAsync(_shareId, oldRelativePath, newRelativePath); }
+            catch (Exception ex) { failures.Add(ex); }
+        }
 
         if (_versionService != null)
         {

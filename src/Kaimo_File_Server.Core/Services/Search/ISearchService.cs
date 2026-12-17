@@ -34,8 +34,10 @@ public interface ISearchService
     /// share-relative folder path), only that folder and everything below it. Both
     /// null (the default) keeps the original global-across-all-shares behavior.
     ///
-    /// Recycle-bin contents are indexed but only returned when
-    /// <paramref name="includeRecycleBin"/> is set (or the scope itself lies inside a recycle bin).
+    /// Hidden items are left out unless <paramref name="includeHidden"/> is set ("Show hidden"): the
+    /// user's own and everyone's search exclusions, and recycle-bin contents (indexed, hidden unless
+    /// the user opted out). A scope inside a recycle bin or a hidden folder shows its contents.
+    /// With <paramref name="includeHidden"/> the hits carry <see cref="FileDocument.HiddenReason"/>.
     ///
     /// <paramref name="maxHits"/> is the number of readable hits collected before paging stops
     /// (null = the backend default of 50; capped by the raw scan limit). A result of at least
@@ -44,7 +46,7 @@ public interface ISearchService
     Task<List<FileDocument>> SearchAsync(
         string searchText, UserContext user,
         string? shareName = null, string? pathPrefix = null,
-        CancellationToken ct = default, bool includeRecycleBin = false, int? maxHits = null);
+        CancellationToken ct = default, bool includeHidden = false, int? maxHits = null);
 
     Task InitializeAsync(CancellationToken ct = default);
 }

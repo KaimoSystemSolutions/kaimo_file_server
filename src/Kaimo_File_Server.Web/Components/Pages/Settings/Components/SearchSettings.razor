@@ -64,6 +64,8 @@
     }
 </div>
 
+<SearchExclusionsAdmin />
+
 <SaveBanner Dirty="@VM.IsFormDirty(SettingsForm.Search)"
             ShowOffLegend="@VM.HasSwitchedOff(SettingsForm.Search)"
             OnSave="() => VM.SaveFormAsync(SettingsForm.Search)"

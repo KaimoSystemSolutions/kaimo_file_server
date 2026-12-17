@@ -222,10 +222,17 @@ public sealed partial class LocalIndexSearchService : ISearchService
     //  Search — ACL is mandatory before any result is returned
     // ══════════════════════════════════════════
 
-    public async Task<List<FileDocument>> SearchAsync(
+    public Task<List<FileDocument>> SearchAsync(
         string searchText, UserContext user,
         string? shareName = null, string? pathPrefix = null,
         CancellationToken ct = default, bool includeRecycleBin = false, int? maxHits = null)
+        => SearchAsync(searchText, user, shareName, pathPrefix, ct, includeRecycleBin, maxHits, []);
+
+    /// <summary>As above, leaving everything on or below an <paramref name="excluded"/> path out.</summary>
+    public async Task<List<FileDocument>> SearchAsync(
+        string searchText, UserContext user, string? shareName, string? pathPrefix,
+        CancellationToken ct, bool includeRecycleBin, int? maxHits,
+        IReadOnlyCollection<SearchExclusionEntry> excluded)
     {
         // Fail closed: no user context means no results, ever.
         if (user is null)
@@ -240,7 +247,8 @@ public sealed partial class LocalIndexSearchService : ISearchService
         // Rank once: every further page would sort all matches again. Then walk the ranked hits
         // until enough readable ones are collected, so matches the user may not read cannot
         // crowd out the ones they may.
-        var ranked = await _index.SearchAsync(tokens, shareName, pathPrefix, 0, SearchLimits.MaxRawScan, includeRecycleBin, ct);
+        var ranked = await _index.SearchAsync(
+            tokens, shareName, pathPrefix, 0, SearchLimits.MaxRawScan, includeRecycleBin, ct, excluded);
         var wanted = SearchLimits.VisibleHits(maxHits);
         var allowed = new List<FileDocument>();
         foreach (var page in ranked.Chunk(RawFetchSize))

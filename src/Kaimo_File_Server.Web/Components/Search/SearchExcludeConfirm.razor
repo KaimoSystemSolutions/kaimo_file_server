@@ -1,0 +1,66 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Services.Search
+@using Kaimo_File_Server.Search
+@using Kaimo_File_Server.Web.Services.Search
+@using Kaimo_File_Server.Web.Services.Ui
+@inject SearchHitExclusions Exclusions
+@inject ToastService Toasts
+
+@* "Exclude from search" for a search hit: warns that it is permanent until included again, then
+   hides the item from the user's own search. *@
+@if (_target is { } target)
+{
+    <div class="modal-backdrop" @onclick="Close">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="search-exclude-title"
+             @onclick:stopPropagation="true">
+            <h2 class="modal-title" id="search-exclude-title">@string.Format(Resources.Web_Search_ExcludeTitle, target.Name)</h2>
+            <p class="modal-text">@Resources.Web_Search_ExcludeHint</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" @onclick="Close">@Resources.Web_Button_Cancel</button>
+                <button type="button" class="btn-primary" disabled="@_busy" @onclick="ConfirmAsync">@Resources.Web_Search_ExcludeConfirm</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Raised after the item was hidden (the caller refreshes its results).</summary>
+    [Parameter] public EventCallback<SearchExcludeTarget> OnExcluded { get; set; }
+
+    private SearchExcludeTarget? _target;
+    private bool _busy;
+
+    public void Open(SearchExcludeTarget target)
+    {
+        _target = target;
+        StateHasChanged();
+    }
+
+    private void Close() => _target = null;
+
+    private async Task ConfirmAsync()
+    {
+        if (_target is not { } target)
+            return;
+        _busy = true;
+        try
+        {
+            var result = await Exclusions.HideForMeAsync(target);
+            switch (result)
+            {
+                case SearchExclusionResult.Ok or SearchExclusionResult.Unchanged:
+                    Toasts.Show(string.Format(Resources.Web_Search_Excluded, target.Name), ToastType.Success);
+                    _target = null;
+                    await OnExcluded.InvokeAsync(target);
+                    break;
+                case SearchExclusionResult.LimitReached:
+                    Toasts.Show(Resources.Web_Search_ExcludeLimit, ToastType.Error);
+                    break;
+                default:
+                    Toasts.Show(Resources.Web_Error_SaveFailed, ToastType.Error);
+                    break;
+            }
+        }
+        finally { _busy = false; }
+    }
+}

@@ -209,11 +209,19 @@ its own link settings to SMB access.
 
 - Search terms are used only in `match` queries (Elasticsearch) or as bound parameters with escaped
   LIKE wildcards (local index), never spliced into a query, and are not logged.
-- Recycle-bin documents (any `.RECYCLE_BIN` segment) are left out unless the caller asks for them
-  (`includeRecycleBin`, e.g. in the REST body) or the folder scope itself lies in a recycle bin. The
-  web search bar always fetches them and its recycle-bin toggle only filters the shown hits, so it
-  switches the results live without another query. Elasticsearch filters with a `regexp` `must_not` on
-  `sharePath`, the local index with a case-insensitive regex on `SharePath`.
+- **Hidden items** are left out at query time; the index stays complete. Hidden are recycle-bin
+  documents (any `.RECYCLE_BIN` segment, unless the user switched that off: `users.SearchHidesRecycleBin`)
+  and the user's **search exclusions** (`search_exclusions`: per-user rows, and rows with a null
+  `UserId` an administrator set for everyone, permission `ManageSearchExclusions`). `SearchServiceRouter`
+  loads the user's set (`ISearchExclusionRepository.GetSetForUserAsync`) and pushes it into the engine
+  query, so hidden hits never use up the hit cap: Elasticsearch adds `must_not` share/path term and
+  prefix filters, the local index a `NOT EXISTS` over two bound arrays (case-insensitive), the filename
+  walk skips those folders. `SearchHiddenFilter` then marks each hit's `HiddenReason` and drops hidden
+  ones, as a safety net. "Show hidden" (`includeHidden`, REST `includeHidden`, the web search bar's
+  eye switch, never persisted) returns them with their reason. A folder scope inside a recycle bin or
+  a hidden folder shows its contents.
+- An exclusion follows its item: `FileService` rebases it on rename/move (also into the recycle bin)
+  and drops it on a permanent delete, for every transport. Share and user deletes cascade.
 - Raw hits are ACL-filtered in pages (`SearchLimits`): paging stops after 50 readable hits or 1,000
   scanned raw hits, so restrictive ACLs do not produce an empty first page.
 - Results carry share, share-relative path, name, type, size and highlighted snippet segments, never

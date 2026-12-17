@@ -3,6 +3,7 @@ using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Logging;
+using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Acl;
 using Kaimo_File_Server.Core.Services.Search;
@@ -28,6 +29,7 @@ public partial class FileService : IFileService
     private readonly ICloudSyncOperationCoordinator? _cloudSyncOperations;
     private readonly IFileChangeLog? _changeLog;
     private readonly ICloudAccessMountGuard? _mountGuard;
+    private readonly ISearchExclusionRepository? _searchExclusions;
     private readonly ILogger<FileService> _logger;
     private readonly Guid _shareId;
     // ShareDefinition.RecycleRootDepth: where reserved namespaces and the recycle bin live.
@@ -46,9 +48,11 @@ public partial class FileService : IFileService
     ICloudSyncOperationCoordinator? cloudSyncOperations = null,
     IFileChangeLog? changeLog = null,
     int recycleRootDepth = 0,
-    ICloudAccessMountGuard? mountGuard = null)
+    ICloudAccessMountGuard? mountGuard = null,
+    ISearchExclusionRepository? searchExclusions = null)
     {
         _mountGuard = mountGuard;
+        _searchExclusions = searchExclusions;
         _recycleRootDepth = recycleRootDepth;
         _storage = storage;
         _acl = acl;

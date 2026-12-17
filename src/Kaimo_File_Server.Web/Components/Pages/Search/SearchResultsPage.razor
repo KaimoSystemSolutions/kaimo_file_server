@@ -192,10 +192,9 @@ else
 
                     <span class="search-tree-name">@node.Name</span>
 
-                    @if (node.Hit is { } hit && ShareEntryPolicy.IsRecycleBinPath(hit.SharePath))
+                    @if (node.Hit is { } hit)
                     {
-                        <StatusBadge Tone="StatusTone.Neutral" ShowDot="false" Class="search-tree-badge"
-                                     Label="@Resources.Web_Search_RecycleBin" />
+                        <SearchHitBadges Hit="hit" Class="search-tree-badge" />
                     }
 
                     <span class="search-tree-meta">
@@ -238,5 +237,6 @@ else
     </div>
 }
 
+<SearchExcludeConfirm @ref="_excludeConfirm" OnExcluded="OnExcludedAsync" />
 <FilePreview @ref="_sharePreview" VM="_shareBrowser" />
 <FilePreview @ref="_homePreview" VM="_homeBrowser" />

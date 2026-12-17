@@ -54,7 +54,7 @@ public partial class GlobalSearch
 
     private void MirrorResultsScope()
     {
-        _includeRecycleBin = _resultsRequest?.IncludeRecycleBin ?? _includeRecycleBin;
+        _includeHidden = _resultsRequest?.IncludeHidden ?? _includeHidden;
         _scope = _lastScope = _resultsRequest is { IsGlobal: false } ? ScopeResults : ScopeGlobal;
     }
 
@@ -76,7 +76,7 @@ public partial class GlobalSearch
         if (_user is null || targets.Count == 0 || _searchQuery.Length < 2)
             return;
         // _resultsRequest keeps the page's original scope, so its option stays selectable.
-        ResultsCoordinator.Ask(SearchResultsRequest.Create(_searchQuery, targets, _includeRecycleBin, _user.User.Id));
+        ResultsCoordinator.Ask(SearchResultsRequest.Create(_searchQuery, targets, _includeHidden, _user.User.Id));
     }
 
     private string ResultsScopeLabel => _resultsRequest?.Describe(Text("Web_Search_AllShares", "All shares")) ?? "";
@@ -86,7 +86,7 @@ public partial class GlobalSearch
     {
         if (!_collapsedShares.Remove(share))
             _collapsedShares.Add(share);
-        ApplyRecycleBinFilter();
+        RegroupHits();
     }
 
     private int TotalFileHits => _groups.Sum(g => g.Total);
@@ -120,7 +120,7 @@ public partial class GlobalSearch
     /// </summary>
     private void ShowAllResults(SearchResultsTarget? focus = null)
     {
-        var request = SearchResultsRequest.Create(_searchQuery, ResolvePlan().Targets, _includeRecycleBin, _user!.User.Id)
+        var request = SearchResultsRequest.Create(_searchQuery, ResolvePlan().Targets, _includeHidden, _user!.User.Id)
             with { Focus = focus };
         _dropdownVisible = false;
         ResetResults();

@@ -84,7 +84,7 @@ public partial class GlobalSearch : IDisposable
     private bool _isSearching;
     // Include recycle-bin contents (toggle inside the search bar). Off by default so deleted
     // files do not crowd the results; searching inside a recycle bin always includes them.
-    private bool _includeRecycleBin;
+    private bool _includeHidden;
     private CancellationTokenSource? _searchCts;
 
     // Same cap as the client API: in filename-fallback mode a search holds one of the
@@ -358,23 +358,20 @@ public partial class GlobalSearch : IDisposable
         await RefocusSearchAsync();
     }
 
-    // Live: re-filters the hits already fetched; a running search applies the new state when done.
-    private void ToggleRecycleBin()
+    // Searches again: hidden items are left out by the server (so they never crowd the hit cap),
+    // not filtered here. Never persisted: every visit starts with hidden items left out.
+    private async Task ToggleHidden()
     {
-        _includeRecycleBin = !_includeRecycleBin;
-        ApplyRecycleBinFilter();
-        if (_onResultsPage && _searchQuery.Length >= 2)
-            ForwardToResultsPage(ResolvePlan().Targets);
-        if (_searchQuery.Length >= 2)
-            _dropdownVisible = true;
+        _includeHidden = !_includeHidden;
+        if (_searchQuery.Length < 2)
+            return;
+        _dropdownVisible = true;
+        await RunSearchNow();
     }
 
-    private string RecycleToggleTitle => _includeRecycleBin
-        ? Text("Web_Search_RecycleBinIncluded", "Recycle bin contents are included — click to exclude them")
-        : Text("Web_Search_RecycleBinExcluded", "Include recycle bin contents");
-
-    // Web hits are relative to the share (or to the own home), so the share-root rule applies.
-    private static bool IsInRecycleBin(FileDocument hit) => ShareEntryPolicy.IsRecycleBinPath(hit.SharePath);
+    private string HiddenToggleTitle => _includeHidden
+        ? Resources.Web_Search_ShowHiddenOn
+        : Resources.Web_Search_ShowHiddenOff;
 
     // The bin root gets the trash icon like in the file browser. Only the root can be named
     // ".RECYCLE_BIN" here: dot-folders inside it are never indexed (ShareEntryPolicy.IsExcludedFromSearch).
@@ -450,10 +447,9 @@ public partial class GlobalSearch : IDisposable
         }
 
         // Several picked shares are searched concurrently (the search service is a shared
-        // singleton, safe for parallel calls). Always fetched with the recycle bin; the toggle
-        // only filters the display, so it switches the results live without another round trip.
+        // singleton, safe for parallel calls).
         var perTarget = await Task.WhenAll(plan.Targets.Select(t =>
-            SearchService.SearchAsync(_searchQuery, _user, t.Share, t.Sub, token, includeRecycleBin: true)));
+            SearchService.SearchAsync(_searchQuery, _user, t.Share, t.Sub, token, _includeHidden)));
         // Home folders are found by their owner's username (their real name is a GUID); listed first.
         var homes = await HomeSearch.FindAsync(_searchQuery, _user, plan.Targets);
         _homeLabels = homes.Labels;
@@ -479,30 +475,23 @@ public partial class GlobalSearch : IDisposable
         _hitsCapped = virtualShareId is null && perTarget.Any(hits => hits.Count >= SearchLimits.MinVisibleHits);
         _hitsVirtualShareId = virtualShareId;
         _hitsVirtualRouteBase = virtualShareId is null ? null : _virtualRouteBase;
-        ApplyRecycleBinFilter();
+        RegroupHits();
         _destResults = dests.Take(plan.DestLimit).ToList();
         _isSearching = false;
     }
 
     /// <summary>
-    /// Derives the shown file hits from the fetched ones: recycle-bin hits only while the toggle
-    /// is on (or the folder scope lies in a recycle bin), grouped by share with at most
+    /// Derives the shown file hits from the fetched ones (the server already left hidden items
+    /// out unless "Show hidden" is on), grouped by share with at most
     /// <see cref="MaxHitsPerShare"/> each and none for a collapsed share. <c>_fileResults</c> is
     /// the flat display order, so the keyboard index matches the dropdown.
     /// </summary>
-    private void ApplyRecycleBinFilter()
+    private void RegroupHits()
     {
-        bool showBin = _includeRecycleBin || IsRecycleBinScope;
-        _groups = SearchHitGroups.Build(
-            _allFileHits.Where(f => showBin || !IsInRecycleBin(f)), MaxHitsPerShare, _collapsedShares);
+        _groups = SearchHitGroups.Build(_allFileHits, MaxHitsPerShare, _collapsedShares);
         _fileResults = _groups.SelectMany(g => g.Shown).ToList();
         _activeIndex = -1;
     }
-
-    // Searching inside a recycle bin always shows its contents (same rule as the router).
-    private bool IsRecycleBinScope =>
-        _scope == ScopeFolder
-        && _contextSubPath.Split('/').Any(s => s.Equals(ShareEntryPolicy.RecycleBinName, StringComparison.OrdinalIgnoreCase));
 
     // Name-walk limit of a virtual share (no index to rank against).
     private const int MaxShownFileHits = 8;
@@ -590,10 +579,20 @@ public partial class GlobalSearch : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_revealActive)
-            return;
-        _revealActive = false;
-        try { await JS.InvokeVoidAsync("kaimoGlobalSearch.revealActive"); } catch (JSDisconnectedException) { }
+        try
+        {
+            if (_menuHit is not null && _menuNeedsReposition)
+            {
+                _menuNeedsReposition = false;
+                // Keeps a menu opened near the viewport edge fully on screen (same helper as the browser).
+                await JS.InvokeVoidAsync("contextMenu.reposition", _menuRef);
+            }
+            if (!_revealActive)
+                return;
+            _revealActive = false;
+            await JS.InvokeVoidAsync("kaimoGlobalSearch.revealActive");
+        }
+        catch (JSDisconnectedException) { }
     }
 
     // Focus-within tracking so moving focus between the input and the scope picker

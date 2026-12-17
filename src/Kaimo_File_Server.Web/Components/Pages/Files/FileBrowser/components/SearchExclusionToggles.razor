@@ -1,0 +1,119 @@
+@using Kaimo_File_Server.Core.Domain.Identity
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Repositories.Identity
+@using Kaimo_File_Server.Core.Services.Search
+@using Kaimo_File_Server.Web.Services.Ui
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ISearchExclusionService Exclusions
+@inject IUserContextFactory UserContexts
+@inject AuthenticationStateProvider AuthState
+@inject ToastService Toasts
+
+@*
+    Properties dialog → "Search": hide the item from the own search, and (with
+    ManageSearchExclusions for the share or its department) from everyone's. A folder above that
+    is hidden, or an administrator's exclusion, keeps the own toggle on and locked with a hint.
+    Each switch saves at once.
+*@
+@if (_state is { } state)
+{
+    <div class="properties-search">
+        <div class="properties-search-title">@Resources.Web_Properties_Search</div>
+
+        <div class="toggle-row">
+            <span>
+                @Resources.Web_Properties_HideForMe
+                @if (OwnLockHint(state) is { } hint)
+                {
+                    <small class="form-hint">@hint</small>
+                }
+            </span>
+            <label class="toggle-switch">
+                <input type="checkbox" checked="@Shown(false, state.HiddenForMe || state.OwnLocked)" disabled="@(_busy || state.OwnLocked)"
+                       aria-label="@Resources.Web_Properties_HideForMe" @onchange="e => SetAsync(forEveryone: false, e.Value is true)" />
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        @if (state.CanManageEveryone)
+        {
+            <div class="toggle-row">
+                <span>
+                    @Resources.Web_Properties_HideForEveryone
+                    @if (state.HiddenForEveryoneVia is { } via)
+                    {
+                        <small class="form-hint">@string.Format(Resources.Web_Properties_HiddenVia, NameOf(via))</small>
+                    }
+                </span>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked="@Shown(true, state.HiddenForEveryone || state.EveryoneLocked)" disabled="@(_busy || state.EveryoneLocked)"
+                           aria-label="@Resources.Web_Properties_HideForEveryone" @onchange="e => SetAsync(forEveryone: true, e.Value is true)" />
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        }
+
+        <small class="form-hint">@Resources.Web_Properties_HideHint</small>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ShareId { get; set; }
+    /// <summary>Share-relative path of the item (for a home: including the home folder).</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter] public bool IsDirectory { get; set; }
+
+    private UserContext? _user;
+    private SearchExclusionState? _state;
+    private bool _busy;
+    // The clicked value while it is being saved. Blazor patches the DOM only where the render
+    // tree changed: rendering the click and then the stored value makes a refused change switch
+    // back, instead of the browser keeping the click when the stored value never changed.
+    private (bool ForEveryone, bool Hidden)? _pending;
+
+    private bool Shown(bool forEveryone, bool stored)
+        => _pending is { } p && p.ForEveryone == forEveryone ? p.Hidden : stored;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _user ??= await CurrentUserAsync();
+        _state = _user is null ? null : await Exclusions.GetStateAsync(_user, ShareId, Path);
+    }
+
+    private async Task SetAsync(bool forEveryone, bool hidden)
+    {
+        if (_user is null) return;
+        _busy = true;
+        _pending = (forEveryone, hidden);
+        try
+        {
+            var result = forEveryone
+                ? await Exclusions.SetHiddenForEveryoneAsync(_user, ShareId, Path, IsDirectory, hidden)
+                : await Exclusions.SetHiddenForMeAsync(_user, ShareId, Path, IsDirectory, hidden);
+            if (result == SearchExclusionResult.LimitReached)
+                Toasts.Show(Resources.Web_Search_ExcludeLimit, ToastType.Error);
+            else if (result is not (SearchExclusionResult.Ok or SearchExclusionResult.Unchanged))
+                Toasts.Show(Resources.Web_Error_SaveFailed, ToastType.Error);
+            _state = await Exclusions.GetStateAsync(_user, ShareId, Path);
+        }
+        finally
+        {
+            _busy = false;
+            _pending = null;
+        }
+    }
+
+    private static string? OwnLockHint(SearchExclusionState state)
+        => state.HiddenForEveryone || state.HiddenForEveryoneVia is not null
+            ? Resources.Web_Properties_HiddenByAdmin
+            : state.HiddenForMeVia is { } via ? string.Format(Resources.Web_Properties_HiddenVia, NameOf(via)) : null;
+
+    // The folder's name only: a home path would otherwise show the home folder's GUID.
+    private static string NameOf(string path) => path.Length == 0 ? "/" : path[(path.LastIndexOf('/') + 1)..];
+
+    private async Task<UserContext?> CurrentUserAsync()
+    {
+        var name = (await AuthState.GetAuthenticationStateAsync()).User.Identity?.Name;
+        return string.IsNullOrEmpty(name) ? null : await UserContexts.CreateByUsernameAsync(name);
+    }
+}

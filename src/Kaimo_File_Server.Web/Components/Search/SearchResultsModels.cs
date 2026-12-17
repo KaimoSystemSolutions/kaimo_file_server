@@ -17,7 +17,7 @@ public sealed record SearchResultsTarget(string? Share, string Path);
 /// enforces the ACLs, so a forged state cannot widen what a user sees.
 /// </summary>
 public sealed record SearchResultsRequest(
-    string Query, IReadOnlyList<SearchResultsTarget> Targets, bool IncludeRecycleBin,
+    string Query, IReadOnlyList<SearchResultsTarget> Targets, bool IncludeHidden,
     SearchResultsTarget? Focus = null)
 {
     public const string Route = "/search";
@@ -29,10 +29,10 @@ public sealed record SearchResultsRequest(
     /// <param name="targets">Search targets as (share, sub path) in server terms; a null share means all shares.</param>
     /// <param name="focus">The share/folder to open and highlight on the page (from "n more in …").</param>
     public static SearchResultsRequest Create(string query, IEnumerable<(string? Share, string Sub)> targets,
-        bool includeRecycleBin, Guid userId, (string Share, string Sub)? focus = null)
+        bool includeHidden, Guid userId, (string Share, string Sub)? focus = null)
         => new(query,
             targets.Select(t => t.Share is null ? new SearchResultsTarget(null, "") : ToWeb(t.Share, t.Sub, userId)).ToList(),
-            includeRecycleBin,
+            includeHidden,
             focus is { } f ? ToWeb(f.Share, f.Sub, userId) : null);
 
     /// <summary>The targets in server terms for <c>ISearchService</c>.</summary>

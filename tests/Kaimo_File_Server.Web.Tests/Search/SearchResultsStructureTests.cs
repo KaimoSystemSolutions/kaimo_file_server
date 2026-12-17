@@ -165,7 +165,7 @@ public sealed class SearchResultsStructureTests
 
         Assert.NotNull(parsed);
         Assert.Equal("a&b ü", parsed!.Query);
-        Assert.True(parsed.IncludeRecycleBin);
+        Assert.True(parsed.IncludeHidden);
         Assert.Equal([new SearchResultsTarget("docs", "a/b"), new SearchResultsTarget("x", "")], parsed.Targets);
         Assert.Equal(new SearchResultsTarget("docs", "a/b"), parsed.Focus);
     }

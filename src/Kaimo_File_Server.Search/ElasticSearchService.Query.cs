@@ -3,6 +3,7 @@ using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Services.Search;
 
 namespace Kaimo_File_Server.Search;
 
@@ -12,10 +13,17 @@ public partial class ElasticSearchService
     //  Search — ACL is mandatory before any result is returned
     // ══════════════════════════════════════════
 
-    public async Task<List<FileDocument>> SearchAsync(
+    public Task<List<FileDocument>> SearchAsync(
         string searchText, UserContext user,
         string? shareName = null, string? pathPrefix = null,
         CancellationToken ct = default, bool includeRecycleBin = false, int? maxHits = null)
+        => SearchAsync(searchText, user, shareName, pathPrefix, ct, includeRecycleBin, maxHits, []);
+
+    /// <summary>As above, leaving everything on or below an <paramref name="excluded"/> path out.</summary>
+    public async Task<List<FileDocument>> SearchAsync(
+        string searchText, UserContext user, string? shareName, string? pathPrefix,
+        CancellationToken ct, bool includeRecycleBin, int? maxHits,
+        IReadOnlyCollection<SearchExclusionEntry> excluded)
     {
         // Fail closed: no user context means no results, ever.
         if (user is null)
@@ -28,7 +36,7 @@ public partial class ElasticSearchService
         var allowed = new List<FileDocument>();
         for (int from = 0; from < SearchLimits.MaxRawScan; from += RawFetchSize)
         {
-            var raw = await RawSearchAsync(searchText, shareName, pathPrefix, includeRecycleBin, from, ct);
+            var raw = await RawSearchAsync(searchText, shareName, pathPrefix, includeRecycleBin, from, ct, excluded);
 
             // SECURITY: every hit must pass an ACL check before it is exposed.
             if (raw.Count > 0)
@@ -51,7 +59,7 @@ public partial class ElasticSearchService
     /// </summary>
     internal async Task<List<FileDocument>> RawSearchAsync(
         string searchText, string? shareName, string? pathPrefix, bool includeRecycleBin,
-        int from, CancellationToken ct)
+        int from, CancellationToken ct, IReadOnlyCollection<SearchExclusionEntry>? excluded = null)
     {
         if (string.IsNullOrWhiteSpace(searchText))
             return new List<FileDocument>();
@@ -74,6 +82,7 @@ public partial class ElasticSearchService
                     CaseInsensitive = true
                 }
             };
+        excludeFilters.AddRange(BuildExclusionFilters(excluded));
 
         var response = await _client.SearchAsync<FileDocument>(s => s
             .Indices(_indexName)
@@ -176,6 +185,35 @@ public partial class ElasticSearchService
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// One must-not clause per search exclusion: the path itself or anything strictly below it (the
+    /// whole share for an empty path), case-insensitive like ACL paths.
+    /// </summary>
+    internal static List<Query> BuildExclusionFilters(IReadOnlyCollection<SearchExclusionEntry>? excluded)
+    {
+        var filters = new List<Query>();
+        foreach (var entry in excluded ?? [])
+        {
+            Query share = new TermQuery { Field = "shareName", Value = entry.ShareName, CaseInsensitive = true };
+            if (entry.Path.Length == 0)
+            {
+                filters.Add(share);
+                continue;
+            }
+            filters.Add(new BoolQuery
+            {
+                Filter = new List<Query> { share },
+                Should = new List<Query>
+                {
+                    new TermQuery { Field = "sharePath", Value = entry.Path, CaseInsensitive = true },
+                    new PrefixQuery { Field = "sharePath", Value = entry.Path + "/", CaseInsensitive = true }
+                },
+                MinimumShouldMatch = 1
+            });
+        }
+        return filters;
     }
 
     /// <summary>

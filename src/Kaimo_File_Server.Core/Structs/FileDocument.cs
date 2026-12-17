@@ -41,4 +41,8 @@ public class FileDocument
     /// </remarks>
     [JsonIgnore]
     public string? HighlightSnippet { get; set; }
+
+    /// <summary>Why the hit is hidden by default; set by the search router, never indexed.</summary>
+    [JsonIgnore]
+    public SearchHiddenReason HiddenReason { get; set; }
 }

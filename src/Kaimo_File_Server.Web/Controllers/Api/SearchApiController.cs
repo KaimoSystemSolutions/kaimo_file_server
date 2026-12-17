@@ -105,11 +105,19 @@ public sealed class SearchApiController : ApiControllerBase
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
         cts.CancelAfter(SearchTimeout);
 
+        bool includeHidden = request.IncludeHidden == true;
+        bool onlyRecycleBin = !includeHidden && request.IncludeRecycleBin == true;
         List<FileDocument> hits;
         try
         {
             hits = await _search.SearchAsync(
-                query, user, shareName, pathPrefix, cts.Token, request.IncludeRecycleBin == true);
+                query, user, shareName, pathPrefix, cts.Token, includeHidden || onlyRecycleBin);
+            // The former flag reveals the recycle bin only: older apps ignore "hidden" and must not
+            // get back what the user or an administrator hid from search.
+            // ponytail: filtered after the engine, so hidden matches can take hit-cap slots on this
+            // legacy path; pass a separate recycle-bin flag through ISearchService if that matters.
+            if (onlyRecycleBin)
+                hits = hits.Where(h => h.HiddenReason is SearchHiddenReason.None or SearchHiddenReason.RecycleBin).ToList();
         }
         catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
         {

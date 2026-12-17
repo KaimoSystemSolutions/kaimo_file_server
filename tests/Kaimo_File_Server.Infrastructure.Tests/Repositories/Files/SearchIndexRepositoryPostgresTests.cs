@@ -124,6 +124,26 @@ public sealed class SearchIndexRepositoryPostgresTests : PostgresTestBase
     }
 
     [PostgresFact]
+    public async Task Search_LeavesExcludedPathsOut_CaseInsensitively_WithoutSiblings()
+    {
+        await Put("Archive/a.txt", "budget");
+        await Put("archive2/b.txt", "budget");
+        await Put("docs/c.txt", "budget");
+        await Put("docs/d.txt", "budget");
+        await Put("x/e.txt", "budget", share: "Other");
+
+        var excluded = new[]
+        {
+            new Core.Services.Search.SearchExclusionEntry(Guid.NewGuid(), Guid.NewGuid(), "team", "archive", true, false),
+            new Core.Services.Search.SearchExclusionEntry(Guid.NewGuid(), Guid.NewGuid(), "Team", "docs/c.txt", false, true),
+            new Core.Services.Search.SearchExclusionEntry(Guid.NewGuid(), Guid.NewGuid(), "Other", "", true, true),
+        };
+        var hits = await Repo.SearchAsync(new[] { "budget" }, null, null, 0, 50, excluded: excluded);
+
+        Assert.Equal(new[] { "b.txt", "d.txt" }, hits.Select(h => h.FileName).Order());
+    }
+
+    [PostgresFact]
     public async Task Upsert_KeepsCreated_AndTouchIfUnchangedDetectsStaleStamps()
     {
         await Put("a.txt", "old");

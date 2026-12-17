@@ -131,6 +131,13 @@
                             <dd class="properties-mono" title="@id.ToString()">@id.ToString()</dd>
                         }
                     </dl>
+
+                    @* Indexed (local) shares only: a mount or virtual share is searched by name walk. *@
+                    @if (!multi && Mount is null && VM.CurrentShare is { } searchShare)
+                    {
+                        <SearchExclusionToggles @key="@($"{searchShare.Id}-{_relativePath}")"
+                                                ShareId="searchShare.Id" Path="@_relativePath" IsDirectory="_target.IsDirectory" />
+                    }
                 }
                 else if (_mount is not null)
                 {

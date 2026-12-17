@@ -100,6 +100,7 @@ public partial class UserListViewModel
                 Resources.ResourceManager.GetString("Web_Perm_ManageShareLinks") ?? "Manage share links"),
             new(ManagementPermission.ManageUploadLinks,
                 Resources.ResourceManager.GetString("Web_Perm_ManageUploadLinks") ?? "Manage upload links"),
+            new(ManagementPermission.ManageSearchExclusions, Resources.Web_Perm_ManageSearchExclusions),
         ], "share.svg"),
         new(Resources.Web_PermGroup_DeptMgmt,
         [

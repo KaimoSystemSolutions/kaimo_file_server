@@ -234,6 +234,27 @@ public sealed class LocalSearchIndexTests
     }
 
     [Fact]
+    public void BuildSearchSql_LeavesExcludedPathsOut_ThroughBoundArrays()
+    {
+        var excluded = new[]
+        {
+            new SearchExclusionEntry(Guid.NewGuid(), Guid.NewGuid(), "Team", "a'; DROP TABLE x; --", true, false),
+            new SearchExclusionEntry(Guid.NewGuid(), Guid.NewGuid(), "Sales", "", true, true),
+        };
+
+        var (sql, parameters) = SearchIndexRepository.BuildSearchSql(
+            new[] { "report" }, null, null, 0, 50, excluded: excluded);
+        var (plain, _) = SearchIndexRepository.BuildSearchSql(new[] { "report" }, null, null, 0, 50);
+
+        Assert.Contains("NOT EXISTS", sql);
+        Assert.DoesNotContain("NOT EXISTS", plain);
+        Assert.DoesNotContain("DROP", sql);
+        var arrays = parameters.Cast<NpgsqlParameter>().Select(p => p.Value).OfType<string[]>().ToList();
+        Assert.Contains(arrays, a => a.SequenceEqual(new[] { "Team", "Sales" }));
+        Assert.Contains(arrays, a => a.SequenceEqual(new[] { "a'; DROP TABLE x; --", "" }));
+    }
+
+    [Fact]
     public void EscapeLike_EscapesWildcardsAndTheEscapeCharacter()
         => Assert.Equal(@"50\%\_off\\", SearchIndexRepository.EscapeLike(@"50%_off\"));
 

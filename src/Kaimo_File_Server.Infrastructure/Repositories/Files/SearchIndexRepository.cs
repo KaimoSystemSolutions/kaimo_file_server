@@ -238,12 +238,13 @@ public sealed partial class SearchIndexRepository : ISearchIndexRepository
 
     public async Task<List<FileDocument>> SearchAsync(
         IReadOnlyList<string> tokens, string? shareName, string? pathPrefix,
-        int offset, int limit, bool includeRecycleBin = false, CancellationToken ct = default)
+        int offset, int limit, bool includeRecycleBin = false, CancellationToken ct = default,
+        IReadOnlyCollection<SearchExclusionEntry>? excluded = null)
     {
         if (tokens.Count == 0)
             return new List<FileDocument>();
 
-        var (sql, parameters) = BuildSearchSql(tokens, shareName, pathPrefix, offset, limit, includeRecycleBin);
+        var (sql, parameters) = BuildSearchSql(tokens, shareName, pathPrefix, offset, limit, includeRecycleBin, excluded);
 
         // The planner ignores the decompression of each document's word vector, so on small or
         // mid-sized tables it picks a sequential scan that reads all of them (measured with the
@@ -330,7 +331,7 @@ public sealed partial class SearchIndexRepository : ISearchIndexRepository
     /// </summary>
     internal static (string Sql, object[] Parameters) BuildSearchSql(
         IReadOnlyList<string> tokens, string? shareName, string? pathPrefix, int offset, int limit,
-        bool includeRecycleBin = false)
+        bool includeRecycleBin = false, IReadOnlyCollection<SearchExclusionEntry>? excluded = null)
     {
         var parameters = new List<object>();
         string Param(object value)
@@ -387,6 +388,17 @@ public sealed partial class SearchIndexRepository : ISearchIndexRepository
         if (!includeRecycleBin)
             filters.Add($"""
                 d."SharePath" !~* {Param("(^|/)[.]" + ShareEntryPolicy.RecycleBinName[1..] + "(/|$)")}
+                """);
+
+        // Search exclusions: the path itself or anything strictly below it (no sibling prefix), an
+        // empty path for the whole share. Case-insensitive like ACL paths; bound as two arrays.
+        if (excluded is { Count: > 0 })
+            filters.Add($"""
+                NOT EXISTS (SELECT 1 FROM unnest({Param(excluded.Select(e => e.ShareName).ToArray())}::text[],
+                                                 {Param(excluded.Select(e => e.Path).ToArray())}::text[]) AS x(s, p)
+                            WHERE lower(d."ShareName") = lower(x.s)
+                              AND (x.p = '' OR lower(d."SharePath") = lower(x.p)
+                                   OR left(lower(d."SharePath"), length(x.p) + 1) = lower(x.p) || '/'))
                 """);
 
         var arms = new List<string>

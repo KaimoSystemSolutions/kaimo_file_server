@@ -134,7 +134,7 @@ public partial class SearchResultsPage : IDisposable
     {
         var targets = _request!.ToSearchTargets(_user!.User.Id);
         var perTarget = await Task.WhenAll(targets.Select(t =>
-            SearchService.SearchAsync(query, _user, t.Share, t.Sub, token, _request.IncludeRecycleBin, MaxHitsPerTarget)));
+            SearchService.SearchAsync(query, _user, t.Share, t.Sub, token, _request.IncludeHidden, MaxHitsPerTarget)));
         // Home folders by their owner's username; the labels show other homes by username too.
         var homes = await HomeSearch.FindAsync(query, _user, targets);
         var hits = homes.Hits.Concat(perTarget.SelectMany(h => h))

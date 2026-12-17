@@ -1,0 +1,22 @@
+.properties-search {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+}
+
+.properties-search-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.properties-search .toggle-row {
+    font-size: 12px;
+}
+
+.properties-search .toggle-row small {
+    display: block;
+}

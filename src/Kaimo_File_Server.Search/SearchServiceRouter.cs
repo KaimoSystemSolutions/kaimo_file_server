@@ -2,6 +2,7 @@ using Elastic.Clients.Elasticsearch;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Logging;
+using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Services.Search;
 
 namespace Kaimo_File_Server.Search;
@@ -49,6 +50,7 @@ public sealed partial class SearchServiceRouter : ISearchService, ISearchAdminSe
     private readonly ElasticsearchClient _client;
     private readonly ISearchConfigStore _configStore;
     private readonly ILogger<SearchServiceRouter> _logger;
+    private readonly ISearchExclusionRepository? _exclusions;
 
     private readonly SemaphoreSlim _stateLock = new(1, 1);
     private SearchEngineState? _cachedState;
@@ -74,8 +76,10 @@ public sealed partial class SearchServiceRouter : ISearchService, ISearchAdminSe
         FilenameSearchService filename,
         ElasticsearchClient client,
         ISearchConfigStore configStore,
-        ILogger<SearchServiceRouter> logger)
+        ILogger<SearchServiceRouter> logger,
+        ISearchExclusionRepository? exclusions = null)
     {
+        _exclusions = exclusions;
         _es = es;
         _local = local;
         _filename = filename;
@@ -152,18 +156,47 @@ public sealed partial class SearchServiceRouter : ISearchService, ISearchAdminSe
     public async Task<List<FileDocument>> SearchAsync(
         string searchText, UserContext user,
         string? shareName = null, string? pathPrefix = null,
-        CancellationToken ct = default, bool includeRecycleBin = false, int? maxHits = null)
+        CancellationToken ct = default, bool includeHidden = false, int? maxHits = null)
     {
-        // Searching inside a recycle bin always shows its contents, whatever the toggle says.
-        includeRecycleBin |= IsRecycleBinScope(pathPrefix);
+        // The user's search exclusions: pushed into the engine query, then hits marked or dropped.
+        // Searching inside a recycle bin or a hidden folder always shows its contents.
+        var set = (await LoadExclusionsAsync(user, ct)).ForScope(shareName, pathPrefix);
+        bool recycleScope = IsRecycleBinScope(pathPrefix);
+        var (includeRecycleBin, excluded) = SearchHiddenFilter.Plan(set, includeHidden, recycleScope);
 
+        var hits = await SearchEngineAsync(searchText, user, shareName, pathPrefix, includeRecycleBin, excluded, maxHits, ct);
+        return SearchHiddenFilter.Apply(hits, set, includeHidden, recycleScope);
+    }
+
+    private async Task<SearchExclusionSet> LoadExclusionsAsync(UserContext user, CancellationToken ct)
+    {
+        if (_exclusions is null || user is null)
+            return SearchExclusionSet.Default;
+        try
+        {
+            return await _exclusions.GetSetForUserAsync(user.User.Id, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            // Hiding is a convenience, not access control: search on without it.
+            _logger.LogWarning(ex, "Search exclusions could not be loaded; searching without them.");
+            return SearchExclusionSet.Default;
+        }
+    }
+
+    private async Task<List<FileDocument>> SearchEngineAsync(
+        string searchText, UserContext user, string? shareName, string? pathPrefix,
+        bool includeRecycleBin, IReadOnlyList<SearchExclusionEntry> excluded, int? maxHits, CancellationToken ct)
+    {
         var engine = await GetActiveEngineAsync(ct);
         if (engine != SearchEngine.Filename)
         {
             try
             {
-                var index = await GetIndexAsync(engine, ct);
-                return await index.SearchAsync(searchText, user, shareName, pathPrefix, ct, includeRecycleBin, maxHits);
+                if (engine == SearchEngine.Local)
+                    return await _local.SearchAsync(searchText, user, shareName, pathPrefix, ct, includeRecycleBin, maxHits, excluded);
+                await EnsureEsInitializedAsync(ct);
+                return await _es.SearchAsync(searchText, user, shareName, pathPrefix, ct, includeRecycleBin, maxHits, excluded);
             }
             catch (OperationCanceledException)
             {
@@ -185,7 +218,7 @@ public sealed partial class SearchServiceRouter : ISearchService, ISearchAdminSe
             }
         }
 
-        return await _filename.SearchAsync(searchText, user, shareName, pathPrefix, ct, includeRecycleBin, maxHits);
+        return await _filename.SearchAsync(searchText, user, shareName, pathPrefix, ct, includeRecycleBin, maxHits, excluded);
     }
 
     /// <summary>

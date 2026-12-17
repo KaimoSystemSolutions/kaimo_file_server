@@ -8822,4 +8822,94 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   <data name="Web_StorageAlert_Title" xml:space="preserve">
     <value>Speicher bald voll</value>
   </data>
+  <data name="Web_Search_Hidden" xml:space="preserve">
+    <value>Ausgeblendet</value>
+  </data>
+  <data name="Web_Search_HiddenForEveryone" xml:space="preserve">
+    <value>Für alle ausgeblendet</value>
+  </data>
+  <data name="Web_Search_ShowHidden" xml:space="preserve">
+    <value>Ausgeblendete</value>
+  </data>
+  <data name="Web_Search_ShowHiddenOn" xml:space="preserve">
+    <value>Ausgeblendete werden angezeigt (Papierkorb, aus der Suche ausgeblendete Elemente). Klicken zum Ausblenden</value>
+  </data>
+  <data name="Web_Search_ShowHiddenOff" xml:space="preserve">
+    <value>Ausgeblendete anzeigen: Papierkorb und aus der Suche ausgeblendete Elemente</value>
+  </data>
+  <data name="Web_Search_OpenFile" xml:space="preserve">
+    <value>Datei öffnen</value>
+  </data>
+  <data name="Web_Search_GoToFile" xml:space="preserve">
+    <value>Zu Datei gehen</value>
+  </data>
+  <data name="Web_Search_Exclude" xml:space="preserve">
+    <value>Aus Suche ausschließen</value>
+  </data>
+  <data name="Web_Search_ExcludeTitle" xml:space="preserve">
+    <value>„{0}“ aus der Suche ausschließen?</value>
+  </data>
+  <data name="Web_Search_ExcludeHint" xml:space="preserve">
+    <value>Das gilt dauerhaft: Das Element erscheint nicht mehr in Ihren Suchergebnissen, bis Sie es wieder einschließen, in seinen Eigenschaften im Dateibrowser oder in Ihrem Profil unter Suche. Ein ausgeblendeter Ordner blendet alles darin aus. Mit „Ausgeblendete“ in der Suchleiste finden Sie es weiterhin. Nur Ihre eigene Suche ist betroffen.</value>
+  </data>
+  <data name="Web_Search_ExcludeConfirm" xml:space="preserve">
+    <value>Ausschließen</value>
+  </data>
+  <data name="Web_Search_Excluded" xml:space="preserve">
+    <value>„{0}“ ist aus Ihrer Suche ausgeblendet</value>
+  </data>
+  <data name="Web_Search_ExcludeLimit" xml:space="preserve">
+    <value>Sie haben die Höchstzahl an Elementen ausgeblendet. Schließen Sie zuerst einige wieder ein.</value>
+  </data>
+  <data name="Web_Properties_Search" xml:space="preserve">
+    <value>Suche</value>
+  </data>
+  <data name="Web_Properties_HideForMe" xml:space="preserve">
+    <value>Aus meiner Suche ausblenden</value>
+  </data>
+  <data name="Web_Properties_HideForEveryone" xml:space="preserve">
+    <value>Für alle aus der Suche ausblenden</value>
+  </data>
+  <data name="Web_Properties_HiddenVia" xml:space="preserve">
+    <value>Ausgeblendet über Ordner „{0}“</value>
+  </data>
+  <data name="Web_Properties_HiddenByAdmin" xml:space="preserve">
+    <value>Von einem Administrator für alle aus der Suche ausgeblendet</value>
+  </data>
+  <data name="Web_Properties_HideHint" xml:space="preserve">
+    <value>Nur die Suchergebnisse ändern sich, das Element bleibt erreichbar. Mit „Ausgeblendete“ in der Suchleiste finden Sie es weiterhin.</value>
+  </data>
+  <data name="Web_SearchExclusions_Title" xml:space="preserve">
+    <value>Aus der Suche ausgeblendet</value>
+  </data>
+  <data name="Web_SearchExclusions_Info" xml:space="preserve">
+    <value>Diese Dateien und Ordner erscheinen nicht in Ihren Suchergebnissen, ein Ordner blendet alles darin aus. Mit „Ausgeblendete“ in der Suchleiste finden Sie sie weiterhin. Weitere Elemente blenden Sie per Rechtsklick → Aus Suche ausschließen auf der Ergebnisseite aus, oder in den Eigenschaften des Elements im Dateibrowser.</value>
+  </data>
+  <data name="Web_SearchExclusions_RecycleBins" xml:space="preserve">
+    <value>Papierkörbe (alle Shares)</value>
+  </data>
+  <data name="Web_SearchExclusions_RecycleBinsOff" xml:space="preserve">
+    <value>Papierkörbe werden in Ihrer Suche mitgesucht.</value>
+  </data>
+  <data name="Web_SearchExclusions_HideRecycleBins" xml:space="preserve">
+    <value>Papierkörbe wieder ausblenden</value>
+  </data>
+  <data name="Web_SearchExclusions_Remove" xml:space="preserve">
+    <value>Wieder in der Suche anzeigen</value>
+  </data>
+  <data name="Web_SearchExclusions_Empty" xml:space="preserve">
+    <value>Nichts ausgeblendet.</value>
+  </data>
+  <data name="Web_SearchExclusions_Removed" xml:space="preserve">
+    <value>„{0}“ erscheint wieder in der Suche</value>
+  </data>
+  <data name="Web_Settings_SearchExclusions_Title" xml:space="preserve">
+    <value>Für alle aus der Suche ausgeblendet</value>
+  </data>
+  <data name="Web_Settings_SearchExclusions_Description" xml:space="preserve">
+    <value>Dateien und Ordner, die standardmäßig niemand in der Suche findet, in den Shares, die Sie verwalten. Weitere blenden Sie in den Eigenschaften des Elements im Dateibrowser aus. Benutzer finden sie weiterhin mit „Ausgeblendete“ in der Suchleiste.</value>
+  </data>
+  <data name="Web_Perm_ManageSearchExclusions" xml:space="preserve">
+    <value>Elemente für alle aus der Suche ausblenden</value>
+  </data>
 </root>

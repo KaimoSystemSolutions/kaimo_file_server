@@ -1,0 +1,36 @@
+.search-exclusion-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.search-exclusion-share,
+.search-exclusion-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 30px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.search-exclusion-share {
+    font-weight: 600;
+}
+
+.search-exclusion-item {
+    padding-left: var(--space-5);
+    border-radius: var(--radius-control);
+}
+
+.search-exclusion-item:hover {
+    background: var(--bg-hover);
+}
+
+.search-exclusion-path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

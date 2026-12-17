@@ -61,6 +61,12 @@ namespace Kaimo_File_Server.Core.Domain.Identity
         public string? PreferredTimeZone { get; set; }
 
         /// <summary>
+        /// Whether recycle-bin content stays out of the user's search by default (shown only with
+        /// "Show hidden"). The pre-filled, removable "Recycle bins" entry of their search exclusions.
+        /// </summary>
+        public bool SearchHidesRecycleBin { get; set; } = true;
+
+        /// <summary>
         /// When <c>false</c>, the account is locked and all authentication
         /// attempts are rejected regardless of correct credentials.
         /// </summary>

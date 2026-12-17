@@ -88,6 +88,9 @@ public sealed class GlobalSearchShowAllTests
         env.SetupGet(e => e.WebRootPath).Returns(MailNotificationTests.FindWebRoot());
 
         var ctx = new BunitContext();
+        ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Ui.ToastService());
+        ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Search.SearchHitExclusions(
+            Mock.Of<AuthenticationStateProvider>(), Mock.Of<IUserContextFactory>(), Mock.Of<IShareRepository>(), Mock.Of<ISearchExclusionService>()));
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddSingleton(new AssetProvider(env.Object));
         ctx.Services.AddSingleton(search);

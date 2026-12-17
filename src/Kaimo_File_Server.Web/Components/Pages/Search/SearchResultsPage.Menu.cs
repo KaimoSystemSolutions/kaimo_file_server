@@ -1,3 +1,5 @@
+using Kaimo_File_Server.Core.Language;
+using Kaimo_File_Server.Search;
 using Kaimo_File_Server.Web.Components.Search;
 using Kaimo_File_Server.Web.DynamicHelpers;
 using Microsoft.AspNetCore.Components;
@@ -31,18 +33,33 @@ public partial class SearchResultsPage
     private List<ContextMenuItem> MenuItems(SearchTreeNode node)
     {
         var builder = new ContextMenuBuilder().AddHeader(node.Name);
-        builder.AddIf(CanPreview(node), T("Web_SearchResults_Preview", "Preview"), "eye.svg", async () =>
+        builder.AddIf(CanPreview(node), Resources.Web_Search_OpenFile, "eye.svg", async () =>
         {
             CloseMenu();
             await PreviewAsync(node);
         });
-        builder.Add(ShowInFolderLabel(node), "folder.svg", () =>
+        builder.Add(node.IsDirectory ? ShowInFolderLabel(node) : Resources.Web_Search_GoToFile, "folder.svg", () =>
         {
             ShowInFolder(node);
             return Task.CompletedTask;
         });
+        // Any folder of the tree (also one that only leads to hits, or a share root) and any hit
+        // that is not hidden yet (with "Show hidden" on, hidden hits are listed too).
+        builder.AddIf(SearchExcludeTarget.CanExclude(node), Resources.Web_Search_Exclude, "eye-off.svg", () =>
+        {
+            // The menu item runs inside the ContextMenu component: re-render the page so the menu closes.
+            CloseMenu();
+            StateHasChanged();
+            _excludeConfirm.Open(SearchExcludeTarget.Of(node));
+            return Task.CompletedTask;
+        });
         return builder.Build();
     }
+
+    private SearchExcludeConfirm _excludeConfirm = default!;
+
+    // The hidden item drops out (or, with "Show hidden", gets its badge): search again, keeping the view.
+    private Task OnExcludedAsync() => SearchAsync(_request, keepView: true);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

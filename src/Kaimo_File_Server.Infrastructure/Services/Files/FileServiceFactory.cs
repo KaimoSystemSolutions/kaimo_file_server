@@ -1,4 +1,5 @@
 ﻿using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Security.Acl;
 using Kaimo_File_Server.Core.Services.CloudSync;
 using Kaimo_File_Server.Core.Services.File;
@@ -52,7 +53,8 @@ namespace Kaimo_File_Server.Infrastructure.Services.Files
                 _serviceProvider.GetRequiredService<ICloudSyncOperationCoordinator>(),
                 changeLog,
                 share.RecycleRootDepth,
-                _serviceProvider.GetService<ICloudAccessMountGuard>());
+                _serviceProvider.GetService<ICloudAccessMountGuard>(),
+                _serviceProvider.GetService<ISearchExclusionRepository>());
         }
     }
 }

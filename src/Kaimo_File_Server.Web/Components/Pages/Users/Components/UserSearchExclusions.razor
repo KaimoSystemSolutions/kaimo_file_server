@@ -1,0 +1,112 @@
+@using Kaimo_File_Server.Core.Domain.Identity
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Repositories.Identity
+@using Kaimo_File_Server.Core.Services.Search
+@using Kaimo_File_Server.Web.Components.Search
+@using Kaimo_File_Server.Web.DynamicHelpers
+@using Kaimo_File_Server.Web.Services.Ui
+@using Microsoft.AspNetCore.Components.Authorization
+@inherits AppComponentBase
+@inject ISearchExclusionService Exclusions
+@inject IUserContextFactory UserContexts
+@inject AuthenticationStateProvider AuthState
+@inject ToastService Toasts
+
+@*
+    User details → "Hidden from search" of the own account (shown only on the own profile): the
+    recycle bins as a removable default entry, then the own hidden files and folders as a tree.
+    Entries an administrator hid for everyone are not listed; they cannot be lifted here.
+    Every change applies at once.
+*@
+<DetailSection Title="@Resources.Web_SearchExclusions_Title" InitiallyCollapsed>
+    <TitleInfo>
+        <InfoButton Text="@Resources.Web_SearchExclusions_Info" />
+    </TitleInfo>
+    <Body>
+        @if (_user is not null)
+        {
+            <div class="user-search-exclusions">
+                @if (_hidesRecycleBin)
+                {
+                    <div class="user-search-exclusions-bin">
+                        @Assets.SVG("trash.svg", new SvgOptions(Width: 16, Height: 16, Color: "var(--text-tertiary)"))
+                        <span>@Resources.Web_SearchExclusions_RecycleBins</span>
+                        <button type="button" class="btn-icon" disabled="@_busy"
+                                title="@Resources.Web_SearchExclusions_Remove" aria-label="@Resources.Web_SearchExclusions_Remove"
+                                @onclick="() => SetRecycleBinAsync(false)">
+                            @Assets.SVG("close.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2))
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <div class="user-search-exclusions-bin">
+                        <span class="form-hint">@Resources.Web_SearchExclusions_RecycleBinsOff</span>
+                        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="() => SetRecycleBinAsync(true)">
+                            @Resources.Web_SearchExclusions_HideRecycleBins
+                        </button>
+                    </div>
+                }
+
+                @if (_entries.Count == 0)
+                {
+                    <p class="form-hint">@Resources.Web_SearchExclusions_Empty</p>
+                }
+                else
+                {
+                    <SearchExclusionTree Entries="_entries" ViewerId="_user.User.Id" Busy="_busy" OnRemove="RemoveAsync" />
+                }
+            </div>
+        }
+    </Body>
+</DetailSection>
+
+@code {
+    private UserContext? _user;
+    private List<SearchExclusionEntry> _entries = [];
+    private bool _hidesRecycleBin = true;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var name = (await AuthState.GetAuthenticationStateAsync()).User.Identity?.Name;
+        _user = string.IsNullOrEmpty(name) ? null : await UserContexts.CreateByUsernameAsync(name);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_user is null) return;
+        _entries = await Exclusions.ListOwnAsync(_user);
+        _hidesRecycleBin = await Exclusions.GetHidesRecycleBinAsync(_user);
+    }
+
+    private async Task RemoveAsync(SearchExclusionEntry entry)
+    {
+        await RunAsync(async user =>
+        {
+            var result = await Exclusions.SetHiddenForMeAsync(user, entry.ShareId, entry.Path, entry.IsDirectory, false);
+            if (result is SearchExclusionResult.Ok or SearchExclusionResult.Unchanged)
+                Toasts.Show(string.Format(Resources.Web_SearchExclusions_Removed, NameOf(entry.Path)), ToastType.Success);
+            else
+                Toasts.Show(Resources.Web_Error_SaveFailed, ToastType.Error);
+        });
+    }
+
+    private Task SetRecycleBinAsync(bool hide)
+        => RunAsync(user => Exclusions.SetHidesRecycleBinAsync(user, hide));
+
+    private async Task RunAsync(Func<UserContext, Task> action)
+    {
+        if (_user is null) return;
+        _busy = true;
+        try
+        {
+            await action(_user);
+            await LoadAsync();
+        }
+        finally { _busy = false; }
+    }
+
+    private static string NameOf(string path) => path[(path.LastIndexOf('/') + 1)..];
+}

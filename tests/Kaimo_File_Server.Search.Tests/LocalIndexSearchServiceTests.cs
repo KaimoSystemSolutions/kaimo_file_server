@@ -5,6 +5,7 @@ using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Acl;
 using Kaimo_File_Server.Core.Security.Demo;
+using Kaimo_File_Server.Core.Services.Search;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -50,7 +51,8 @@ public sealed class LocalIndexSearchServiceTests
 
     private void RankedHits(params FileDocument[] hits)
         => _index.Setup(i => i.SearchAsync(
-                It.IsAny<IReadOnlyList<string>>(), null, null, 0, SearchLimits.MaxRawScan, false, It.IsAny<CancellationToken>()))
+                It.IsAny<IReadOnlyList<string>>(), null, null, 0, SearchLimits.MaxRawScan, false, It.IsAny<CancellationToken>(),
+                It.IsAny<IReadOnlyCollection<SearchExclusionEntry>?>()))
             .ReturnsAsync(hits.ToList());
 
     [Fact]
@@ -73,7 +75,8 @@ public sealed class LocalIndexSearchServiceTests
         Assert.Equal(hits.Skip(60).Select(h => h.FileName), result.Select(h => h.FileName));
         _index.Verify(i => i.SearchAsync(
             It.IsAny<IReadOnlyList<string>>(), It.IsAny<string?>(), It.IsAny<string?>(),
-            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>(),
+            It.IsAny<IReadOnlyCollection<SearchExclusionEntry>?>()), Times.Once);
         // The name hit is highlighted from its name; no excerpt is fetched for it or for denied hits.
         Assert.NotNull(excerptIds);
         Assert.Equal(hits.Skip(60).Take(59).Select(h => h.Id).Order(), excerptIds!.Order());

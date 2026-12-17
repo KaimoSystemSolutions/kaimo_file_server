@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kaimo_File_Server.Infrastructure.Persistence;
 
@@ -40,6 +42,20 @@ public partial class ApplicationDbContext
             // path fails to index (logged, skipped); switch to a hashed path column if that matters.
             entity.HasIndex(e => e.AbsolutePath).HasOperators("text_pattern_ops");
             entity.HasIndex(e => new { e.ShareName, e.SharePath }).HasOperators("text_ops", "text_pattern_ops");
+        });
+        modelBuilder.Entity<SearchExclusion>(entity =>
+        {
+            entity.ToTable("search_exclusions");
+            entity.HasKey(e => e.Id);
+            entity.Ignore(e => e.IsForEveryone);
+            entity.Property(e => e.Path).IsRequired().HasMaxLength(2000);
+            // One entry per owner and path. Unique indexes treat NULL owners as distinct, so the
+            // "everyone" entries (UserId null) get their own partial index (any PostgreSQL version).
+            entity.HasIndex(e => new { e.ShareId, e.UserId, e.Path }).IsUnique().HasFilter("\"UserId\" IS NOT NULL");
+            entity.HasIndex(e => new { e.ShareId, e.Path }).IsUnique().HasFilter("\"UserId\" IS NULL");
+            entity.HasIndex(e => e.UserId);
+            entity.HasOne<ShareDefinition>().WithMany().HasForeignKey(e => e.ShareId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<SearchTermRecord>(entity =>
         {

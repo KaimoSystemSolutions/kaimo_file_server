@@ -143,6 +143,24 @@ public sealed class SearchApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Filename_search_skips_excluded_paths()
+    {
+        var service = CreateFilenameSearch();
+        var hidden = Directory.CreateDirectory(Path.Combine(_root, "share", "Hidden")).FullName;
+        File.WriteAllText(Path.Combine(hidden, "secret-hidden.txt"), "x");
+        File.WriteAllText(Path.Combine(_root, "share", "secret-file.txt"), "x");
+        var excluded = new[]
+        {
+            new SearchExclusionEntry(Guid.NewGuid(), Guid.NewGuid(), "share", "hidden", true, false),
+            new SearchExclusionEntry(Guid.NewGuid(), Guid.NewGuid(), "share", "secret-file.txt", false, true),
+        };
+
+        var hits = await service.SearchAsync("secret", NewUser(), "share", excluded: excluded);
+
+        Assert.Equal("secret-inside.txt", Assert.Single(hits).FileName);
+    }
+
+    [Fact]
     public async Task Filename_search_unreadable_matches_do_not_crowd_out_readable_ones()
     {
         // 300 denied matches exceed one ACL batch; the single readable one must survive.
@@ -193,6 +211,68 @@ public sealed class SearchApiTests : IDisposable
 
         Assert.Equal("invalid_path", AssertError(result, 400));
         search.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData(true, null, true)]
+    [InlineData(null, true, true)]   // the former flag: fetched with hidden items, then narrowed to the bin
+    public async Task Include_hidden_is_passed_to_the_search(bool? includeHidden, bool? includeRecycleBin, bool expected)
+    {
+        var (controller, search) = CreateController();
+
+        await controller.Search(new SearchRequestDto("report", IncludeRecycleBin: includeRecycleBin, IncludeHidden: includeHidden));
+
+        search.Verify(s => s.SearchAsync("report", Caller, null, null, It.IsAny<CancellationToken>(), expected, null), Times.Once);
+    }
+
+    [Fact]
+    public async Task Hits_say_why_they_are_hidden()
+    {
+        var own = Hit("docs", "archive/a.txt");
+        own.HiddenReason = SearchHiddenReason.Own;
+        var everyone = Hit("docs", "secret/b.txt");
+        everyone.HiddenReason = SearchHiddenReason.Everyone;
+        var bin = Hit("docs", ".RECYCLE_BIN/c.txt");
+        bin.HiddenReason = SearchHiddenReason.RecycleBin;
+        var (controller, _) = CreateController(Hit("docs", "d.txt"), own, everyone, bin);
+
+        var result = await controller.Search(new SearchRequestDto("report", IncludeHidden: true));
+
+        var dtos = Assert.IsType<List<SearchHitDto>>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(new string?[] { null, "own", "everyone", "recycleBin" }, dtos.Select(d => d.Hidden));
+    }
+
+    [Fact]
+    public async Task Former_recycle_bin_flag_reveals_only_the_recycle_bin()
+    {
+        // Older apps send includeRecycleBin for their bin switch and ignore "hidden": they must not
+        // get back what the user or an administrator hid from search.
+        var own = Hit("docs", "archive/a.txt");
+        own.HiddenReason = SearchHiddenReason.Own;
+        var everyone = Hit("docs", "secret/b.txt");
+        everyone.HiddenReason = SearchHiddenReason.Everyone;
+        var bin = Hit("docs", ".RECYCLE_BIN/c.txt");
+        bin.HiddenReason = SearchHiddenReason.RecycleBin;
+        var (controller, _) = CreateController(Hit("docs", "d.txt"), own, everyone, bin);
+
+        var result = await controller.Search(new SearchRequestDto("report", IncludeRecycleBin: true));
+
+        var dtos = Assert.IsType<List<SearchHitDto>>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(new[] { "d.txt", "c.txt" }, dtos.Select(d => d.Name));
+    }
+
+    [Fact]
+    public async Task Include_hidden_wins_over_the_former_flag()
+    {
+        var own = Hit("docs", "archive/a.txt");
+        own.HiddenReason = SearchHiddenReason.Own;
+        var (controller, _) = CreateController(Hit("docs", "d.txt"), own);
+
+        var result = await controller.Search(new SearchRequestDto("report", IncludeRecycleBin: true, IncludeHidden: true));
+
+        var dtos = Assert.IsType<List<SearchHitDto>>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(2, dtos.Count);
     }
 
     [Fact]

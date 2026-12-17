@@ -2,6 +2,7 @@ using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Repositories.ClientSync;
+using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Demo;
 using Kaimo_File_Server.Core.Services.Versioning;
@@ -40,7 +41,8 @@ public sealed class RecycleBinJanitor(
     IFileVersionService versions,
     IFileChangeLogRepository changeLog,
     ILogger<RecycleBinJanitor> logger,
-    TimeProvider? time = null)
+    TimeProvider? time = null,
+    ISearchExclusionRepository? searchExclusions = null)
 {
     /// <summary>Global default size limit in bytes per recycle bin; 0 or absent = unlimited.</summary>
     public const string GlobalMaxSizeConfigKey = "recycle.maxSizeBytes";
@@ -208,6 +210,9 @@ public sealed class RecycleBinJanitor(
         await acls.DeleteFileMetadataPathsAsync(share.Id, path);
         if (!isDirectory)
             await versions.DeletePathAsync(share.Id, path);
+        // A search exclusion follows its item into the bin; it must not outlive the purge.
+        if (searchExclusions != null)
+            await searchExclusions.DeletePathAsync(share.Id, path);
         await changeLog.AppendAsync(new FileChangeLogEntry
         {
             ShareId = share.Id,

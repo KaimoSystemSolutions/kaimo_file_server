@@ -2,6 +2,7 @@ using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Repositories.Shares;
+using Kaimo_File_Server.Core.Services.Search;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -43,7 +44,8 @@ public sealed class FilenameSearchService
     public async Task<List<FileDocument>> SearchAsync(
         string searchText, UserContext user,
         string? shareName = null, string? pathPrefix = null,
-        CancellationToken ct = default, bool includeRecycleBin = false, int? maxHits = null)
+        CancellationToken ct = default, bool includeRecycleBin = false, int? maxHits = null,
+        IReadOnlyCollection<SearchExclusionEntry>? excluded = null)
     {
         if (user is null || string.IsNullOrWhiteSpace(searchText))
             return new List<FileDocument>();
@@ -53,7 +55,8 @@ public sealed class FilenameSearchService
         {
             // Folders first across all shares (stable, so walk order is kept within each group).
             var hits = await CollectVisibleMatchesAsync(
-                searchText, user, shareName, pathPrefix, includeRecycleBin, SearchLimits.VisibleHits(maxHits), ct);
+                searchText, user, shareName, pathPrefix, includeRecycleBin, SearchLimits.VisibleHits(maxHits),
+                new SearchExclusionSet(excluded?.ToList() ?? [], hideRecycleBin: false), ct);
             return hits.OrderByDescending(h => h.IsDirectory).ToList();
         }
         finally
@@ -74,7 +77,7 @@ public sealed class FilenameSearchService
     /// </summary>
     private async Task<List<FileDocument>> CollectVisibleMatchesAsync(
         string searchText, UserContext user, string? shareName, string? pathPrefix,
-        bool includeRecycleBin, int wanted, CancellationToken ct)
+        bool includeRecycleBin, int wanted, SearchExclusionSet excluded, CancellationToken ct)
     {
         var results = new List<FileDocument>();
         var batch = new List<FileDocument>(RawFetchSize);
@@ -149,7 +152,7 @@ public sealed class FilenameSearchService
                         continue;
 
                     var relativePath = Path.GetRelativePath(share.Path, absolutePath);
-                    if (IsSkipped(relativePath, share, includeRecycleBin))
+                    if (IsSkipped(relativePath, share, includeRecycleBin, excluded))
                         continue;
 
                     if (await AddAsync(CreateDocument(
@@ -168,7 +171,7 @@ public sealed class FilenameSearchService
                         continue;
 
                     var relativePath = Path.GetRelativePath(share.Path, absolutePath);
-                    if (IsSkipped(relativePath, share, includeRecycleBin))
+                    if (IsSkipped(relativePath, share, includeRecycleBin, excluded))
                         continue;
 
                     long size = 0;
@@ -223,9 +226,11 @@ public sealed class FilenameSearchService
     /// Same rule as the indexes: hidden/system folders (dot segments) are skipped, the share's or
     /// home's recycle bin only when <paramref name="includeRecycleBin"/> is off.
     /// </summary>
-    private static bool IsSkipped(string relativePath, ShareDefinition share, bool includeRecycleBin)
+    private static bool IsSkipped(
+        string relativePath, ShareDefinition share, bool includeRecycleBin, SearchExclusionSet excluded)
         => ShareEntryPolicy.IsExcludedFromSearch(relativePath, share.RecycleRootDepth)
-           || (!includeRecycleBin && ShareEntryPolicy.IsRecycleBinPath(relativePath, share.RecycleRootDepth));
+           || (!includeRecycleBin && ShareEntryPolicy.IsRecycleBinPath(relativePath, share.RecycleRootDepth))
+           || excluded.Classify(share.Name, relativePath.Replace('\\', '/')) != SearchHiddenReason.None;
 
     /// <summary>Wraps the first case-insensitive match of the query in &lt;mark&gt; tags.</summary>
     private static string Highlight(string fileName, string searchText)

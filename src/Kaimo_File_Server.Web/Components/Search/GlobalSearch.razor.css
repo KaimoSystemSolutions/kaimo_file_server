@@ -1,7 +1,7 @@
 /* Recycle-bin filter inside the search bar: a compact pressed/unpressed toggle. Off it reads
    like the other secondary in-bar controls; on it uses the selection accent (DESIGN_SPEC §9.2:
    filters must show their active state). Focus ring comes from the global :focus-visible rule. */
-.search-recycle-toggle {
+.search-hidden-toggle {
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
@@ -19,19 +19,19 @@
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.search-recycle-toggle:hover {
+.search-hidden-toggle:hover {
     background: var(--bg-hover);
     color: var(--text-primary);
 }
 
-.search-recycle-toggle.is-active {
+.search-hidden-toggle.is-active {
     background: var(--accent-selected);
     border-color: var(--accent);
     color: var(--accent-strong);
 }
 
 /* Overrides the bar's generic 18 px icon rule for the smaller in-toggle icon. */
-.search-recycle-toggle ::deep svg {
+.search-hidden-toggle ::deep svg {
     width: 14px;
     height: 14px;
     opacity: 1;
@@ -39,7 +39,7 @@
 
 /* Narrow bars keep only the icon; title/aria-label still name the filter. */
 @media (max-width: 640px) {
-    .search-recycle-toggle__label {
+    .search-hidden-toggle__label {
         display: none;
     }
 }

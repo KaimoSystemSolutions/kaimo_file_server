@@ -82,6 +82,9 @@ public sealed class GlobalSearchSettingsScopeTests
             new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "rita")], "test"))));
 
         var ctx = new BunitContext();
+        ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Ui.ToastService());
+        ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Search.SearchHitExclusions(
+            Mock.Of<AuthenticationStateProvider>(), Mock.Of<IUserContextFactory>(), Mock.Of<IShareRepository>(), Mock.Of<ISearchExclusionService>()));
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var env = new Mock<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
         env.SetupGet(e => e.WebRootPath).Returns(MailNotificationTests.FindWebRoot());

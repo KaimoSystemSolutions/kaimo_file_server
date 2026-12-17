@@ -1,6 +1,7 @@
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Repositories.ClientSync;
+using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Services.Versioning;
 using Kaimo_File_Server.Infrastructure.Configuration;
@@ -28,6 +29,7 @@ public sealed class RecycleBinJanitorTests : IDisposable
     private readonly FakeTime _time = new(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly Mock<IAclRepository> _acls = new();
     private readonly Mock<IFileVersionService> _versions = new();
+    private readonly Mock<ISearchExclusionRepository> _exclusions = new();
     private readonly List<FileChangeLogEntry> _changes = [];
     private long _globalMax;
     private readonly RecycleBinJanitor _sut;
@@ -49,7 +51,7 @@ public sealed class RecycleBinJanitorTests : IDisposable
 
         _sut = new RecycleBinJanitor(
             _dbFactory, config.Object, _acls.Object, _versions.Object, changeLog.Object,
-            NullLogger<RecycleBinJanitor>.Instance, _time);
+            NullLogger<RecycleBinJanitor>.Instance, _time, _exclusions.Object);
     }
 
     public void Dispose()
@@ -343,6 +345,8 @@ public sealed class RecycleBinJanitorTests : IDisposable
 
         _acls.Verify(a => a.DeleteFileMetadataPathsAsync(share.Id, $"{Bin}/old.txt"), Times.Once);
         _versions.Verify(v => v.DeletePathAsync(share.Id, $"{Bin}/old.txt"), Times.Once);
+        // A search exclusion that followed the item into the bin must not outlive it.
+        _exclusions.Verify(e => e.DeletePathAsync(share.Id, $"{Bin}/old.txt"), Times.Once);
         var change = Assert.Single(_changes);
         Assert.Equal(FileChangeType.Deleted, change.ChangeType);
         Assert.Equal(share.Id, change.ShareId);

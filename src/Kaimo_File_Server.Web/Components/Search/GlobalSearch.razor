@@ -1,5 +1,6 @@
 @using Kaimo_File_Server.Core.Language
 @using Kaimo_File_Server.Web.DynamicHelpers
+@using Kaimo_File_Server.Web.Components.Pages.Files.FileBrowser.components
 @inherits AppComponentBase
 
 <div class="global-search" @onfocusin="OnFocusIn" @onfocusout="OnFocusOut">
@@ -15,17 +16,17 @@
                    @bind:event="oninput"
                    @bind:after="OnSearchInputChanged"
                    @onkeydown="HandleSearchKeyDown" />
-            @* Recycle-bin filter inside the bar. mousedown:preventDefault keeps the focus in the
+            @* "Show hidden" switch inside the bar (recycle bin and search exclusions). mousedown:preventDefault keeps the focus in the
                input, so the focus-out auto-hide does not collapse the open results. *@
             <button type="button"
-                    class="search-recycle-toggle @(_includeRecycleBin ? "is-active" : "")"
-                    aria-pressed="@(_includeRecycleBin ? "true" : "false")"
-                    title="@RecycleToggleTitle"
-                    aria-label="@RecycleToggleTitle"
+                    class="search-hidden-toggle @(_includeHidden ? "is-active" : "")"
+                    aria-pressed="@(_includeHidden ? "true" : "false")"
+                    title="@HiddenToggleTitle"
+                    aria-label="@HiddenToggleTitle"
                     @onmousedown:preventDefault
-                    @onclick="ToggleRecycleBin">
-                @Assets.SVG("trash.svg", new SvgOptions())
-                <span class="search-recycle-toggle__label">@Text("Web_Search_RecycleBin", "Recycle bin")</span>
+                    @onclick="ToggleHidden">
+                @Assets.SVG(_includeHidden ? "eye.svg" : "eye-off.svg", new SvgOptions())
+                <span class="search-hidden-toggle__label">@Resources.Web_Search_ShowHidden</span>
             </button>
             @if (_searchQuery.Length > 0)
             {
@@ -65,17 +66,14 @@
                                     <div class="search-result-item @(fileIndex == _activeIndex ? "active" : "")"
                                          role="option" aria-selected="@(fileIndex == _activeIndex ? "true" : "false")"
                                          @onmousedown:preventDefault
-                                         @onclick="() => NavigateToFile(result)">
+                                         @onclick="() => NavigateToFile(result)"
+                                         @oncontextmenu="e => OpenHitMenu(e, result)" @oncontextmenu:preventDefault="true">
                                         @* Same icon and colors as the file browser row. *@
                                         @{ var icon = FileHelper.GetEntryIcon(result.FileName, result.IsDirectory, IsRecycleBinRoot(result)); }
                                         @Assets.SVG(icon.File, new SvgOptions(Color: icon.Color, Fill: icon.Fill, CssClass: "search-entry-icon"))
                                         <div class="search-result-info">
                                             <span class="search-result-name">@result.FileName</span>
-                                            @if (IsInRecycleBin(result))
-                                            {
-                                                <StatusBadge Tone="StatusTone.Neutral" ShowDot="false" Class="search-result-badge"
-                                                             Label="@Text("Web_Search_RecycleBin", "Recycle bin")" />
-                                            }
+                                            <SearchHitBadges Hit="result" Class="search-result-badge" />
                                             <span class="search-result-meta">
                                                 @if (!string.IsNullOrEmpty(result.HighlightSnippet))
                                                 {
@@ -158,6 +156,17 @@
             }
         </div>
     </div>
+
+    @if (_menuHit is { } menuHit)
+    {
+        @* mousedown:preventDefault keeps the focus in the input, so the dropdown stays open behind the menu. *@
+        <div class="context-menu-backdrop" @onmousedown:preventDefault @onclick="CloseHitMenu"
+             @oncontextmenu="CloseHitMenu" @oncontextmenu:preventDefault="true"></div>
+        <div class="context-menu" @ref="_menuRef" style="top: @(_menuAt.Y)px; left: @(_menuAt.X)px;" @onmousedown:preventDefault>
+            <ContextMenu Items="HitMenuItems(menuHit)" />
+        </div>
+    }
+    <SearchExcludeConfirm @ref="_excludeConfirm" OnExcluded="OnExcludedAsync" />
 
     @* One uniform scope control for every context, right of the search bar. *@
     <select class="search-scope-select" aria-label="@Text("Web_Search_SearchInShare", "Search scope")"

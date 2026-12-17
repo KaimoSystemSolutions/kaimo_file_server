@@ -217,6 +217,7 @@ public class PropertiesDialogPermissionsTests
         ctx.Services.AddSingleton(new DateFormatService(Mock.Of<IConfigRepository>()));
         ctx.ComponentFactories.AddStub<AclEditor>();
         ctx.ComponentFactories.AddStub<MountGrantsEditor>();
+        ctx.ComponentFactories.AddStub<SearchExclusionToggles>();
         return ctx;
     }
 }

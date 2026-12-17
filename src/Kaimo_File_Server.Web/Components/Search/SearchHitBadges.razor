@@ -1,0 +1,23 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Helpers
+@using Kaimo_File_Server.Search
+
+@* Why a hit is normally hidden (search dropdown and results page): recycle bin, hidden by the
+   user, hidden for everyone. Only shown with "Show hidden" or inside such a folder. *@
+@if (ShareEntryPolicy.IsRecycleBinPath(Hit.SharePath))
+{
+    <StatusBadge Tone="StatusTone.Neutral" ShowDot="false" Class="@Class" Label="@Resources.Web_Search_RecycleBin" />
+}
+@if (Hit.HiddenReason == SearchHiddenReason.Own)
+{
+    <StatusBadge Tone="StatusTone.Neutral" ShowDot="false" Class="@Class" Label="@Resources.Web_Search_Hidden" />
+}
+else if (Hit.HiddenReason == SearchHiddenReason.Everyone)
+{
+    <StatusBadge Tone="StatusTone.Warning" ShowDot="false" Class="@Class" Label="@Resources.Web_Search_HiddenForEveryone" />
+}
+
+@code {
+    [Parameter, EditorRequired] public FileDocument Hit { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+}

@@ -97,6 +97,9 @@ namespace Kaimo_File_Server.Infrastructure
             services.AddScoped<IScopedRoleAssignmentRepository, ScopedRoleAssignmentRepository>();
             services.AddScoped<IFileVersionRepository, FileVersionRepository>();
             services.AddScoped<ISambaLifecycleEventRepository, SambaLifecycleEventRepository>();
+            // Singleton (context factory per call): the search router and FileService outlive scopes.
+            services.AddSingleton<ISearchExclusionRepository, SearchExclusionRepository>();
+            services.AddScoped<ISearchExclusionService, SearchExclusionService>();
 
             // -- Client API (mobile/desktop apps): device registrations, refresh
             //    tokens, per-device sync selections, and the change cursor --

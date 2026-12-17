@@ -1,0 +1,67 @@
+@using Kaimo_File_Server.Core.Helpers
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Services.Search
+@using Kaimo_File_Server.Infrastructure.Services.Files
+@using Kaimo_File_Server.Web.Components.ViewModels
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@*
+    Search exclusions as a small tree: share → hidden files and folders, each with a remove
+    button (own profile and Settings → Search). The own home is shown as "user" relative to the
+    home folder, so its GUID never reaches the UI.
+*@
+<div class="search-exclusion-tree" role="tree">
+    @foreach (var share in Entries.GroupBy(ShareLabel))
+    {
+        <div class="search-exclusion-share" role="treeitem" aria-expanded="true">
+            @Assets.SVG("folder.svg", new SvgOptions(Width: 16, Height: 16, Color: "var(--folder-stroke)", Fill: "var(--folder-fill)"))
+            <span>@share.Key</span>
+        </div>
+        <div role="group">
+            @foreach (var entry in share)
+            {
+                var path = DisplayPath(entry);
+                <div class="search-exclusion-item" role="treeitem">
+                    @if (entry.IsDirectory)
+                    {
+                        @Assets.SVG("folder.svg", new SvgOptions(Width: 16, Height: 16, Color: "var(--folder-stroke)", Fill: "var(--folder-fill)"))
+                    }
+                    else
+                    {
+                        var icon = FileHelper.GetEntryIcon(path, false, false);
+                        @Assets.SVG(icon.File, new SvgOptions(Width: 16, Height: 16, Color: icon.Color, Fill: icon.Fill))
+                    }
+                    <span class="search-exclusion-path" title="@path">@path</span>
+                    <button type="button" class="btn-icon" disabled="@Busy"
+                            title="@Resources.Web_SearchExclusions_Remove" aria-label="@Resources.Web_SearchExclusions_Remove"
+                            @onclick="() => OnRemove.InvokeAsync(entry)">
+                        @Assets.SVG("close.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2))
+                    </button>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SearchExclusionEntry> Entries { get; set; } = [];
+    [Parameter] public EventCallback<SearchExclusionEntry> OnRemove { get; set; }
+    /// <summary>The viewer: entries in their own home are shown under "user".</summary>
+    [Parameter] public Guid ViewerId { get; set; }
+    [Parameter] public bool Busy { get; set; }
+
+    private string HomePrefix => HomeDirectoryService.HomePathOf(ViewerId) + "/";
+
+    private bool InOwnHome(SearchExclusionEntry e)
+        => e.ShareName.Equals(HomeDirectoryService.ShareName, StringComparison.OrdinalIgnoreCase)
+           && (e.Path + "/").StartsWith(HomePrefix, StringComparison.OrdinalIgnoreCase);
+
+    private string ShareLabel(SearchExclusionEntry e) => InOwnHome(e) ? HomeFileBrowserViewModel.DisplayName : e.ShareName;
+
+    private string DisplayPath(SearchExclusionEntry e)
+    {
+        var path = InOwnHome(e) ? (e.Path + "/")[HomePrefix.Length..].TrimEnd('/') : e.Path;
+        return "/" + path;
+    }
+}

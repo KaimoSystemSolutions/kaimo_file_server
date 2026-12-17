@@ -1,0 +1,19 @@
+.user-search-exclusions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.user-search-exclusions-bin {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 30px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.user-search-exclusions-bin > span {
+    flex: 1;
+    min-width: 0;
+}

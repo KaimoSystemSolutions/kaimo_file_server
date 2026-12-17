@@ -8883,4 +8883,94 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_StorageAlert_Title" xml:space="preserve">
     <value>Storage almost full</value>
   </data>
+  <data name="Web_Search_Hidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="Web_Search_HiddenForEveryone" xml:space="preserve">
+    <value>Hidden for everyone</value>
+  </data>
+  <data name="Web_Search_ShowHidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="Web_Search_ShowHiddenOn" xml:space="preserve">
+    <value>Hidden items are shown (recycle bin, items hidden from search). Click to hide them</value>
+  </data>
+  <data name="Web_Search_ShowHiddenOff" xml:space="preserve">
+    <value>Show hidden items: recycle bin and items hidden from search</value>
+  </data>
+  <data name="Web_Search_OpenFile" xml:space="preserve">
+    <value>Open file</value>
+  </data>
+  <data name="Web_Search_GoToFile" xml:space="preserve">
+    <value>Go to file</value>
+  </data>
+  <data name="Web_Search_Exclude" xml:space="preserve">
+    <value>Exclude from search</value>
+  </data>
+  <data name="Web_Search_ExcludeTitle" xml:space="preserve">
+    <value>Exclude “{0}” from search?</value>
+  </data>
+  <data name="Web_Search_ExcludeHint" xml:space="preserve">
+    <value>This is permanent: the item no longer shows up in your search results until you include it again, in its properties in the file browser or in your profile under Search. A hidden folder hides everything inside it. “Hidden” in the search bar still finds it. Only your own search is affected.</value>
+  </data>
+  <data name="Web_Search_ExcludeConfirm" xml:space="preserve">
+    <value>Exclude</value>
+  </data>
+  <data name="Web_Search_Excluded" xml:space="preserve">
+    <value>“{0}” is hidden from your search</value>
+  </data>
+  <data name="Web_Search_ExcludeLimit" xml:space="preserve">
+    <value>You have hidden the maximum number of items. Include some again first.</value>
+  </data>
+  <data name="Web_Properties_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Web_Properties_HideForMe" xml:space="preserve">
+    <value>Hide from my search</value>
+  </data>
+  <data name="Web_Properties_HideForEveryone" xml:space="preserve">
+    <value>Hide from search for everyone</value>
+  </data>
+  <data name="Web_Properties_HiddenVia" xml:space="preserve">
+    <value>Hidden via folder “{0}”</value>
+  </data>
+  <data name="Web_Properties_HiddenByAdmin" xml:space="preserve">
+    <value>Hidden from search for everyone by an administrator</value>
+  </data>
+  <data name="Web_Properties_HideHint" xml:space="preserve">
+    <value>Only search results change; the item stays available. “Hidden” in the search bar still finds it.</value>
+  </data>
+  <data name="Web_SearchExclusions_Title" xml:space="preserve">
+    <value>Hidden from search</value>
+  </data>
+  <data name="Web_SearchExclusions_Info" xml:space="preserve">
+    <value>These files and folders do not show up in your search results; a folder hides everything inside it. “Hidden” in the search bar still finds them. Hide more items with right click → Exclude from search on the search results page, or in the item’s properties in the file browser.</value>
+  </data>
+  <data name="Web_SearchExclusions_RecycleBins" xml:space="preserve">
+    <value>Recycle bins (all shares)</value>
+  </data>
+  <data name="Web_SearchExclusions_RecycleBinsOff" xml:space="preserve">
+    <value>Recycle bins are included in your search.</value>
+  </data>
+  <data name="Web_SearchExclusions_HideRecycleBins" xml:space="preserve">
+    <value>Hide recycle bins again</value>
+  </data>
+  <data name="Web_SearchExclusions_Remove" xml:space="preserve">
+    <value>Show in search again</value>
+  </data>
+  <data name="Web_SearchExclusions_Empty" xml:space="preserve">
+    <value>Nothing hidden.</value>
+  </data>
+  <data name="Web_SearchExclusions_Removed" xml:space="preserve">
+    <value>“{0}” shows up in search again</value>
+  </data>
+  <data name="Web_Settings_SearchExclusions_Title" xml:space="preserve">
+    <value>Hidden from search for everyone</value>
+  </data>
+  <data name="Web_Settings_SearchExclusions_Description" xml:space="preserve">
+    <value>Files and folders that nobody finds in the search by default, in the shares you manage. Hide more in the item’s properties in the file browser. Users still find them with “Hidden” in the search bar.</value>
+  </data>
+  <data name="Web_Perm_ManageSearchExclusions" xml:space="preserve">
+    <value>Hide items from everyone’s search</value>
+  </data>
 </root>

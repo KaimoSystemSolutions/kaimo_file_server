@@ -43,6 +43,9 @@
         AccessHomeContents = 1L << 30,  // read/write the content of the home folders of users in scope (all transports)
         ManageShareLinks = 1L << 56,  // create/manage anonymous public download links for share content
         ManageUploadLinks = 1L << 57,  // create/manage anonymous public upload links into share folders
+        // Hide files/folders of shares in scope from everyone's search by default (users can still
+        // reveal them with "Show hidden"). Kept outside ShareAdmin/FullAdmin like the other late bits.
+        ManageSearchExclusions = 1L << 31,
 
         // -- Department Management --
         EditDepartment = 1L << 32,
@@ -118,6 +121,7 @@
         // Everything the built-in Administrator role holds: FullAdmin plus the bits deliberately
         // kept outside it (see the File backup note above). The role editor's "FullAdmin" preset.
         Administrator = FullAdmin | ResetSecondFactor | ManageHomes | AccessHomeContents
-                      | ManageMailServer | ManageNotifications | FileBackupAdmin,
+                      | ManageMailServer | ManageNotifications | FileBackupAdmin
+                      | ManageSearchExclusions,
     }
 }
