@@ -10,6 +10,22 @@ jobs:
   build-and-test:
     runs-on: ubuntu-26.04
 
+    # Throw-away PostgreSQL for the [PostgresFact] tests (same major version as docker-compose.yml).
+    # Each test class creates and drops its own kaimo_test_<guid> database, so the parallel test
+    # projects do not interfere.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v6
 
@@ -48,7 +64,9 @@ jobs:
         # fails if any project fails. Each project writes its own .trx (same-second names get a
         # [n] suffix). Coverage uses the collector bundled with Microsoft.NET.Test.Sdk (no extra
         # package); it also merges the per-project reports into one cobertura file.
-        # PostgreSQL tests are skipped here because KAIMO_TEST_PG is not set.
+        # KAIMO_TEST_PG points at the postgres service above, so the PostgreSQL tests run too.
+        env:
+          KAIMO_TEST_PG: Host=localhost;Port=5432;Username=postgres;Password=test
         run: dotnet test Kaimo_File_Server.slnx --no-build --configuration Release --verbosity normal --logger trx --results-directory TestResults --collect:"Code Coverage;Format=cobertura"
 
       - name: Upload Test Results

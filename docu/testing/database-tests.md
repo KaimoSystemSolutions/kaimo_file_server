@@ -35,6 +35,9 @@ KAIMO_TEST_PG="Host=127.0.0.1;Port=55432;Username=postgres;Password=test" dotnet
 The PostgreSQL tests live in `Kaimo_File_Server.Infrastructure.Tests` and `Kaimo_File_Server.Search.Tests`;
 pass one of those project folders instead of the solution to run only them.
 
+CI (`.github/workflows/tests.yml`) starts a `postgres:17-alpine` service container and sets
+`KAIMO_TEST_PG` for the test step, so the PostgreSQL tests run on every push and pull request.
+
 `PostgresDatabaseCommunicationTests` currently covers:
 
 | Scenario | How it is provoked |
