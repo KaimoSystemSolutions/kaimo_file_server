@@ -222,10 +222,15 @@ public partial class FileBrowser
 
     // ========== Create folder ==========
 
-    internal void ShowCreateFolderDialog()
+    internal async Task ShowCreateFolderDialog()
     {
         _newFolderName = "";
         _showCreateFolder = true;
+
+        // Put the caret into the name field so the user can type right away.
+        StateHasChanged();
+        await Task.Yield(); // let Blazor render the modal first
+        await TryFocusAsync(_createFolderInputRef);
     }
 
 

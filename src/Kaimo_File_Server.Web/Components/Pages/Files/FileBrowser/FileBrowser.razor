@@ -241,6 +241,7 @@
         <div class="modal-dialog" @onclick:stopPropagation="true">
             <h3 class="modal-title">@Resources.Web_CreateFolder_Title</h3>
             <input class="modal-input" type="text" placeholder="@Resources.Web_CreateFolder_Placeholder"
+                   @ref="_createFolderInputRef"
                    @bind="_newFolderName" @bind:event="oninput"
                    @onkeydown="OnCreateFolderKeyDown"
                    @onkeydown:stopPropagation="true"/>
@@ -623,12 +624,12 @@ else
 @if (_showRenameDialog)
 {
     var renameError = LiveNameError(_renameNewName, _renameTarget);
-    <div class="modal-backdrop" @onclick="CancelRename" @onkeydown="OnRenameKeyDown" tabindex="0"
-         @ref="_renameModalRef">
+    <div class="modal-backdrop" @onclick="CancelRename" @onkeydown="OnRenameKeyDown" tabindex="0">
         <div class="modal-dialog" @onclick:stopPropagation="true">
             <h3 class="modal-title">@Resources.Web_Action_Rename</h3>
             <input id="rename-input" class="modal-input" type="text"
                    placeholder="@Resources.Web_Rename_Placeholder"
+                   @ref="_renameInputRef"
                    @bind="_renameNewName" @bind:event="oninput"
                    @onkeydown="OnRenameKeyDown"
                    @onkeydown:stopPropagation="true"/>

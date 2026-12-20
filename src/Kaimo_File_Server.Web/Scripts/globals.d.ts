@@ -51,7 +51,12 @@ interface Window {
     fileMarquee: {
         initialize(selector: string, dotNetRef: DotNetObjectReference): void;
         dispose(selector: string): void;
-        scrollToIndex(selector: string, index: number, itemHeight: number, hasParent: boolean): void;
+        scrollToIndex(selector: string, index: number, itemHeight: number, hasParent: boolean, smooth?: boolean, path?: string): void;
+        revealRow(selector: string, result: KaimoListNavigationResult | null | undefined, smooth?: boolean): void;
+        viewportHeight(selector: string): number;
+    };
+    fileKeyboard: {
+        attach(selector: string, invoke: KaimoInvoke, signal: AbortSignal): void;
     };
     schedulePaint: {
         // root is never null from C# (ElementReference); the runtime guard stays anyway.
@@ -122,6 +127,10 @@ interface KaimoMarqueeGesture {
     active: boolean;
     rowGeometry: Map<string, KaimoRect>;
 }
+
+// fileMarquee's call into the file browser's DotNetObjectReference; resolves to
+// undefined once the instance was disposed.
+type KaimoInvoke = <T = unknown>(methodName: string, ...args: unknown[]) => Promise<T | undefined>;
 
 // Result of FileBrowser.OnListNavigationKey.
 interface KaimoListNavigationResult {

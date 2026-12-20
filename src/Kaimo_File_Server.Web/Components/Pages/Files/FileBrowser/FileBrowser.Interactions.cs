@@ -36,7 +36,8 @@ public partial class FileBrowser
     private string _renameNewName = "";
 
     private ElementReference _deleteModalRef;
-    private ElementReference _renameModalRef;
+    private ElementReference _renameInputRef;
+    private ElementReference _createFolderInputRef;
 
     private FilePreview _filePreviewComponent = default!;
     private ContextMenu _contextMenuComponent = default!;
@@ -149,62 +150,6 @@ public partial class FileBrowser
         _cursorItem = item;
     }
 
-    /// <summary>
-    /// Keyboard navigation of the focused file list: ArrowUp/ArrowDown move the
-    /// selection (Shift extends it from the anchor), Enter opens the single selected
-    /// entry like a double-click, Backspace opens the parent folder. Returns the new
-    /// cursor row so JavaScript can scroll it into view.
-    /// </summary>
-    [JSInvokable]
-    public async Task<object?> OnListNavigationKey(string key, bool shift)
-    {
-        if (IsOverlayOpen)
-            return null;
-
-        if (key == "Enter")
-        {
-            if (_selectedItems.Count == 1)
-                await InvokeAsync(() => OnItemActivate(_selectedItems.First()));
-            return null;
-        }
-
-        if (key == "Backspace")
-        {
-            if (ShowParentRow)
-                await InvokeAsync(NavigateUp);
-            return null;
-        }
-
-        var entries = SortedEntries;
-        if (entries.Count == 0)
-            return null;
-
-        // Continue from the cursor while it is still selected, otherwise from the
-        // last selected entry (e.g. a search hit or marquee), otherwise from the top.
-        var cursor = _cursorItem is not null && _selectedItems.Contains(_cursorItem)
-            ? _cursorItem
-            : _selectedItems.LastOrDefault();
-        var current = cursor is null ? -1 : entries.IndexOf(cursor);
-        var next = Math.Clamp(current + (key == "ArrowDown" ? 1 : -1), 0, entries.Count - 1);
-        _cursorItem = entries[next];
-
-        var anchorIndex = _anchorItem is null ? -1 : entries.IndexOf(_anchorItem);
-        if (!shift || anchorIndex < 0 || !_selectedItems.Contains(_anchorItem!))
-        {
-            _anchorItem = _cursorItem;
-            anchorIndex = next;
-        }
-
-        _selectedItems.Clear();
-        if (shift)
-            _selectedItems.UnionWith(entries.GetRange(Math.Min(anchorIndex, next), Math.Abs(next - anchorIndex) + 1));
-        else
-            _selectedItems.Add(_cursorItem);
-
-        await InvokeAsync(StateHasChanged);
-        return new { path = RowKey(_cursorItem), index = next, itemHeight = ItemHeightPx, hasParent = VM.HasParent };
-    }
-
     private void OnListBackgroundClick(MouseEventArgs e) => _selectedItems.Clear();
 
     /// <summary>
@@ -262,6 +207,7 @@ public partial class FileBrowser
         _showCreateFolder || _showDeleteConfirm || _showRenameDialog || _showCloudToLocal ||
         _filePreviewComponent?.IsOpen == true || _versionDialogComponent?.IsOpen == true ||
         _propertiesDialogComponent?.IsOpen == true || _hashDialogComponent?.IsOpen == true ||
+        _shareLinkDialogComponent?.IsOpen == true || VM is FileBrowserViewModel { HasPendingConflicts: true } ||
         _contextMenuComponent?.IsOpen == true;
 
     // ========== Toolbar Actions ==========
@@ -286,13 +232,11 @@ public partial class FileBrowser
         _renameNewName = item.Name;
         _showRenameDialog = true;
 
-        // Focus the dialog backdrop (not the text field) so Enter/Escape work
-        // immediately. The backdrop carries the @onkeydown handler; without a
-        // focused element that has it, the keys do nothing. Same as the delete
-        // dialog above.
+        // Focus the name field so the user can type right away. It carries the
+        // same @onkeydown handler as the backdrop, so Enter/Escape still work.
         StateHasChanged();
         await Task.Yield(); // let Blazor render the modal first
-        await TryFocusAsync(_renameModalRef);
+        await TryFocusAsync(_renameInputRef);
     }
 
     /// <summary>

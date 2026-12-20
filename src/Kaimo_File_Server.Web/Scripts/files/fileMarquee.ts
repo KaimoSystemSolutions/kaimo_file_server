@@ -256,60 +256,8 @@ window.fileMarquee = (() => {
 
         scrollContainer.addEventListener('scroll', updateSelection, options);
 
-        // Escape is page-level rather than tied to whichever non-focusable row
-        // was clicked last. The component decides whether an open dialog owns it.
-        document.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || event.repeat) return;
-            // When a modal owns the Escape (focus is inside it), the dialog's own
-            // Cancel handles it. Skipping here avoids a race where the dialog
-            // closes and this page-level handler then wipes the file selection.
-            if ((event.target as Element).closest?.('.modal-backdrop')) return;
-            void invoke('ClearSelectionOnEscape');
-        }, options);
-
-        // Ctrl+A selects all files instead of the page text, page-level like
-        // Escape so it works wherever focus is. Text fields keep native behavior.
-        document.addEventListener('keydown', event => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'a') return;
-            if ((event.target as Element).closest?.('input, textarea, select, [contenteditable="true"]')) return;
-            event.preventDefault();
-            if (event.repeat || (event.target as Element).closest?.('.modal-backdrop')) return;
-            void invoke('SelectAllFiles');
-        }, options);
-
-        // Ctrl+Z reverts the last file operation in the open folder. Same scoping
-        // as Ctrl+A: text fields keep their own undo, dialogs own the keyboard.
-        document.addEventListener('keydown', event => {
-            if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'z') return;
-            if ((event.target as Element).closest?.('input, textarea, select, [contenteditable="true"]')) return;
-            event.preventDefault();
-            if (event.repeat || (event.target as Element).closest?.('.modal-backdrop')) return;
-            void invoke('UndoLast');
-        }, options);
-
-        // Arrow Up/Down move the selection (Shift extends it), Enter opens it,
-        // Backspace goes one level up. Page-level like Escape/Ctrl+A: the list
-        // element is re-created on every folder load and focus often sits on a
-        // toolbar button or body. Widgets with their own key handling (text fields,
-        // dialogs, menus, tabs, the inline ACL editor) keep their native behavior.
-        document.addEventListener('keydown', async event => {
-            if (!['ArrowUp', 'ArrowDown', 'Enter', 'Backspace'].includes(event.key)) return;
-            if (event.ctrlKey || event.metaKey || event.altKey) return;
-            // Enter/Backspace act once per press, so holding them never cascades.
-            if (event.repeat && (event.key === 'Enter' || event.key === 'Backspace')) return;
-            // A focused button or link activates itself on Enter.
-            if (event.key === 'Enter' && (event.target as Element).closest?.('button, a')) return;
-            if ((event.target as Element).closest?.('input, textarea, select, [contenteditable="true"], .modal-backdrop, ' +
-                '[role="dialog"], [role="listbox"], [role="menu"], [role="tablist"], .file-row-acl-expand-wrap, .acl-panel')) return;
-            if (!document.querySelector(selector)) return; // still loading or error view
-            event.preventDefault();
-
-            const result = await invoke<KaimoListNavigationResult | null>('OnListNavigationKey', event.key, event.shiftKey);
-            if (!result || result.index < 0) return;
-            const row = document.querySelector(`${selector} .file-grid-row[data-path="${CSS.escape(result.path)}"]`);
-            if (row) row.scrollIntoView({ block: 'nearest' });
-            else scrollToIndex(selector, result.index, result.itemHeight, result.hasParent);
-        }, options);
+        // Keyboard shortcuts share this instance's lifetime and .NET bridge.
+        window.fileKeyboard.attach(selector, invoke, controller.signal);
 
         host.addEventListener('click', event => {
             if (!suppressClick) return;
@@ -338,9 +286,10 @@ window.fileMarquee = (() => {
      * global-search hit selects a file: rows are virtualized, so the target row
      * may not be in the DOM — index math against the uniform row height reaches it
      * regardless of what is currently rendered. `hasParent` accounts for the ".."
-     * row that precedes the sorted entries.
+     * row that precedes the sorted entries. `path` names the row to settle on; without
+     * it the first selected row is used, which is only right for a single selection.
      */
-    function scrollToIndex(selector: string, index: number, itemHeight: number, hasParent: boolean) {
+    function scrollToIndex(selector: string, index: number, itemHeight: number, hasParent: boolean, smooth = false, path?: string) {
         const host = document.querySelector(selector);
         if (!host || index < 0) return;
 
@@ -349,7 +298,8 @@ window.fileMarquee = (() => {
         const viewportHeight = isPage ? window.innerHeight : scroller.clientHeight;
 
         // Coarse jump by index so Virtualize materializes the (possibly off-screen)
-        // target row. Instant, not smooth, so the row is rendered before we center.
+        // target row. Instant by default, so the row is rendered before we center;
+        // a smooth glide renders it on the way and the settle step below waits longer.
         const header = host.querySelector('.file-grid-header');
         const viewportTop = isPage ? 0 : scroller.getBoundingClientRect().top;
         const currentScroll = isPage ? window.scrollY : scroller.scrollTop;
@@ -360,8 +310,9 @@ window.fileMarquee = (() => {
         const rowTop = entriesTop + (index + (hasParent ? 1 : 0)) * itemHeight;
         const top = Math.max(0, rowTop - viewportHeight / 2 + itemHeight / 2);
 
-        if (isPage) window.scrollTo({ top, behavior: 'auto' });
-        else scroller.scrollTop = top;
+        const behavior = smooth ? smoothBehavior() : 'auto';
+        if (isPage) window.scrollTo({ top, behavior });
+        else scroller.scrollTo({ top, behavior });
 
         // Then center the real row once it renders. scrollIntoView respects the
         // actual layout (sticky header, toolbar) that pure index math can't see,
@@ -369,15 +320,52 @@ window.fileMarquee = (() => {
         // the virtualized row after a scroll round-trip, so poll briefly for it.
         let tries = 0;
         const settle = () => {
-            const row = host.querySelector('.file-row--selected');
+            const row = path
+                ? host.querySelector(`.file-grid-row[data-path="${CSS.escape(path)}"]`)
+                : host.querySelector('.file-row--selected');
             if (row) {
-                row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-            } else if (tries++ < 20) {
+                scrollRowIntoView(row, 'center', 'smooth');
+            } else if (tries++ < (smooth ? 40 : 20)) {
                 setTimeout(settle, 50);
             }
         };
         setTimeout(settle, 50);
     }
 
-    return { initialize, dispose, scrollToIndex };
+    /**
+     * Scrolls the row a keyboard command landed on into view. `smooth` glides there
+     * instead of jumping: for type-ahead, which can land far away. Arrow keys stay
+     * instant so holding them never lags behind.
+     */
+    function revealRow(selector: string, result: KaimoListNavigationResult | null | undefined, smooth = false) {
+        if (!result || result.index < 0) return;
+        const row = document.querySelector(`${selector} .file-grid-row[data-path="${CSS.escape(result.path)}"]`);
+        if (row) scrollRowIntoView(row, 'nearest', smooth ? smoothBehavior() : 'auto');
+        else scrollToIndex(selector, result.index, result.itemHeight, result.hasParent, smooth, result.path);
+    }
+
+    // Visible height of the list's scroll area: the size of one PageUp/PageDown step.
+    function viewportHeight(selector: string) {
+        const list = document.querySelector(selector);
+        const scroller = list ? findScrollContainer(list) : document.scrollingElement!;
+        return scroller === document.scrollingElement ? window.innerHeight : scroller.clientHeight;
+    }
+
+    // MainLayout's sticky search bar covers the top of the scroll container, so a row
+    // scrolled to the "nearest" top edge would land underneath it. scroll-padding
+    // makes scrollIntoView treat the bar's height as off-limits. Measured each time
+    // because the bar's height depends on the breakpoint.
+    function scrollRowIntoView(row: Element, block: ScrollLogicalPosition, behavior: ScrollBehavior) {
+        const scroller = findScrollContainer(row) as HTMLElement;
+        const bar = scroller.querySelector<HTMLElement>(':scope > .search-bar-container');
+        scroller.style.scrollPaddingTop = bar ? `${bar.offsetHeight}px` : '';
+        row.scrollIntoView({ block, behavior });
+    }
+
+    // Programmatic smooth scrolling ignores the CSS reduced-motion override in base.css.
+    function smoothBehavior(): ScrollBehavior {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    }
+
+    return { initialize, dispose, scrollToIndex, revealRow, viewportHeight };
 })();

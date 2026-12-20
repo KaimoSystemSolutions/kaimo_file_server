@@ -209,7 +209,7 @@
         "copy" => async () => { CloseContextMenu(); await FileBrowser.PutIntoClipboard(false); },
         "cut" => async () => { CloseContextMenu(); await FileBrowser.PutIntoClipboard(true); },
 
-        "newfolder" => () => { ContextNewFolder(); return Task.CompletedTask; },
+        "newfolder" => ContextNewFolder,
         "refresh" => async () => { await ContextRefresh(); },
         
         
@@ -290,11 +290,10 @@
         FileBrowser.TriggerReRender();
     }
 
-    private void ContextNewFolder()
+    private async Task ContextNewFolder()
     {
-        CloseContextMenu(); 
-        FileBrowser.ShowCreateFolderDialog();
-        FileBrowser.TriggerReRender();
+        CloseContextMenu();
+        await FileBrowser.ShowCreateFolderDialog();
     }
 
     private async Task ContextRefresh()

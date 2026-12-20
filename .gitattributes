@@ -7,6 +7,10 @@
 # e.g. /bin/bash\r and makes Docker report the misleading "no such file" error.
 *.sh text eol=lf
 
+# Third-party notices are copied verbatim into the Linux images. The .NET images verify
+# the "Package list SHA-256:" line with `grep -x`, which fails on a CRLF checkout.
+third-party/**/*.txt text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #
