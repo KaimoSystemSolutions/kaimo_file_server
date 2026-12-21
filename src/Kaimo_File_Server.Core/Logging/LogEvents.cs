@@ -56,6 +56,10 @@ public static class LogEvents
     public static readonly EventId LogLevelReloadFailed = new(2302, nameof(LogLevelReloadFailed));
     public static readonly EventId CloudAccessMountDetached = new(2401, nameof(CloudAccessMountDetached));
     public static readonly EventId CloudAccessMountRebased = new(2402, nameof(CloudAccessMountRebased));
+    public static readonly EventId SyncRunStarted = new(2501, nameof(SyncRunStarted));
+    public static readonly EventId SyncRunFinished = new(2502, nameof(SyncRunFinished));
+    public static readonly EventId BackupRunStarted = new(2511, nameof(BackupRunStarted));
+    public static readonly EventId BackupRunFinished = new(2512, nameof(BackupRunFinished));
 
     #endregion
 
@@ -121,6 +125,8 @@ public static class LogEvents
     public static readonly EventId CloudAccessMountChanged = new(5701, nameof(CloudAccessMountChanged));
     public static readonly EventId CloudAccessMountRemoved = new(5702, nameof(CloudAccessMountRemoved));
     public static readonly EventId CloudAccessMountRaceRolledBack = new(5703, nameof(CloudAccessMountRaceRolledBack));
+    public static readonly EventId ConnectionTestFinished = new(5801, nameof(ConnectionTestFinished));
+    public static readonly EventId ConnectionTestFailed = new(5802, nameof(ConnectionTestFailed));
 
     #endregion
 

@@ -13,6 +13,7 @@ using Kaimo_File_Server.Infrastructure.ExternalStorage;
 using Kaimo_File_Server.Web.Components.ViewModels;
 using Kaimo_File_Server.Web.Services.ExternalStorage;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -35,6 +36,10 @@ internal static class CloudAccessViewModelTestFactory
 
     public static (CloudAccessViewModel ViewModel, Mock<IStorageConnectionProvider> Provider,
         List<StorageConnection> Saved) Create(params StorageConnection[] connections)
+        => Create(NullLogger<CloudAccessViewModel>.Instance, connections);
+
+    public static (CloudAccessViewModel ViewModel, Mock<IStorageConnectionProvider> Provider,
+        List<StorageConnection> Saved) Create(ILogger<CloudAccessViewModel> logger, params StorageConnection[] connections)
     {
         var user = new User(Guid.NewGuid(), "Alice", "alice", "hash", "nt");
         var actor = new UserContext(user, [], [], []);
@@ -76,7 +81,7 @@ internal static class CloudAccessViewModelTestFactory
             new OneDriveStorageConnectionFactory(
                 connectionRepository.Object, vault,
                 Mock.Of<IStorageConnectionCredentialLeaseManager>(), Mock.Of<IHttpClientFactory>()),
-            NullLogger<CloudAccessViewModel>.Instance,
+            logger,
             new StorageConnectionProviderCatalog([provider.Object]), vault);
         return (viewModel, provider, saved);
     }

@@ -336,6 +336,18 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
             .Any(prefix => entry.Message.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) == true)
             return false;
 
+        if (query.Context is { Count: > 0 } wanted)
+        {
+            if (entry.Context is null)
+                return false;
+            foreach (var (key, value) in wanted)
+            {
+                if (!entry.Context.TryGetValue(key, out var actual)
+                    || !string.Equals(actual, value, StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+        }
+
         var search = query.SearchText;
         if (string.IsNullOrEmpty(search))
             return true;
@@ -345,7 +357,8 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
             || Contains(entry.Category, search)
             || Contains(entry.EventName, search)
             || Contains(entry.Service, search)
-            || (entry.Properties?.Any(pair => Contains(pair.Key, search) || Contains(pair.Value, search)) ?? false);
+            || (entry.Properties?.Any(pair => Contains(pair.Key, search) || Contains(pair.Value, search)) ?? false)
+            || (entry.Context?.Any(pair => Contains(pair.Value, search)) ?? false);
     }
 
     private static bool Contains(string? value, string search)
@@ -361,6 +374,8 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
             .Append('[').Append(entry.Service).Append("] ")
             .Append(entry.Category).Append(" — ")
             .Append(entry.Message);
+        if (entry.Context is { Count: > 0 } context)
+            builder.Append(" [").AppendJoin(' ', context.Select(pair => $"{pair.Key}={pair.Value}")).Append(']');
         if (!string.IsNullOrEmpty(entry.Exception))
             builder.Append('\n').Append("    ").Append(entry.Exception.Replace("\n", "\n    "));
         return builder.ToString();
@@ -396,11 +411,13 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
     {
         private readonly string[]? _levelTokens; // line must contain one of these
         private readonly string? _search;        // line must contain this (case-insensitive)
+        private readonly string[]? _contextTokens; // line must contain all of these (case-insensitive)
 
-        private LinePrefilter(string[]? levelTokens, string? search)
+        private LinePrefilter(string[]? levelTokens, string? search, string[]? contextTokens)
         {
             _levelTokens = levelTokens;
             _search = search;
+            _contextTokens = contextTokens;
         }
 
         public bool CanSkip(string line)
@@ -409,6 +426,12 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
                 return true;
             if (_search is not null && !line.Contains(_search, StringComparison.OrdinalIgnoreCase))
                 return true;
+            if (_contextTokens is not null)
+            {
+                foreach (var token in _contextTokens)
+                    if (!line.Contains(token, StringComparison.OrdinalIgnoreCase))
+                        return true;
+            }
             return false;
         }
 
@@ -437,7 +460,19 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
             if (!string.IsNullOrEmpty(text) && text.All(c => char.IsAsciiLetterOrDigit(c) || c == ' '))
                 search = text;
 
-            return new LinePrefilter(levelTokens, search);
+            // Context keys and ids are plain ASCII (letters, digits, '-', '.'), written unescaped
+            // as "key":"value"; a pair with anything else is left to the full match.
+            string[]? contextTokens = query.Context?
+                .Where(pair => IsPlainToken(pair.Key) && IsPlainToken(pair.Value))
+                .Select(pair => $"\"{pair.Key}\":\"{pair.Value}\"")
+                .ToArray();
+            if (contextTokens is { Length: 0 })
+                contextTokens = null;
+
+            return new LinePrefilter(levelTokens, search, contextTokens);
         }
+
+        private static bool IsPlainToken(string value)
+            => value.Length > 0 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.');
     }
 }

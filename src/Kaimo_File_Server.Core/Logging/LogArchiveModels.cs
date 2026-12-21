@@ -25,6 +25,9 @@ public sealed class LogArchiveEntry
     public string? SpanId { get; init; }
     public IReadOnlyDictionary<string, string?>? Properties { get; init; }
     public IReadOnlyList<string>? Scopes { get; init; }
+    /// <summary>Object and run the entry belongs to (see <see cref="LogCorrelation"/>); null for
+    /// entries written outside a correlation scope and for entries from before it existed.</summary>
+    public IReadOnlyDictionary<string, string>? Context { get; init; }
 }
 
 /// <summary>Server-side filters for archive queries and downloads.</summary>
@@ -37,6 +40,8 @@ public sealed class LogArchiveEntry
 /// the <paramref name="DateZoneId"/> zone when one is given (archive folders stay per UTC
 /// day). Only <paramref name="UtcDate"/> set = that single day; only
 /// <paramref name="UtcDateTo"/> set = everything up to that day; neither = all days.
+/// <paramref name="Context"/> keeps only entries whose context holds every given key with that
+/// value (case-insensitive), e.g. one sync or one run (keys from <see cref="LogCorrelation"/>).
 /// </remarks>
 public sealed record LogArchiveQuery(
     IReadOnlyCollection<string> Sources,
@@ -47,7 +52,8 @@ public sealed record LogArchiveQuery(
     IReadOnlyCollection<string>? ExcludedMessagePrefixes = null,
     IReadOnlyCollection<LogLevel>? Levels = null,
     string? DateZoneId = null,
-    DateOnly? UtcDateTo = null)
+    DateOnly? UtcDateTo = null,
+    IReadOnlyDictionary<string, string>? Context = null)
 {
     /// <summary>The selected first and last day (inclusive, either may be open); a
     /// reversed range is put in order.</summary>

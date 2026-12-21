@@ -99,7 +99,8 @@ public sealed partial class CloudSyncExecutionService(
 
             Dictionary<string, string> credentials = [];
             IStorageSession? providerSession = null;
-            ICloudConnection connection;
+            // Null for protocol providers until their session opens inside the run below.
+            ICloudConnection? connection = null;
             IStorageConnectionProvider? storageProvider = null;
             if (storageProviderCatalog is not null)
             {
@@ -120,16 +121,8 @@ public sealed partial class CloudSyncExecutionService(
                     cancellationToken,
                     transferCancellation.Token);
             }
-            if (storageProvider?.Capabilities.HasFlag(StorageProviderCapabilities.DirectFileAccess) == true
-                || storageProvider?.Capabilities.HasFlag(StorageProviderCapabilities.RequiresHostMount) == true)
-            {
-                providerSession = await storageProvider.OpenSessionAsync(storageConnection, cancellationToken);
-                var remoteFiles = providerSession.RemoteFiles
-                                  ?? throw new NotSupportedException(
-                                      "The storage provider does not expose the remote file contract required for synchronization.");
-                connection = new RemoteFileStoreSyncAdapter(storageProvider.DisplayName, remoteFiles);
-            }
-            else
+            if (storageProvider?.Capabilities.HasFlag(StorageProviderCapabilities.DirectFileAccess) != true
+                && storageProvider?.Capabilities.HasFlag(StorageProviderCapabilities.RequiresHostMount) != true)
             {
                 credentials = credentialVault.UnprotectConnectionCredentials(storageConnection);
                 // The stable ID prevents refresh-token rotation from creating a new
@@ -189,6 +182,16 @@ public sealed partial class CloudSyncExecutionService(
                 applyDeletions ? previousManifest : lastPush, failures, cancellationToken);
             try
             {
+                if (connection is null)
+                {
+                    // Opened inside the run (SFTP connects here): a refused connection or sign-in
+                    // is recorded, notified and logged like any other failed run.
+                    providerSession = await storageProvider!.OpenSessionAsync(storageConnection, cancellationToken);
+                    var remoteFiles = providerSession.RemoteFiles
+                                      ?? throw new NotSupportedException(
+                                          "The storage provider does not expose the remote file contract required for synchronization.");
+                    connection = new RemoteFileStoreSyncAdapter(storageProvider.DisplayName, remoteFiles);
+                }
                 newManifest = await connection.SyncAsync(
                     fileService,
                     actor,

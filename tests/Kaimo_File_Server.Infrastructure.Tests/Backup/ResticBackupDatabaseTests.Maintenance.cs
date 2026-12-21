@@ -52,7 +52,11 @@ public partial class ResticBackupDatabaseTests
 
     private sealed record MaintenanceFixture(
         BackupMaintenanceExecutor Executor, BackupJobExecutor Jobs, List<Core.Domain.Notifications.NotificationEvent> Published,
-        BackupRepository Repo, string Root);
+        BackupRepository Repo, string Root)
+    {
+        public required ResticTargetResolver Resolver { get; init; }
+        public required IConfiguration Config { get; init; }
+    }
 
     /// <summary>pg_dump stand-in of the fixtures: writes a file, or throws when set.</summary>
     private readonly Mock<IDatabaseBackupService> _database = new();
@@ -66,6 +70,7 @@ public partial class ResticBackupDatabaseTests
             ["Backup:Restic:CacheDirectory"] = Path.Combine(root, "cache"),
             ["Backup:Restic:TempDirectory"] = Path.Combine(root, "tmp"),
             ["Backup:Restic:MetaDirectory"] = Path.Combine(root, "meta"),
+            ["Backup:Restic:RestoreDirectory"] = Path.Combine(root, "restore"),
             ["Storage:RootPath"] = Path.Combine(root, "storage"),
             ["Storage:ApplicationDataPath"] = Path.Combine(root, "appdata"),
         }).Build();
@@ -101,7 +106,7 @@ public partial class ResticBackupDatabaseTests
             NullLogger<BackupJobExecutor>.Instance);
         var executor = new BackupMaintenanceExecutor(DbFactory, resolver, restic, jobs, TimeProvider.System, notifications.Object,
             _database.Object, NullLogger<BackupMaintenanceExecutor>.Instance);
-        return new MaintenanceFixture(executor, jobs, published, repo, root);
+        return new MaintenanceFixture(executor, jobs, published, repo, root) { Resolver = resolver, Config = config };
     }
 
     [Fact]

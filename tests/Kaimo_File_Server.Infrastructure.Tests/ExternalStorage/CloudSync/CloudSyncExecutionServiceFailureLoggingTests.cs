@@ -1,5 +1,6 @@
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Credentials;
@@ -22,9 +23,17 @@ namespace Kaimo_File_Server.Infrastructure.Tests.ExternalStorage.CloudSync;
 /// </summary>
 public sealed class CloudSyncExecutionServiceFailureLoggingTests
 {
-    private readonly CapturingLogger _logger = new();
+    private readonly ScopeRecordingLogger<CloudSyncExecutionService> _logger = new();
+    private SyncDefinition? _definition;
+    private StorageConnection? _connection;
 
-    private async Task<CloudSyncExecutionResult> RunWithFailuresAsync(params SyncFailure[] itemFailures)
+    private readonly Mock<ISyncDefinitionRepository> _definitions = new();
+
+    private Task<CloudSyncExecutionResult> RunWithFailuresAsync(params SyncFailure[] itemFailures)
+        => RunAsync(null, itemFailures);
+
+    /// <param name="sessionProvider">A protocol provider whose session the run opens; null = legacy cloud connection.</param>
+    private async Task<CloudSyncExecutionResult> RunAsync(IStorageConnectionProvider? sessionProvider, params SyncFailure[] itemFailures)
     {
         var share = new ShareDefinition("docs", "/data/docs");
         share.CloudSettings.Folders["projects"] = new SyncedFolder(
@@ -35,8 +44,10 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
             LocalShareId = share.Id,
             LocalPath = "projects",
             RemotePath = "/remote",
-            Mode = SyncMode.Pull
+            Mode = SyncMode.Pull,
+            DisplayName = "Projects"
         };
+        _definition = definition;
         var storageConnection = new StorageConnection
         {
             Id = definition.ConnectionId,
@@ -44,6 +55,7 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
             Name = "Google test",
             State = StorageConnectionState.Ready
         };
+        _connection = storageConnection;
         var vault = new DataProtectionCredentialVault(new EphemeralDataProtectionProvider());
         storageConnection.EncryptedCredentialPayload = vault.ProtectConnectionCredentials(
             storageConnection, new Dictionary<string, string>());
@@ -69,7 +81,7 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
         providers.Setup(f => f.CreateOrLoad(share.Id, It.IsAny<SyncedFolder>())).Returns(connection.Object);
         var files = new Mock<IFileServiceFactory>();
         files.Setup(f => f.CreateForSyncRun(It.IsAny<ShareDefinition>())).Returns(Mock.Of<IFileService>());
-        var definitions = new Mock<ISyncDefinitionRepository>();
+        var definitions = _definitions;
         definitions.Setup(r => r.GetBySharePathAsync(share.Id, "projects", It.IsAny<CancellationToken>()))
             .ReturnsAsync(definition);
         var connections = new Mock<IStorageConnectionRepository>();
@@ -80,10 +92,18 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
             shares.Object, definitions.Object, connections.Object, vault,
             Mock.Of<ILegacyCloudSyncMigrationService>(), providers.Object, files.Object,
             new InMemoryCloudSyncOperationCoordinator(TimeProvider.System),
+            storageProviderCatalog: sessionProvider is null ? null : Catalog(sessionProvider),
             logger: _logger);
         var actor = new UserContext(new User(Guid.NewGuid(), "Admin", "admin", "hash", "nt"), [], [], []);
 
         return await sut.RunAsync(share.Id, "projects", actor);
+    }
+
+    private static IStorageConnectionProviderCatalog Catalog(IStorageConnectionProvider provider)
+    {
+        var catalog = new Mock<IStorageConnectionProviderCatalog>();
+        catalog.Setup(c => c.GetRequired(It.IsAny<string>())).Returns(provider);
+        return catalog.Object;
     }
 
     private IReadOnlyList<string> Warnings
@@ -126,17 +146,61 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
         Assert.Contains(" 5 more", Warnings[^1]);
     }
 
-    private sealed class CapturingLogger : ILogger<CloudSyncExecutionService>
+    [Fact]
+    public async Task RunAsync_LogsInsideTheRun_CarrySyncConnectionAndRunCorrelation()
     {
-        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+        await RunWithFailuresAsync(new SyncFailure("a.txt", SyncFailureOperation.Download, "failed"));
 
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        var warning = Assert.Single(_logger.Entries, e => e.Level == LogLevel.Warning);
+        var values = Assert.IsType<LogCorrelation>(warning.Correlation).Values;
+        Assert.Equal(LogCorrelation.Format(_definition!.Id), values[LogCorrelation.Sync]);
+        Assert.Equal("Projects", values[LogCorrelation.NameKey(LogCorrelation.Sync)]);
+        Assert.Equal(LogCorrelation.Format(_connection!.Id), values[LogCorrelation.Connection]);
+        Assert.Equal("Google test", values[LogCorrelation.NameKey(LogCorrelation.Connection)]);
+        Assert.True(Guid.TryParse(values[LogCorrelation.Run], out _));
+        Assert.Equal("pull", values[LogCorrelation.Operation]);
+        Assert.Null(_logger.CurrentCorrelation);
+    }
 
-        public bool IsEnabled(LogLevel logLevel) => true;
+    // Even a quiet, successful run leaves a start and a finish line, so the log can be searched
+    // for every run of a sync, not only for the failing ones.
+    [Fact]
+    public async Task RunAsync_LogsOneStartAndOneFinishLineInsideTheRunCorrelation()
+    {
+        await RunWithFailuresAsync(new SyncFailure("a.txt", SyncFailureOperation.Download, "failed"));
 
-        public void Log<TState>(
-            LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter)
-            => Entries.Add((logLevel, formatter(state, exception)));
+        var information = _logger.Entries.Where(e => e.Level == LogLevel.Information).ToArray();
+        Assert.Equal(2, information.Length);
+        Assert.StartsWith("Sync Projects started: Pull between docs/projects and Google test:/remote", information[0].Message);
+        Assert.StartsWith("Sync Projects finished as PartiallyFailed after ", information[1].Message);
+        Assert.Contains("1 failed", information[1].Message);
+        Assert.All(information, e => Assert.Equal(
+            LogCorrelation.Format(_definition!.Id), e.Correlation!.Values[LogCorrelation.Sync]));
+        Assert.Equal(information[0].Correlation!.Values[LogCorrelation.Run], information[1].Correlation!.Values[LogCorrelation.Run]);
+    }
+
+    // Protocol providers (SFTP) connect when the session opens: a refused connection is a failed
+    // run like any other, recorded on the sync and bracketed by the run's start and finish line.
+    [Fact]
+    public async Task RunAsync_SessionOpenFailure_IsRecordedAndLoggedInsideTheRunCorrelation()
+    {
+        var provider = new Mock<IStorageConnectionProvider>();
+        provider.SetupGet(p => p.Capabilities)
+            .Returns(StorageProviderCapabilities.Sync | StorageProviderCapabilities.DirectFileAccess);
+        provider.SetupGet(p => p.DisplayName).Returns("SFTP");
+        provider.Setup(p => p.OpenSessionAsync(It.IsAny<StorageConnection>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new IOException("Connection refused"));
+
+        await Assert.ThrowsAsync<IOException>(() => RunAsync(provider.Object));
+
+        _definitions.Verify(r => r.MarkFailedAsync(
+            _definition!.Id, It.IsAny<DateTime>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        var information = _logger.Entries.Where(e => e.Level == LogLevel.Information).ToArray();
+        Assert.Equal(2, information.Length);
+        Assert.StartsWith("Sync Projects started: ", information[0].Message);
+        Assert.StartsWith("Sync Projects finished as Failed after ", information[1].Message);
+        Assert.All(information, e => Assert.Equal(
+            LogCorrelation.Format(_definition!.Id), e.Correlation!.Values[LogCorrelation.Sync]));
+        Assert.Null(_logger.CurrentCorrelation);
     }
 }

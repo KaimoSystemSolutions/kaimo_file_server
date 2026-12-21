@@ -190,6 +190,32 @@ public class LogViewerComponentTests
         }, Timeout);
     }
 
+    // The object and run a line belongs to appear in its details next to the properties.
+    [Fact]
+    public void Row_details_show_the_correlation_context()
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ =>
+        [
+            new()
+            {
+                Sequence = 1, Level = LogLevel.Error, Service = "host", Message = "sync failed",
+                Context = new Dictionary<string, string>
+                {
+                    ["sync"] = "11111111-1111-1111-1111-111111111111",
+                    ["sync.name"] = "Office NAS",
+                    ["run"] = "33333333-3333-3333-3333-333333333333",
+                }
+            },
+        ]);
+
+        cut.WaitForAssertion(() => Assert.Contains("sync failed", cut.Markup), Timeout);
+        var details = cut.Find("details.log-row dl").TextContent;
+        Assert.Contains("sync.name", details);
+        Assert.Contains("Office NAS", details);
+        Assert.Contains("33333333-3333-3333-3333-333333333333", details);
+    }
+
     [Fact]
     public void Row_key_distinguishes_restarts_with_the_same_sequence()
     {

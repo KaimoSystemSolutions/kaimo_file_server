@@ -1,5 +1,6 @@
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Security.Credentials;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
@@ -325,11 +326,15 @@ public partial class CloudAccessViewModel
     public async Task TestConnectionAsync(Guid connectionId, CancellationToken cancellationToken = default)
     {
         var connection = await GetManagedConnectionAsync(connectionId);
+        // Provider log lines of this test are found under the connection and this test run.
+        using var logScope = _logger.BeginScope(
+            LogCorrelation.For(LogCorrelation.Connection, connection.Id, connection.Name).WithRun(Guid.NewGuid(), "test"));
+        long startedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(ConnectionTestTimeout);
         try
         {
-            await RunConnectionTestAsync(connection, limit.Token);
+            LogConnectionTestFinished(await RunConnectionTestAsync(connection, limit.Token), startedAt);
         }
         catch (OperationCanceledException) when (limit.IsCancellationRequested
                                                  && !cancellationToken.IsCancellationRequested)
@@ -343,11 +348,24 @@ public partial class CloudAccessViewModel
             connection.LastErrorCode = timedOut.Code;
             await _connections.SaveAsync(connection);
             await LoadAsync();
+            LogConnectionTestFinished(connection, startedAt);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The page only says "see the server log", so the reason is kept there, under this test.
+            _logger.LogWarning(LogEvents.ConnectionTestFailed, exception, LogMessages.ConnectionTestFailed,
+                connection.Name, connectionId);
+            throw;
         }
     }
 
+    private void LogConnectionTestFinished(StorageConnection connection, long startedAt)
+        => _logger.LogInformation(LogEvents.ConnectionTestFinished, LogMessages.ConnectionTestFinished,
+            connection.Name, connection.State, connection.LastErrorCode ?? "ok",
+            (long)System.Diagnostics.Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+
     // WaitAsync bounds providers that do not observe the token (e.g. a blocking socket connect).
-    private async Task RunConnectionTestAsync(StorageConnection connection, CancellationToken cancellationToken)
+    private async Task<StorageConnection> RunConnectionTestAsync(StorageConnection connection, CancellationToken cancellationToken)
     {
         Guid connectionId = connection.Id;
         if (_providerCatalog is null)
@@ -371,6 +389,7 @@ public partial class CloudAccessViewModel
         }
         await _connections.SaveAsync(connection);
         await LoadAsync();
+        return connection;
     }
 
     public async Task<List<CloudDirectoryItem>> ListRemoteFoldersAsync(Guid connectionId, string path)

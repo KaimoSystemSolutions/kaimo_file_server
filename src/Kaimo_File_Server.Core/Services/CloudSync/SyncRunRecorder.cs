@@ -75,6 +75,14 @@ public sealed partial class SyncRunRecorder
 
     public Guid RunId => _run.Id;
 
+    /// <summary>The live counters (final once the run is completed), for the run's finish log line.</summary>
+    public (int Created, int Changed, int Deleted, long BytesDownloaded, long BytesUploaded) Totals()
+        => (Volatile.Read(ref _counts[0]) + Volatile.Read(ref _counts[1]),
+            Volatile.Read(ref _counts[2]) + Volatile.Read(ref _counts[3]),
+            Volatile.Read(ref _counts[4]) + Volatile.Read(ref _counts[5]),
+            Interlocked.Read(ref _bytesDownloaded),
+            Interlocked.Read(ref _bytesUploaded));
+
     /// <summary>A new file or folder was copied to <paramref name="direction"/>'s endpoint.</summary>
     public void Created(string path, bool isDirectory, SyncRunDirection direction, long? size, DateTime? modifiedUtc)
     {

@@ -245,6 +245,13 @@
                                     {
                                         <dt>@Resources.Web_Settings_LogViewer_Trace</dt><dd>@entry.TraceId</dd>
                                     }
+                                    @if (entry.Context is not null)
+                                    {
+                                        @foreach (var pair in entry.Context)
+                                        {
+                                            <dt>@pair.Key</dt><dd>@pair.Value</dd>
+                                        }
+                                    }
                                     @if (entry.Properties is not null)
                                     {
                                         @foreach (var property in entry.Properties)

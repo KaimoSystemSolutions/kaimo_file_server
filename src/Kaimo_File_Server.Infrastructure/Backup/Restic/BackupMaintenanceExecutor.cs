@@ -140,20 +140,26 @@ public sealed class BackupMaintenanceExecutor(
     public static bool IsRepositoryError(string? code)
         => code is "repo_unreachable" or "repo_not_found" or "wrong_password" or "access_denied" or "tls_error";
 
-    public async Task ExecuteAsync(Guid repositoryId, BackupRunTrigger trigger, Guid? actorUserId, Action<string?, int> report, CancellationToken ct)
+    /// <summary>
+    /// Runs every due maintenance step of the repository, each as its own run row. Returns the
+    /// worst status of the steps (failures are recorded per step and not thrown), or null when the
+    /// repository is not active and nothing ran.
+    /// </summary>
+    public async Task<BackupRunStatus?> ExecuteAsync(Guid repositoryId, BackupRunTrigger trigger, Guid? actorUserId, Action<string?, int> report, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var repository = await db.BackupRepositories.FirstOrDefaultAsync(r => r.Id == repositoryId, ct);
         if (repository is null || repository.State != BackupRepositoryState.Active)
         {
             logger.LogInformation("Maintenance of backup repository {RepositoryId} skipped: not active.", repositoryId);
-            return;
+            return null;
         }
 
         var run = new MaintenanceRun(this, db, repository, trigger, actorUserId, report, ct);
         try
         {
             await run.ExecuteAsync();
+            return run.WorstStatus;
         }
         finally
         {
@@ -174,6 +180,9 @@ public sealed class BackupMaintenanceExecutor(
         private bool _aborted;
         private int _step;
         private int _steps;
+
+        /// <summary>The worst status of the steps run so far.</summary>
+        public BackupRunStatus WorstStatus { get; private set; } = BackupRunStatus.Succeeded;
 
         private ResticClient Restic => owner.Client;
         private DateTime Now => owner.Time.GetUtcNow().UtcDateTime;
@@ -313,6 +322,8 @@ public sealed class BackupMaintenanceExecutor(
             }
 
             await FinishAsync(run, details);
+            if (run.Status > WorstStatus) // Succeeded < SucceededWithWarnings < Failed; a cancel throws above
+                WorstStatus = run.Status;
             owner.Logger.LogInformation("Maintenance step {Type} of backup repository {Name}: {Status} ({Code}).",
                 type, subject.Name, run.Status, run.ErrorCode);
             return run.Status is BackupRunStatus.Succeeded or BackupRunStatus.SucceededWithWarnings;

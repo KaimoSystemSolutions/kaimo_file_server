@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Threading.Channels;
 using Kaimo_File_Server.Core.Domain.Backup;
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Security.Demo;
 using Kaimo_File_Server.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +57,7 @@ public interface IBackupRunner
 /// <see cref="BackupRun"/> rows before they are queued, so a restart turns lost queue
 /// entries into "interrupted" runs instead of silently dropping them.
 /// </summary>
-public sealed class BackupRunner(
+public sealed partial class BackupRunner(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     BackupJobExecutor executor,
     BackupRestoreExecutor restoreExecutor,
@@ -121,7 +123,10 @@ public sealed class BackupRunner(
             if (existing is not null)
                 return existing.RunId;
             _runs[run.Id] = new RunState(run.Id, job.Id, job.Name,
-                CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token), time.GetUtcNow());
+                CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token), time.GetUtcNow())
+            {
+                LogRepositoryId = job.RepositoryId,
+            };
         }
 
         try
@@ -157,7 +162,11 @@ public sealed class BackupRunner(
         };
         lock (_gate)
             _runs[run.Id] = new RunState(run.Id, Guid.Empty, title,
-                CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token), time.GetUtcNow()) { IsRestore = true };
+                CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token), time.GetUtcNow())
+                {
+                    IsRestore = true,
+                    LogRepositoryId = request.RepositoryId,
+                };
 
         try
         {
@@ -194,6 +203,7 @@ public sealed class BackupRunner(
             {
                 IsMaintenance = true,
                 RepositoryId = repositoryId,
+                LogRepositoryId = repositoryId,
                 Trigger = trigger,
                 ActorUserId = actorUserId,
             };
@@ -281,10 +291,20 @@ public sealed class BackupRunner(
         if (state is null)
             return;
 
+        var correlation = await LogCorrelationAsync(state);
+        using var logScope = logger.BeginScope(correlation);
+        var operation = correlation.Values[LogCorrelation.Operation];
+        var target = LogTarget(correlation);
+        logger.LogInformation(LogEvents.BackupRunStarted, LogMessages.BackupRunStarted, operation, target);
+        long startedAt = Stopwatch.GetTimestamp();
+        // Maintenance reports its worst step here (its steps record failures without throwing);
+        // backup and restore runs report through their backup_runs row.
+        BackupRunStatus? outcome = BackupRunStatus.Succeeded;
         try
         {
             if (state.Cancellation.IsCancellationRequested)
             {
+                outcome = BackupRunStatus.Cancelled;
                 await MarkAsync(runId, BackupRunStatus.Cancelled, "cancelled");
                 return;
             }
@@ -295,7 +315,7 @@ public sealed class BackupRunner(
             long lastNotify = 0;
             Func<Guid, Action<string?, int>, CancellationToken, Task> execute =
                 state.IsRestore ? restoreExecutor.ExecuteAsync
-                : state.IsMaintenance ? (_, report, token) => maintenanceExecutor.ExecuteAsync(state.RepositoryId, state.Trigger, state.ActorUserId, report, token)
+                : state.IsMaintenance ? async (_, report, token) => outcome = await maintenanceExecutor.ExecuteAsync(state.RepositoryId, state.Trigger, state.ActorUserId, report, token)
                 : executor.ExecuteAsync;
             await execute(runId, (detail, progress) =>
             {
@@ -313,10 +333,12 @@ public sealed class BackupRunner(
         }
         catch (OperationCanceledException) when (state.Cancellation.IsCancellationRequested)
         {
+            outcome = BackupRunStatus.Cancelled;
             await MarkAsync(runId, BackupRunStatus.Cancelled, "cancelled");
         }
         catch (Exception ex)
         {
+            outcome = BackupRunStatus.Failed;
             logger.LogError(ex, "Backup run {RunId} crashed.", runId);
             await MarkAsync(runId, BackupRunStatus.Failed, "unexpected_error");
         }
@@ -325,6 +347,9 @@ public sealed class BackupRunner(
             lock (_gate) _runs.Remove(runId);
             state.Cancellation.Dispose();
             NotifyChanged();
+            logger.LogInformation(LogEvents.BackupRunFinished, LogMessages.BackupRunFinished, operation, target,
+                await FinishStatusAsync(state, outcome),
+                (long)Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
         }
     }
 
@@ -378,6 +403,10 @@ public sealed class BackupRunner(
         public Guid RepositoryId { get; init; }
         public BackupRunTrigger Trigger { get; init; }
         public Guid? ActorUserId { get; init; }
+
+        /// <summary>Repository of the run for the log correlation only (unlike <see cref="RepositoryId"/>,
+        /// which marks maintenance runs and is exposed in the snapshot).</summary>
+        public Guid LogRepositoryId { get; init; }
 
         public BackupRunSnapshot ToSnapshot()
             => new(RunId, JobId, Title, Detail, Progress, QueuedAt, IsRunning, CancelRequested, IsRestore, IsMaintenance, RepositoryId);

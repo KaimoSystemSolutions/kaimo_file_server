@@ -612,6 +612,42 @@ namespace Kaimo_File_Server.Core.Logging {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Sync {Sync} started: {Mode} between {LocalPath} and {Connection}:{RemotePath}..
+        /// </summary>
+        public static string SyncRunStarted {
+            get {
+                return ResourceManager.GetString("SyncRunStarted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sync {Sync} finished as {Status} after {DurationMs} ms: {Created} created, {Changed} changed, {Deleted} deleted, {Failures} failed, {BytesDownloaded} bytes downloaded, {BytesUploaded} bytes uploaded..
+        /// </summary>
+        public static string SyncRunFinished {
+            get {
+                return ResourceManager.GetString("SyncRunFinished", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Backup run ({Operation}) started for {Target}..
+        /// </summary>
+        public static string BackupRunStarted {
+            get {
+                return ResourceManager.GetString("BackupRunStarted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Backup run ({Operation}) for {Target} finished as {Status} after {DurationMs} ms..
+        /// </summary>
+        public static string BackupRunFinished {
+            get {
+                return ResourceManager.GetString("BackupRunFinished", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Data service reconciler started ({Count} services)..
         /// </summary>
         public static string ReconcilerStarted {
@@ -734,6 +770,24 @@ namespace Kaimo_File_Server.Core.Logging {
         public static string CloudAccessMountRaceRolledBack {
             get {
                 return ResourceManager.GetString("CloudAccessMountRaceRolledBack", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Connection test for {Connection} finished as {State} ({Code}) after {DurationMs} ms..
+        /// </summary>
+        public static string ConnectionTestFinished {
+            get {
+                return ResourceManager.GetString("ConnectionTestFinished", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Connection test for {Connection} ({ConnectionId}) failed..
+        /// </summary>
+        public static string ConnectionTestFailed {
+            get {
+                return ResourceManager.GetString("ConnectionTestFailed", resourceCulture);
             }
         }
 

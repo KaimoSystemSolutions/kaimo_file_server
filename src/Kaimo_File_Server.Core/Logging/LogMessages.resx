@@ -249,6 +249,18 @@
   <data name="CloudAccessMountRebased" xml:space="preserve">
     <value>Virtual share mount(s) in share {ShareId} moved from {OldPath} to {NewPath}.</value>
   </data>
+  <data name="SyncRunStarted" xml:space="preserve">
+    <value>Sync {Sync} started: {Mode} between {LocalPath} and {Connection}:{RemotePath}.</value>
+  </data>
+  <data name="SyncRunFinished" xml:space="preserve">
+    <value>Sync {Sync} finished as {Status} after {DurationMs} ms: {Created} created, {Changed} changed, {Deleted} deleted, {Failures} failed, {BytesDownloaded} bytes downloaded, {BytesUploaded} bytes uploaded.</value>
+  </data>
+  <data name="BackupRunStarted" xml:space="preserve">
+    <value>Backup run ({Operation}) started for {Target}.</value>
+  </data>
+  <data name="BackupRunFinished" xml:space="preserve">
+    <value>Backup run ({Operation}) for {Target} finished as {Status} after {DurationMs} ms.</value>
+  </data>
   <data name="ReconcilerStarted" xml:space="preserve">
     <value>Data service reconciler started ({Count} services).</value>
   </data>
@@ -290,6 +302,12 @@
   </data>
   <data name="CloudAccessMountRaceRolledBack" xml:space="preserve">
     <value>Mount of virtual share {VirtualShare} at {Path} rolled back: a folder with that name appeared concurrently.</value>
+  </data>
+  <data name="ConnectionTestFinished" xml:space="preserve">
+    <value>Connection test for {Connection} finished as {State} ({Code}) after {DurationMs} ms.</value>
+  </data>
+  <data name="ConnectionTestFailed" xml:space="preserve">
+    <value>Connection test for {Connection} ({ConnectionId}) failed.</value>
   </data>
   <data name="AclEditorLoadData" xml:space="preserve">
     <value>AclEditor.LoadDataAsync Path='{Path}', ShareId={ShareId}</value>

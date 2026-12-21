@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Web.Components.ViewModels;
 using Moq;
@@ -106,6 +107,83 @@ public sealed class CloudAccessViewModelTestConnectionTests
 
         Assert.Null(connection.LastErrorCode);
         Assert.Empty(saved);
+    }
+
+    [Fact]
+    public async Task TestConnectionAsync_RunsTheProviderInsideAConnectionLogCorrelation()
+    {
+        var logger = new ScopeRecordingLogger<CloudAccessViewModel>();
+        var connection = CloudAccessViewModelTestFactory.SmbConnection("Office NAS");
+        var (viewModel, provider, _) = CloudAccessViewModelTestFactory.Create(logger, connection);
+        LogCorrelation? during = null;
+        provider.Setup(x => x.TestAsync(It.IsAny<StorageConnection>(), It.IsAny<CancellationToken>()))
+            .Callback(() => during = logger.CurrentCorrelation)
+            .ReturnsAsync(new StorageConnectionHealthResult(
+                StorageConnectionHealthState.Healthy, "ok", DateTime.UtcNow));
+
+        await viewModel.TestConnectionAsync(connection.Id);
+
+        Assert.NotNull(during);
+        Assert.Equal(LogCorrelation.Format(connection.Id), during.Values[LogCorrelation.Connection]);
+        Assert.Equal("Office NAS", during.Values[LogCorrelation.NameKey(LogCorrelation.Connection)]);
+        Assert.Equal("test", during.Values[LogCorrelation.Operation]);
+        Assert.True(Guid.TryParse(during.Values[LogCorrelation.Run], out _));
+        Assert.Null(logger.CurrentCorrelation);
+    }
+
+    // The page answers an unexpected failure with "see the server log", so the reason must be
+    // there, under the tested connection.
+    [Fact]
+    public async Task TestConnectionAsync_UnexpectedFailure_IsLoggedWithCorrelationAndRethrown()
+    {
+        var logger = new ScopeRecordingLogger<CloudAccessViewModel>();
+        var connection = CloudAccessViewModelTestFactory.SmbConnection("Office NAS");
+        var (viewModel, provider, _) = CloudAccessViewModelTestFactory.Create(logger, connection);
+        provider.Setup(x => x.TestAsync(It.IsAny<StorageConnection>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new IOException("socket closed"));
+
+        await Assert.ThrowsAsync<IOException>(() => viewModel.TestConnectionAsync(connection.Id));
+
+        var warning = Assert.Single(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+        Assert.Equal($"Connection test for Office NAS ({connection.Id}) failed.", warning.Message);
+        Assert.Equal(LogCorrelation.Format(connection.Id), warning.Correlation!.Values[LogCorrelation.Connection]);
+    }
+
+    [Fact]
+    public async Task TestConnectionAsync_LogsTheOutcomeInsideTheCorrelation()
+    {
+        var logger = new ScopeRecordingLogger<CloudAccessViewModel>();
+        var connection = CloudAccessViewModelTestFactory.SmbConnection("Office NAS");
+        var (viewModel, provider, _) = CloudAccessViewModelTestFactory.Create(logger, connection);
+        provider.Setup(x => x.TestAsync(It.IsAny<StorageConnection>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StorageConnectionHealthResult(
+                StorageConnectionHealthState.Unavailable, "host_unreachable", DateTime.UtcNow));
+
+        await viewModel.TestConnectionAsync(connection.Id);
+
+        var line = Assert.Single(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Information);
+        Assert.StartsWith("Connection test for Office NAS finished as Degraded (host_unreachable) after ", line.Message);
+        Assert.Equal(LogCorrelation.Format(connection.Id), line.Correlation!.Values[LogCorrelation.Connection]);
+    }
+
+    [Fact]
+    public async Task TestConnectionAsync_Timeout_LogsTheTimeoutOutcome()
+    {
+        var logger = new ScopeRecordingLogger<CloudAccessViewModel>();
+        var connection = CloudAccessViewModelTestFactory.SmbConnection("Office NAS");
+        var (viewModel, provider, _) = CloudAccessViewModelTestFactory.Create(logger, connection);
+        viewModel.ConnectionTestTimeout = TimeSpan.FromMilliseconds(100);
+        provider.Setup(x => x.TestAsync(It.IsAny<StorageConnection>(), It.IsAny<CancellationToken>()))
+            .Returns<StorageConnection, CancellationToken>(async (_, token) =>
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                throw new UnreachableException();
+            });
+
+        await viewModel.TestConnectionAsync(connection.Id);
+
+        var line = Assert.Single(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Information);
+        Assert.Contains($"({CloudAccessViewModel.ConnectionTestTimeoutCode})", line.Message);
     }
 
     private static (CloudAccessViewModel ViewModel, StorageConnection Connection,

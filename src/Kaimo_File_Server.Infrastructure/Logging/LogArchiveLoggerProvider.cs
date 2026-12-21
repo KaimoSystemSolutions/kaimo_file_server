@@ -119,8 +119,28 @@ public sealed class LogArchiveLoggerProvider : ILoggerProvider, ISupportExternal
         }
 
         List<string>? scopes = null;
+        // Correlations are stored as structured context, not as text. Scopes arrive
+        // outermost first, so an inner correlation overrides the same key of an outer one.
+        // The common single correlation is shared as is (it is immutable), no copy per line.
+        IReadOnlyDictionary<string, string>? context = null;
+        Dictionary<string, string>? merged = null;
         _scopeProvider.ForEachScope((scope, _) =>
         {
+            if (scope is LogCorrelation correlation)
+            {
+                if (context is null)
+                {
+                    context = correlation.Values;
+                }
+                else
+                {
+                    merged ??= new Dictionary<string, string>(context, StringComparer.Ordinal);
+                    foreach (var (key, value) in correlation.Values)
+                        merged[key] = value;
+                    context = merged;
+                }
+                return;
+            }
             var text = Convert.ToString(scope, System.Globalization.CultureInfo.InvariantCulture);
             if (!string.IsNullOrEmpty(text))
             {
@@ -145,7 +165,8 @@ public sealed class LogArchiveLoggerProvider : ILoggerProvider, ISupportExternal
             TraceId = activity?.TraceId.ToString(),
             SpanId = activity?.SpanId.ToString(),
             Properties = properties,
-            Scopes = scopes
+            Scopes = scopes,
+            Context = context
         };
 
         _channel.Writer.TryWrite(entry);
