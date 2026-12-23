@@ -1,0 +1,131 @@
+@using Kaimo_File_Server.Core.Language
+@inherits AppComponentBase
+@inject NavigationManager Navigation
+@inject DateFormatService DateFmt
+
+@* What to download from the log archive, in which format and order. Object and run come from the filter panel. *@
+<div class="modal-backdrop" @onclick="OnClose">
+    <div class="modal-dialog log-download-dialog" role="dialog" aria-modal="true" aria-labelledby="log-download-title"
+         tabindex="-1" @ref="_dialog" @onclick:stopPropagation="true" @onkeydown="OnKeyDownAsync">
+        <h2 class="modal-title" id="log-download-title">@Resources.Web_Settings_LogViewer_DownloadTitle</h2>
+        <p class="modal-text">@Resources.Web_Settings_LogViewer_DownloadDateUtc: @RangeText</p>
+
+        <fieldset class="choice-list">
+            <legend>@Resources.Web_Settings_LogViewer_DownloadScope</legend>
+            @ScopeCard(LogDownloadScope.View, Resources.Web_Settings_LogViewer_DownloadView,
+                @<small>@(Viewer.CanDownload(LogDownloadScope.View)
+                    ? Resources.Web_Settings_LogViewer_DownloadViewHelp
+                    : Resources.Web_Settings_LogViewer_DownloadViewMissing)</small>)
+            @ScopeCard(LogDownloadScope.Everything, Resources.Web_Settings_LogViewer_DownloadEverything,
+                @<small>@Resources.Web_Settings_LogViewer_DownloadEverythingHelp</small>)
+            @ScopeCard(LogDownloadScope.Object, Resources.Web_Settings_LogViewer_DownloadObject, ObjectHelp)
+        </fieldset>
+
+        <div class="log-download-option">
+            <span class="ui-label" id="log-download-format">@Resources.Web_Settings_LogViewer_DownloadFormat</span>
+            <div class="toggle-button-group" role="radiogroup" aria-labelledby="log-download-format">
+                @OptionButton(Resources.Web_Settings_LogViewer_DownloadText, _format == "log", () => _format = "log")
+                @OptionButton(Resources.Web_Settings_LogViewer_DownloadJson, _format == "ndjson", () => _format = "ndjson")
+            </div>
+            <span class="form-hint">@(_format == "log"
+                ? Resources.Web_Settings_LogViewer_DownloadTextHelp
+                : Resources.Web_Settings_LogViewer_DownloadJsonHelp)</span>
+        </div>
+
+        <div class="log-download-option">
+            <span class="ui-label" id="log-download-order">@Resources.Web_Settings_LogViewer_DownloadOrder</span>
+            <div class="toggle-button-group" role="radiogroup" aria-labelledby="log-download-order">
+                @OptionButton(Resources.Web_Settings_LogViewer_DownloadByTime, _byTime, () => _byTime = true)
+                @OptionButton(Resources.Web_Settings_LogViewer_DownloadByService, !_byTime, () => _byTime = false)
+            </div>
+            <span class="form-hint">@(_byTime
+                ? Resources.Web_Settings_LogViewer_DownloadByTimeHelp
+                : Resources.Web_Settings_LogViewer_DownloadByServiceHelp)</span>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-secondary" @onclick="OnClose">@Resources.Web_Common_Cancel</button>
+            <button type="button" class="btn-primary" disabled="@(!Viewer.CanDownload(_scope))" @onclick="DownloadAsync">
+                @Resources.Web_Settings_LogViewer_Download
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LogViewerViewModel Viewer { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference _dialog;
+    private LogDownloadScope _scope = LogDownloadScope.View;
+    private string _format = "log";
+    private bool _byTime = true;
+
+    private string RangeText => (Viewer.FilterDateUtc, Viewer.FilterDateToUtc) switch
+    {
+        (null, null) => Resources.Web_Settings_LogViewer_DownloadAllDays,
+        (null, { } to) => string.Format(Resources.Web_Settings_LogViewer_DownloadUntil, Day(to)),
+        ({ } from, null) => string.Format(Resources.Web_Settings_LogViewer_DownloadSince, Day(from)),
+        ({ } from, { } to) when from == to => Day(from),
+        // The query puts a reversed range in order as well.
+        ({ } from, { } to) => from < to ? $"{Day(from)} – {Day(to)}" : $"{Day(to)} – {Day(from)}"
+    };
+
+    private string Day(DateOnly day)
+        => day.ToString(DateFmt.DatePattern, System.Globalization.CultureInfo.InvariantCulture);
+
+    // Escape only reaches the dialog while the focus is inside it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await _dialog.FocusAsync();
+    }
+
+    private RenderFragment ScopeCard(LogDownloadScope scope, string title, RenderFragment help) => __builder =>
+    {
+        var allowed = Viewer.CanDownload(scope);
+        <label class="choice-card @(_scope == scope ? "choice-card--active" : null) @(allowed ? null : "choice-card--disabled")">
+            <input type="radio" name="log-download-scope" checked="@(_scope == scope)" disabled="@(!allowed)"
+                   @onchange="() => _scope = scope" />
+            <span>
+                <strong>@title</strong>
+                @help
+            </span>
+        </label>
+    };
+
+    private RenderFragment ObjectHelp => __builder =>
+    {
+        if (Viewer.SelectedObject is not { } target)
+        {
+            <small>@Resources.Web_Settings_LogViewer_DownloadObjectMissing</small>
+            return;
+        }
+        <small class="log-download-target">@target.Name</small>
+        @if (Viewer.Runs.FirstOrDefault(r => r.Id == Viewer.SelectedRun) is { } run)
+        {
+            <small class="log-download-target">@Resources.Web_Settings_LogViewer_Run: @LogViewerText.Run(run, DateFmt)</small>
+            <small>@Resources.Web_Settings_LogViewer_DownloadRunHelp</small>
+        }
+        else
+        {
+            <small>@Resources.Web_Settings_LogViewer_DownloadObjectHelp</small>
+        }
+    };
+
+    private RenderFragment OptionButton(string label, bool active, Action pick) =>
+        @<button type="button" role="radio" aria-checked="@(active ? "true" : "false")"
+                 class="toggle-btn @(active ? "toggle-btn--active" : null)"
+                 @onclick="pick">@label</button>;
+
+    private Task OnKeyDownAsync(KeyboardEventArgs args)
+        => args.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+    private Task DownloadAsync()
+    {
+        var url = Viewer.CreateDownloadUrl(Navigation.BaseUri, _format, _scope, _byTime);
+        if (!string.IsNullOrEmpty(url))
+            Navigation.NavigateTo(url, forceLoad: true);
+        return OnClose.InvokeAsync();
+    }
+}

@@ -344,6 +344,123 @@ public class LogViewerComponentTests
             Resources.Web_Settings_LogViewer_RunNone, cut.Find(".log-filter-run .form-hint").TextContent), Timeout);
     }
 
+    // -- Download dialog --
+
+    [Fact]
+    public void Download_dialog_offers_scopes_and_downloads_the_picked_format()
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => []);
+        OpenDownload(cut);
+
+        var scopes = cut.FindAll(".log-download-dialog .choice-card input");
+        Assert.Equal(3, scopes.Count);
+        Assert.True(scopes[0].HasAttribute("checked"));
+        // No object is picked in the filter, so there is nothing to narrow to.
+        Assert.True(scopes[2].HasAttribute("disabled"));
+        Assert.Contains(Resources.Web_Settings_LogViewer_DownloadObjectMissing, cut.Find(".log-download-dialog").TextContent);
+
+        cut.FindAll(".log-download-dialog .choice-card input")[1].Change(true);
+        cut.FindAll(".log-download-dialog .toggle-btn")[1].Click();
+        Assert.Equal("true", cut.FindAll(".log-download-dialog .toggle-btn")[1].GetAttribute("aria-checked"));
+        cut.Find(".log-download-dialog .btn-primary").Click();
+
+        var navigation = ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        Assert.Contains("/api/system-logs/download?token=", navigation.Uri);
+        Assert.EndsWith("&format=ndjson", navigation.Uri);
+        Assert.Empty(cut.FindAll(".log-download-dialog"));
+    }
+
+    [Fact]
+    public void Download_dialog_closes_without_downloading()
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => []);
+        var navigation = ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        var before = navigation.Uri;
+
+        OpenDownload(cut);
+        cut.Find(".log-download-dialog .btn-secondary").Click();
+        Assert.Empty(cut.FindAll(".log-download-dialog"));
+
+        OpenDownload(cut);
+        cut.Find(".log-download-dialog").KeyDown("Escape");
+        Assert.Empty(cut.FindAll(".log-download-dialog"));
+        Assert.Equal(before, navigation.Uri);
+    }
+
+    [Fact]
+    public void Download_dialog_names_the_picked_object()
+    {
+        var sync = new LogObjectRef(LogCorrelation.Sync, Guid.NewGuid(), "Office NAS");
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => [], sync);
+        cut.WaitForAssertion(() => cut.Find(".log-filter-toggle"), Timeout);
+        OpenPanel(cut);
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".log-filter-object .principal-picker-trigger").Click();
+            cut.Find(".principal-picker-row").Click();
+        }, Timeout);
+
+        OpenDownload(cut);
+
+        var card = cut.FindAll(".log-download-dialog .choice-card")[2];
+        Assert.Contains("Office NAS", card.TextContent);
+        Assert.False(card.QuerySelector("input")!.HasAttribute("disabled"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Download_dialog_sorts_by_time_unless_grouping_is_picked(bool byTime)
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => []);
+        OpenDownload(cut);
+        var order = "[aria-labelledby=log-download-order] .toggle-btn";
+        Assert.Equal(
+            [Resources.Web_Settings_LogViewer_DownloadByTime, Resources.Web_Settings_LogViewer_DownloadByService],
+            cut.FindAll(order).Select(button => button.TextContent.Trim()));
+        Assert.Equal(["true", "false"], cut.FindAll(order).Select(button => button.GetAttribute("aria-checked")));
+        Assert.Contains(Resources.Web_Settings_LogViewer_DownloadByTimeHelp, cut.Find(".log-download-dialog").TextContent);
+
+        if (!byTime)
+        {
+            cut.FindAll(order)[1].Click();
+            Assert.Equal(["false", "true"], cut.FindAll(order).Select(button => button.GetAttribute("aria-checked")));
+            Assert.Contains(Resources.Web_Settings_LogViewer_DownloadByServiceHelp, cut.Find(".log-download-dialog").TextContent);
+        }
+        cut.Find(".log-download-dialog .btn-primary").Click();
+
+        var uri = ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri;
+        var token = Uri.UnescapeDataString(uri.Split("token=")[1].Split('&')[0]);
+        Assert.True(ctx.Services.GetRequiredService<LogDownloadTokenService>().TryConsume(token, out var query, out _));
+        Assert.Equal(byTime, query.OrderByTime);
+    }
+
+    // The query puts a reversed range in order, so the dialog has to name it the same way.
+    [Fact]
+    public void Download_dialog_shows_a_reversed_range_in_order()
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => []);
+        cut.WaitForAssertion(() => cut.Find("input.log-date-from"), Timeout);
+        cut.Find("input.log-date-from").Change("2026-09-20");
+        cut.Find("input.log-date-to").Change("2026-09-18");
+
+        OpenDownload(cut);
+
+        Assert.Contains("2026-09-18 – 2026-09-20", cut.Find(".log-download-dialog .modal-text").TextContent);
+    }
+
+    private static void OpenDownload(IRenderedComponent<LogViewer> cut)
+    {
+        cut.WaitForAssertion(() => cut.Find(".log-download"), Timeout);
+        cut.Find(".log-download").Click();
+        cut.WaitForAssertion(() => cut.Find(".log-download-dialog"), Timeout);
+    }
+
     private static void OpenPanel(IRenderedComponent<LogViewer> cut)
     {
         cut.WaitForAssertion(() => cut.Find(".log-filter-toggle"), Timeout);
@@ -398,6 +515,7 @@ public class LogViewerComponentTests
             .ReturnsAsync(true);
 
         var tokens = new LogDownloadTokenService(new EphemeralDataProtectionProvider());
+        ctx.Services.AddSingleton(tokens);
 
         ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Ui.DateFormatService(Mock.Of<Kaimo_File_Server.Infrastructure.Configuration.IConfigRepository>()));
         ctx.Services.AddScoped(sp => new LogViewerViewModel(

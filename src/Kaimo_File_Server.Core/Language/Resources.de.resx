@@ -1719,8 +1719,77 @@
   <data name="Web_Settings_LogViewer_Download" xml:space="preserve">
     <value>Herunterladen</value>
   </data>
-  <data name="Web_Settings_LogViewer_DownloadNdjson" xml:space="preserve">
-    <value>NDJSON</value>
+  <data name="Web_Settings_LogViewer_DownloadTitle" xml:space="preserve">
+    <value>Protokolle herunterladen</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadAllDays" xml:space="preserve">
+    <value>Alle Tage</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadSince" xml:space="preserve">
+    <value>Seit {0}</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadUntil" xml:space="preserve">
+    <value>Bis {0}</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadScope" xml:space="preserve">
+    <value>Inhalt</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadView" xml:space="preserve">
+    <value>Aktuelle Ansicht</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadViewHelp" xml:space="preserve">
+    <value>Alle Einträge, die zu den aktuellen Filtern passen, auch über die angezeigten 1.000 hinaus.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadViewMissing" xml:space="preserve">
+    <value>Wählen Sie zuerst mindestens einen Dienst in der Anzeige aus.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadEverything" xml:space="preserve">
+    <value>Gesamter Zeitraum</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadEverythingHelp" xml:space="preserve">
+    <value>Alle Dienste, Stufen und Bereiche einschließlich Hintergrundeinträgen. Suche und Filter werden ignoriert.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadObject" xml:space="preserve">
+    <value>Ausgewähltes Objekt</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadObjectHelp" xml:space="preserve">
+    <value>Alles, was im Zeitraum zu diesem Objekt protokolliert wurde, aus allen Diensten und auf allen Stufen.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadRunHelp" xml:space="preserve">
+    <value>Alles, was zu diesem Lauf protokolliert wurde, aus allen Diensten und auf allen Stufen, auch außerhalb des Zeitraums.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadObjectMissing" xml:space="preserve">
+    <value>Wählen Sie zuerst im Filter ein Objekt aus, zum Beispiel einen Sync oder einen Sicherungsauftrag.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadText" xml:space="preserve">
+    <value>Lesbarer Text</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadTextHelp" xml:space="preserve">
+    <value>Eine Zeile pro Eintrag, Fehlerdetails eingerückt darunter, Zeiten in UTC.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadJson" xml:space="preserve">
+    <value>JSON Lines</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadJsonHelp" xml:space="preserve">
+    <value>Ein JSON-Objekt pro Zeile mit allen Details, für Auswertungsprogramme.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadOrder" xml:space="preserve">
+    <value>Reihenfolge</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByService" xml:space="preserve">
+    <value>Nach Dienst gruppiert</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByServiceHelp" xml:space="preserve">
+    <value>Erst alle Einträge eines Dienstes, dann die des nächsten.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByTime" xml:space="preserve">
+    <value>Nach Zeit sortiert</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByTimeHelp" xml:space="preserve">
+    <value>Die Einträge aller Dienste in einer Folge, um Abläufe über mehrere Dienste nachzuvollziehen.</value>
   </data>
   <data name="Web_Settings_LogViewer_Unauthorized" xml:space="preserve">
     <value>Keine Berechtigung zum Anzeigen der Systemprotokolle.</value>

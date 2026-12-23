@@ -116,30 +116,66 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
             bufferSize: 64 * 1024,
             leaveOpen: true);
 
-        foreach (var source in sources)
+        var files = sources.SelectMany(source => EnumerateFiles(source, newestFirst: false, query)
+            .Select(path => (Day: DayFolder(source, path), Path: path)));
+        // A file holds lines of one UTC day only, so just the files of the same day have to be merged.
+        var parts = query.OrderByTime
+            ? files.GroupBy(file => file.Day, file => file.Path, StringComparer.Ordinal)
+                .OrderBy(day => day.Key, StringComparer.Ordinal)
+                .Select(day => LogArchiveTimeMerge.MergeAsync(
+                    day.Select(path => ReadMatchesAsync(path, query, prefilter, cancellationToken)), cancellationToken))
+            : files.Select(file => ReadMatchesAsync(file.Path, query, prefilter, cancellationToken));
+
+        foreach (var part in parts)
         {
-            foreach (var path in EnumerateFiles(source, newestFirst: false, query))
+            await foreach (var (entry, line) in part)
             {
-                try
-                {
-                    await foreach (var line in File.ReadLinesAsync(path, cancellationToken))
-                    {
-                        if (prefilter.CanSkip(line))
-                            continue;
-                        if (!TryParse(line, out var entry) || !Matches(entry, query))
-                            continue;
-                        var output = readable ? FormatReadable(entry) : line;
-                        await writer.WriteLineAsync(output.AsMemory(), cancellationToken);
-                    }
-                }
-                catch (Exception exception) when (IsUnavailable(exception))
-                {
-                    // Continue a multi-source download when one rotated or legacy file
-                    // is no longer available.
-                }
+                var output = readable ? FormatReadable(entry) : line;
+                await writer.WriteLineAsync(output.AsMemory(), cancellationToken);
             }
         }
         await writer.FlushAsync(cancellationToken);
+    }
+
+    // "2026/12/23", the same for every source.
+    private string DayFolder(string source, string path)
+        => Path.GetRelativePath(Path.Combine(_options.RootPath, source), Path.GetDirectoryName(path)!);
+
+    // The matching lines of one file, oldest first. A rotated or legacy file that is no longer
+    // available ends early, so the rest of a download continues without it.
+    private static async IAsyncEnumerable<(LogArchiveEntry Entry, string Line)> ReadMatchesAsync(
+        string path,
+        LogArchiveQuery query,
+        LinePrefilter prefilter,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        IAsyncEnumerable<string> content;
+        try
+        {
+            content = File.ReadLinesAsync(path, cancellationToken);
+        }
+        catch (Exception exception) when (IsUnavailable(exception))
+        {
+            yield break;
+        }
+
+        await using var lines = content.GetAsyncEnumerator(cancellationToken);
+        while (true)
+        {
+            try
+            {
+                if (!await lines.MoveNextAsync())
+                    yield break;
+            }
+            catch (Exception exception) when (IsUnavailable(exception))
+            {
+                yield break;
+            }
+
+            var line = lines.Current;
+            if (!prefilter.CanSkip(line) && TryParse(line, out var entry) && Matches(entry, query))
+                yield return (entry, line);
+        }
     }
 
     private async Task<IReadOnlyList<string>> ResolveSourcesAsync(

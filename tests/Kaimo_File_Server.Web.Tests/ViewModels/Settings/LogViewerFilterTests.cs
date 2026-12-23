@@ -23,6 +23,7 @@ public sealed class LogViewerFilterTests
 
     private readonly List<LogArchiveQuery> _queries = [];
     private readonly Mock<LogObjectCatalog> _catalog = new(null!);
+    private readonly LogDownloadTokenService _tokens = new(new EphemeralDataProtectionProvider());
     private List<LogArchiveEntry> _boundaries = [];
     private TimeSpan _readTime;
 
@@ -49,7 +50,7 @@ public sealed class LogViewerFilterTests
         management.Setup(a => a.HasGlobalPermissionAsync(It.IsAny<UserContext>(), ManagementPermission.ViewSystemLogs))
             .ReturnsAsync(true);
 
-        var viewer = new LogViewerViewModel(reader.Object, new LogDownloadTokenService(new EphemeralDataProtectionProvider()),
+        var viewer = new LogViewerViewModel(reader.Object, _tokens,
             authentication.Object, contexts.Object, management.Object, _catalog.Object, NullLogger<LogViewerViewModel>.Instance);
         await viewer.InitializeAsync();
         await viewer.LoadObjectsAsync();
@@ -260,5 +261,138 @@ public sealed class LogViewerFilterTests
         Assert.True(viewer.ObjectsUnavailable);
         Assert.Null(viewer.ErrorMessage);
         Assert.Single(_queries);
+    }
+
+    // -- Download scopes --
+
+    private static readonly DateOnly Day = new(2026, 12, 20);
+
+    private async Task<LogViewerViewModel> CreateFilteredAsync()
+    {
+        var viewer = await CreateAsync();
+        viewer.FilterDateUtc = viewer.FilterDateToUtc = Day;
+        viewer.SearchText = "disk";
+        viewer.TryAddExcludedMessagePrefix("Request");
+        viewer.SetSourceSelected("web", false);
+        viewer.SetLevelSelected(LogLevel.Information, false);
+        viewer.SetAreaSelected(LogArea.Sync, true);
+        return viewer;
+    }
+
+    private LogArchiveQuery Requested(LogViewerViewModel viewer, LogDownloadScope scope)
+    {
+        var url = viewer.CreateDownloadUrl("https://files.example.test/", "log", scope);
+        var token = Uri.UnescapeDataString(url.Split("token=")[1].Split('&')[0]);
+        Assert.True(_tokens.TryConsume(token, out var query, out _));
+        return query;
+    }
+
+    private static void AssertNoListFilters(LogArchiveQuery query)
+    {
+        Assert.Equal(["web", "host"], query.Sources);
+        Assert.Equal(LogLevel.Trace, query.MinimumLevel);
+        Assert.Null(query.Levels);
+        Assert.Null(query.Areas);
+        Assert.True(string.IsNullOrEmpty(query.SearchText));
+        Assert.Empty(query.ExcludedMessagePrefixes ?? []);
+        Assert.True(query.IncludeBackground);
+    }
+
+    [Fact]
+    public async Task Download_of_the_view_keeps_every_list_filter()
+    {
+        var viewer = await CreateFilteredAsync();
+
+        var query = Requested(viewer, LogDownloadScope.View);
+
+        Assert.Equal(["host"], query.Sources);
+        Assert.Equal("disk", query.SearchText);
+        Assert.Equal(["Request"], query.ExcludedMessagePrefixes);
+        Assert.DoesNotContain(LogLevel.Information, query.Levels!);
+        Assert.Equal([LogArea.Sync], query.Areas);
+        Assert.False(query.IncludeBackground);
+        Assert.Equal((Day, Day), query.DayRange);
+    }
+
+    [Fact]
+    public async Task Download_of_everything_keeps_only_the_date_range()
+    {
+        var viewer = await CreateFilteredAsync();
+        viewer.SelectObject(Job.Id);
+
+        var query = Requested(viewer, LogDownloadScope.Everything);
+
+        AssertNoListFilters(query);
+        Assert.Null(query.Context);
+        Assert.Equal((Day, Day), query.DayRange);
+    }
+
+    [Fact]
+    public async Task Download_of_an_object_spans_all_services_within_the_date_range()
+    {
+        var viewer = await CreateFilteredAsync();
+        viewer.SelectObject(Job.Id);
+
+        var query = Requested(viewer, LogDownloadScope.Object);
+
+        AssertNoListFilters(query);
+        Assert.Equal(Job.Id.ToString("D"), Assert.Single(query.Context!).Value);
+        Assert.Equal((Day, Day), query.DayRange);
+    }
+
+    // The run list knows the real start only of runs that began at most a day before the range, so
+    // a run of several days must not be cut off at the start shown there.
+    [Fact]
+    public async Task Download_of_a_run_is_complete_even_outside_the_date_range()
+    {
+        var run = Guid.NewGuid();
+        var midnight = new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero);
+        _boundaries =
+        [
+            Boundary(run, midnight.AddMinutes(40), "backup", eventId: LogEvents.BackupRunFinished),
+        ];
+        var viewer = await CreateFilteredAsync();
+        viewer.SelectObject(Repository.Id);
+        await viewer.RefreshAsync();
+        viewer.SelectRun(run.ToString("D"));
+
+        var query = Requested(viewer, LogDownloadScope.Object);
+
+        AssertNoListFilters(query);
+        Assert.Equal(run.ToString("D"), query.Context![LogCorrelation.Run]);
+        Assert.Equal((null, null), query.DayRange);
+    }
+
+    [Theory]
+    [InlineData(LogDownloadScope.View)]
+    [InlineData(LogDownloadScope.Everything)]
+    public async Task Download_without_a_date_range_covers_all_days(LogDownloadScope scope)
+    {
+        var viewer = await CreateAsync();
+        viewer.FilterDateUtc = viewer.FilterDateToUtc = null;
+
+        var query = Requested(viewer, scope);
+
+        Assert.Equal((null, null), query.DayRange);
+    }
+
+    [Fact]
+    public async Task Object_download_needs_an_object()
+    {
+        var viewer = await CreateAsync();
+
+        Assert.False(viewer.CanDownload(LogDownloadScope.Object));
+        Assert.Equal("", viewer.CreateDownloadUrl("https://files.example.test/", "log", LogDownloadScope.Object));
+    }
+
+    [Fact]
+    public async Task View_download_needs_a_selected_service()
+    {
+        var viewer = await CreateAsync();
+        viewer.SetSourceSelected("web", false);
+        viewer.SetSourceSelected("host", false);
+
+        Assert.False(viewer.CanDownload(LogDownloadScope.View));
+        Assert.True(viewer.CanDownload(LogDownloadScope.Everything));
     }
 }

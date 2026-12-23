@@ -135,8 +135,8 @@ public sealed class LogDownloadSecurityTests
         Assert.True(_tokens.TryConsume(_tokens.Protect(query, _admin.Id), out var restored, out _));
         Assert.Equal(200, restored.SearchText!.Length);
         Assert.Equal(1000, restored.Limit);
-        // Without a selected day the download is scoped to today (UTC).
-        Assert.Equal(DateOnly.FromDateTime(_time.Now.UtcDateTime), restored.UtcDate);
+        // No selected day means all days, as in the list.
+        Assert.Equal((null, null), restored.DayRange);
     }
 
     // The download must contain what the filtered list shows, so every viewer filter survives the token.
@@ -154,6 +154,15 @@ public sealed class LogDownloadSecurityTests
         Assert.True(_tokens.TryConsume(_tokens.Protect(Query, _admin.Id), out var plain, out _));
         Assert.True(plain.IncludeBackground);
         Assert.Null(plain.Context);
+    }
+
+    [Fact]
+    public void Token_KeepsTheOrder()
+    {
+        Assert.True(_tokens.TryConsume(_tokens.Protect(Query with { OrderByTime = true }, _admin.Id), out var byTime, out _));
+        Assert.True(byTime.OrderByTime);
+        Assert.True(_tokens.TryConsume(_tokens.Protect(Query, _admin.Id), out var byService, out _));
+        Assert.False(byService.OrderByTime);
     }
 
     [Fact]
@@ -188,6 +197,45 @@ public sealed class LogDownloadSecurityTests
 
         Assert.Contains("kaimo-logs-20261001-20261005.log",
             controller.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.ContentDisposition].ToString());
+    }
+
+    [Fact]
+    public async Task Download_OpenStart_IsNotNamedLikeASingleDay()
+    {
+        var controller = Controller();
+        var range = new LogArchiveQuery(["web"], UtcDateTo: new DateOnly(2026, 10, 5));
+
+        await controller.Download(_tokens.Protect(range, _admin.Id), "ndjson", CancellationToken.None);
+
+        Assert.Contains("kaimo-logs-until-20261005.ndjson",
+            controller.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.ContentDisposition].ToString());
+    }
+
+    [Fact]
+    public async Task Download_OfARun_IsNamedAfterTheRun()
+    {
+        var run = new Dictionary<string, string> { [LogCorrelation.Run] = "1a2b3c4d-0000-0000-0000-000000000000" };
+
+        Assert.EndsWith("filename=\"kaimo-logs-run-1a2b3c4d.log\"", await FileNameOf(new(["web"], Context: run)));
+        Assert.EndsWith("filename=\"kaimo-logs-20261005-run-1a2b3c4d.log\"",
+            await FileNameOf(new(["web"], UtcDate: new DateOnly(2026, 10, 5), Context: run)));
+    }
+
+    // Run ids are read back from log files, so an odd one must not reach the response header.
+    [Fact]
+    public async Task Download_OfAnUnknownRunId_KeepsItOutOfTheHeader()
+    {
+        var run = new Dictionary<string, string> { [LogCorrelation.Run] = "x\"; evil=\"1" };
+
+        Assert.EndsWith("filename=\"kaimo-logs-20261005.log\"",
+            await FileNameOf(new(["web"], UtcDate: new DateOnly(2026, 10, 5), Context: run)));
+    }
+
+    private async Task<string> FileNameOf(LogArchiveQuery query)
+    {
+        var controller = Controller();
+        await controller.Download(_tokens.Protect(query, _admin.Id), "log", CancellationToken.None);
+        return controller.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.ContentDisposition].ToString();
     }
 
     [Fact]

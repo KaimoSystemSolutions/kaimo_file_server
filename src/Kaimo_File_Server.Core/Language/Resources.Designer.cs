@@ -21382,6 +21382,51 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to All days.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadAllDays {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadAllDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grouped by service.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadByService {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadByService", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All entries of one service, then those of the next..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadByServiceHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadByServiceHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sorted by time.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadByTime {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadByTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The entries of all services in one sequence, to follow what happened across services..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadByTimeHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadByTimeHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Date range.
         /// </summary>
         public static string Web_Settings_LogViewer_DownloadDateUtc {
@@ -21391,11 +21436,173 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to NDJSON.
+        ///   Looks up a localized string similar to Whole date range.
         /// </summary>
-        public static string Web_Settings_LogViewer_DownloadNdjson {
+        public static string Web_Settings_LogViewer_DownloadEverything {
             get {
-                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadNdjson", resourceCulture);
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadEverything", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All services, levels and areas including background entries. Search and filters are ignored..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadEverythingHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadEverythingHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Format.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadFormat {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to JSON Lines.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadJson {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadJson", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One JSON object per line with all details, for analysis tools..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadJsonHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadJsonHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selected object.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadObject {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadObject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Everything logged for this object in the date range, from all services and at all levels..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadObjectHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadObjectHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select an object, such as a sync or a backup job, in the filter first..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadObjectMissing {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadObjectMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Order.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadOrder {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadOrder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Everything logged for this run, from all services and at all levels, even outside the date range..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadRunHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadRunHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Content.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadScope {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadScope", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Since {0}.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadSince {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadSince", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Readable text.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadText {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One line per entry with error details indented below, times in UTC..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadTextHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadTextHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download logs.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadTitle {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Until {0}.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadUntil {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadUntil", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current view.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadView {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All entries that match the current filters, including those beyond the 1,000 displayed..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadViewHelp {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadViewHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select at least one service in the viewer first..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DownloadViewMissing {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DownloadViewMissing", resourceCulture);
             }
         }
         

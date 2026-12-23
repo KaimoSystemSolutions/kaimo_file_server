@@ -234,15 +234,6 @@ public sealed partial class LogViewerViewModel(
     public static string RowKey(LogArchiveEntry entry)
         => $"{entry.Service}:{entry.Instance}:{entry.TimestampUtc.UtcTicks}:{entry.Sequence}";
 
-    // format: "log" for the human-readable text export, otherwise raw NDJSON.
-    public string CreateDownloadUrl(string baseUri, string format)
-    {
-        if (!IsAuthorized)
-            return "";
-        var token = Uri.EscapeDataString(downloadTokens.Protect(CreateQuery(), _actorId));
-        return $"{baseUri.TrimEnd('/')}/api/system-logs/download?token={token}&format={Uri.EscapeDataString(format)}";
-    }
-
     private LogArchiveQuery CreateQuery()
         => new(
             SelectedSources.ToArray(),

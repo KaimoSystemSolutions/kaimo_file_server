@@ -267,13 +267,6 @@
     text-align: center;
 }
 
-/* Stretch so the bordered NDJSON button matches the Download button height. */
-.log-download {
-    display: inline-flex;
-    align-items: stretch;
-    gap: 8px;
-}
-
 /* Tabular log console — a fixed-column grid shared by the header and every
    row, so columns stay aligned and each row is a single uniform line. That
    uniformity is what keeps the live refresh from visibly reflowing. */

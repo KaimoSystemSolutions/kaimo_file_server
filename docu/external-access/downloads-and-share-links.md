@@ -37,7 +37,7 @@ sequenceDiagram
 | `GET /api/public/download` | `PublicDownloadTicketStore` | Files of a public share link, streamed under the link creator's identity |
 | `GET /api/cloud-access/download` | `CloudAccessDownloadTicketStore` | One file of a Cloud Access virtual share |
 | `GET /api/database-backups/download` | `BackupDownloadTokenService` | A database backup archive (Data Protection-signed token, 2 min, single use) |
-| `GET /api/system-logs/download` | `LogDownloadTokenService` | Log archive export of one UTC day (Data Protection-signed token, 2 min, single use) |
+| `GET /api/system-logs/download` | `LogDownloadTokenService` | Log archive export of the scope and date range picked in the download dialog (Data Protection-signed token, 2 min, single use) |
 
 The backup and log tokens are bound to the user who requested them. On download the controller
 re-checks that this user still exists, is enabled and still holds `ManageBackups` or

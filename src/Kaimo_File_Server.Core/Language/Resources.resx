@@ -1719,8 +1719,77 @@
   <data name="Web_Settings_LogViewer_Download" xml:space="preserve">
     <value>Download</value>
   </data>
-  <data name="Web_Settings_LogViewer_DownloadNdjson" xml:space="preserve">
-    <value>NDJSON</value>
+  <data name="Web_Settings_LogViewer_DownloadTitle" xml:space="preserve">
+    <value>Download logs</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadAllDays" xml:space="preserve">
+    <value>All days</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadSince" xml:space="preserve">
+    <value>Since {0}</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadUntil" xml:space="preserve">
+    <value>Until {0}</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadScope" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadView" xml:space="preserve">
+    <value>Current view</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadViewHelp" xml:space="preserve">
+    <value>All entries that match the current filters, including those beyond the 1,000 displayed.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadViewMissing" xml:space="preserve">
+    <value>Select at least one service in the viewer first.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadEverything" xml:space="preserve">
+    <value>Whole date range</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadEverythingHelp" xml:space="preserve">
+    <value>All services, levels and areas including background entries. Search and filters are ignored.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadObject" xml:space="preserve">
+    <value>Selected object</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadObjectHelp" xml:space="preserve">
+    <value>Everything logged for this object in the date range, from all services and at all levels.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadRunHelp" xml:space="preserve">
+    <value>Everything logged for this run, from all services and at all levels, even outside the date range.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadObjectMissing" xml:space="preserve">
+    <value>Select an object, such as a sync or a backup job, in the filter first.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadText" xml:space="preserve">
+    <value>Readable text</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadTextHelp" xml:space="preserve">
+    <value>One line per entry with error details indented below, times in UTC.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadJson" xml:space="preserve">
+    <value>JSON Lines</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadJsonHelp" xml:space="preserve">
+    <value>One JSON object per line with all details, for analysis tools.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadOrder" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByService" xml:space="preserve">
+    <value>Grouped by service</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByServiceHelp" xml:space="preserve">
+    <value>All entries of one service, then those of the next.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByTime" xml:space="preserve">
+    <value>Sorted by time</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DownloadByTimeHelp" xml:space="preserve">
+    <value>The entries of all services in one sequence, to follow what happened across services.</value>
   </data>
   <data name="Web_Settings_LogViewer_Unauthorized" xml:space="preserve">
     <value>You do not have permission to view system logs.</value>

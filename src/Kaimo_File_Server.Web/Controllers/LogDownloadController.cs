@@ -49,11 +49,20 @@ public sealed class LogDownloadController(
             : "application/x-ndjson; charset=utf-8";
         var extension = readable ? "log" : "ndjson";
         var (first, last) = query.DayRange;
-        var datePart = first is { } f && last is { } l && f != l
-            ? $"{f:yyyyMMdd}-{l:yyyyMMdd}"
-            : (first ?? last)?.ToString("yyyyMMdd") ?? DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
+        // The run id is read back from log files: only a real id may end up in the header.
+        var runPart = query.Context?.GetValueOrDefault(LogCorrelation.Run) is { } run && Guid.TryParse(run, out var runId)
+            ? $"run-{runId.ToString("N")[..8]}"
+            : null;
+        var datePart = (first, last) switch
+        {
+            ({ } f, { } l) when f != l => $"{f:yyyyMMdd}-{l:yyyyMMdd}",
+            (null, { } l) => $"until-{l:yyyyMMdd}",
+            (null, null) => runPart is null ? DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ") : null,
+            _ => first?.ToString("yyyyMMdd")
+        };
+        var namePart = string.Join('-', new[] { datePart, runPart }.Where(part => part is not null));
         Response.Headers[HeaderNames.ContentDisposition] =
-            $"attachment; filename=\"kaimo-logs-{datePart}.{extension}\"";
+            $"attachment; filename=\"kaimo-logs-{namePart}.{extension}\"";
         Response.Headers[HeaderNames.CacheControl] = "no-store";
         Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
         await reader.WriteDownloadAsync(query, Response.Body, readable, cancellationToken);

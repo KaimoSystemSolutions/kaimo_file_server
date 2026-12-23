@@ -254,3 +254,10 @@ archive, so writing costs nothing extra and older lines are covered too (`LogCla
 
 Lines can also be filtered by the sync, connection, backup job or repository they belong to, and by a
 single run of it, using the correlation context of each line.
+
+The download dialog (`LogDownloadDialog`) offers three scopes, none of them bound to the list's 1,000
+row limit: the current view with all its filters, the whole date range without filters, or the picked
+object or run from every service. A run is exported completely, even where it leaves the date range.
+The file is readable text or JSON Lines, either in one time order across all services (default) or
+service by service. For the time order the files of each day are merged while they are read
+(`LogArchiveTimeMerge`), so a large archive is never held in memory.

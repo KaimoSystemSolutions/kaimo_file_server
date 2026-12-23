@@ -1,0 +1,20 @@
+.log-download-dialog {
+    box-sizing: border-box;
+    width: min(520px, calc(100vw - 2 * var(--space-4)));
+    max-width: 520px;
+    max-height: calc(100vh - 2 * var(--space-5));
+    overflow-y: auto;
+}
+
+.log-download-option {
+    display: grid;
+    gap: var(--space-2);
+}
+
+    .log-download-option + .log-download-option {
+        margin-top: var(--space-4);
+    }
+
+.log-download-target {
+    overflow-wrap: anywhere;
+}

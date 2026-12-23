@@ -45,6 +45,8 @@ public sealed class LogArchiveEntry
 /// <paramref name="Areas"/> keeps only those areas (null or empty = all), and
 /// <paramref name="IncludeBackground"/> = false leaves out background lines; both are derived by
 /// <see cref="LogClassifier"/>. <paramref name="EventIds"/> keeps only those events (null or empty = all).
+/// <paramref name="OrderByTime"/> writes a download in time order across all sources instead of
+/// source by source; query results are always newest first.
 /// </remarks>
 public sealed record LogArchiveQuery(
     IReadOnlyCollection<string> Sources,
@@ -59,7 +61,8 @@ public sealed record LogArchiveQuery(
     IReadOnlyDictionary<string, string>? Context = null,
     IReadOnlyCollection<LogArea>? Areas = null,
     bool IncludeBackground = true,
-    IReadOnlyCollection<int>? EventIds = null)
+    IReadOnlyCollection<int>? EventIds = null,
+    bool OrderByTime = false)
 {
     /// <summary>The selected first and last day (inclusive, either may be open); a
     /// reversed range is put in order.</summary>

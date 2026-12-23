@@ -112,6 +112,11 @@ public sealed class LogArchiveTests : IAsyncLifetime
 
         Assert.Equal([2500L, 2499L, 2498L], result.Entries.Select(entry => entry.Sequence));
         Assert.True(result.HasMore);
+
+        // The row limit is for the list only; a download holds every match.
+        await using var download = new MemoryStream();
+        await reader.WriteDownloadAsync(new LogArchiveQuery(["web"], Limit: 3), download);
+        Assert.Equal(2500, Encoding.UTF8.GetString(download.ToArray()).Count(c => c == '\n'));
     }
 
     [Fact]
@@ -414,7 +419,30 @@ public sealed class LogArchiveTests : IAsyncLifetime
             "Web_Settings_LogViewer_Details",
             "Web_Settings_LogViewer_Download",
             "Web_Settings_LogViewer_DownloadDateUtc",
-            "Web_Settings_LogViewer_DownloadNdjson",
+            "Web_Settings_LogViewer_DownloadAllDays",
+            "Web_Settings_LogViewer_DownloadByService",
+            "Web_Settings_LogViewer_DownloadByServiceHelp",
+            "Web_Settings_LogViewer_DownloadByTime",
+            "Web_Settings_LogViewer_DownloadByTimeHelp",
+            "Web_Settings_LogViewer_DownloadEverything",
+            "Web_Settings_LogViewer_DownloadEverythingHelp",
+            "Web_Settings_LogViewer_DownloadFormat",
+            "Web_Settings_LogViewer_DownloadJson",
+            "Web_Settings_LogViewer_DownloadJsonHelp",
+            "Web_Settings_LogViewer_DownloadObject",
+            "Web_Settings_LogViewer_DownloadObjectHelp",
+            "Web_Settings_LogViewer_DownloadObjectMissing",
+            "Web_Settings_LogViewer_DownloadOrder",
+            "Web_Settings_LogViewer_DownloadRunHelp",
+            "Web_Settings_LogViewer_DownloadScope",
+            "Web_Settings_LogViewer_DownloadSince",
+            "Web_Settings_LogViewer_DownloadText",
+            "Web_Settings_LogViewer_DownloadTextHelp",
+            "Web_Settings_LogViewer_DownloadTitle",
+            "Web_Settings_LogViewer_DownloadUntil",
+            "Web_Settings_LogViewer_DownloadView",
+            "Web_Settings_LogViewer_DownloadViewHelp",
+            "Web_Settings_LogViewer_DownloadViewMissing",
             "Web_Settings_LogViewer_Empty",
             "Web_Settings_LogViewer_Event",
             "Web_Settings_LogViewer_ExcludeAdd",

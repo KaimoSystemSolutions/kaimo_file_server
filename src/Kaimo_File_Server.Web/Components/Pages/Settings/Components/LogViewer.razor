@@ -5,7 +5,6 @@
 @inherits AppComponentBase
 @implements IAsyncDisposable
 @inject LogViewerViewModel Viewer
-@inject NavigationManager Navigation
 @inject DateFormatService DateFmt
 
 <div class="detail-section log-viewer-section">
@@ -191,20 +190,13 @@
                             @Resources.Web_Settings_LogViewer_Next
                         </button>
                     </span>
-                    <span class="log-download">
-                        <button class="btn-primary"
-                                type="button"
-                                @onclick='() => Download("log")'
-                                disabled="@(Viewer.SelectedSources.Count == 0)">
-                            @Resources.Web_Settings_LogViewer_Download
-                        </button>
-                        <button class="btn-secondary"
-                                type="button"
-                                @onclick='() => Download("ndjson")'
-                                disabled="@(Viewer.SelectedSources.Count == 0)">
-                            @Resources.Web_Settings_LogViewer_DownloadNdjson
-                        </button>
-                    </span>
+                    <button class="btn-primary log-download"
+                            type="button"
+                            aria-haspopup="dialog"
+                            @onclick="() => _downloadOpen = true"
+                            disabled="@(Viewer.Sources.Count == 0)">
+                        @Resources.Web_Settings_LogViewer_Download
+                    </button>
                 </div>
 
                 <div class="log-table" role="table" aria-label="@Resources.Web_Settings_LogViewer_Title">
@@ -281,6 +273,11 @@
                 <LogFilterPanel Viewer="Viewer" OnChanged="FilterChangedAsync" OnClose="() => _panelOpen = false" />
             }
         </div>
+
+        @if (_downloadOpen)
+        {
+            <LogDownloadDialog Viewer="Viewer" OnClose="() => _downloadOpen = false" />
+        }
     }
 </div>
 
@@ -300,6 +297,7 @@
     private string _excludedPrefixDraft = "";
     private bool _initialized;
     private bool _panelOpen;
+    private bool _downloadOpen;
 
     // Load logs after the first render so selecting the Logging tab paints
     // immediately instead of blocking on the (possibly slow) initial query.
@@ -437,13 +435,6 @@
     {
         if (Viewer.RemoveExcludedMessagePrefix(prefix))
             await ScheduleRefreshAsync(FilterDebounceMs);
-    }
-
-    private void Download(string format)
-    {
-        var url = Viewer.CreateDownloadUrl(Navigation.BaseUri, format);
-        if (!string.IsNullOrEmpty(url))
-            Navigation.NavigateTo(url, forceLoad: true);
     }
 
     private async Task RunRefreshLoopAsync(CancellationToken cancellationToken)
