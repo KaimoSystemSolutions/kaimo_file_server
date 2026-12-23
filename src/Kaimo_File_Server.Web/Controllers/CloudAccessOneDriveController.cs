@@ -5,6 +5,7 @@ using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Credentials;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Web.Middleware;
 using Kaimo_File_Server.Web.Services.CloudAccess;
 using Kaimo_File_Server.Web.Services.Downloads;
@@ -130,6 +131,8 @@ public sealed class CloudAccessOneDriveController(
                 result.AuthorizationTicket, result.ShareId, string.Empty, "onedrive-access"))
             return Ok(new { state = "failed", message = R("Web_CloudSync_Device_Expired") });
 
+        // This request is anonymous, so the audit log would name nobody for the new sign-in.
+        using var initiator = AuditActor.Use(await tickets.GetInitiatorAsync(result.AuthorizationTicket));
         var credentials = new Dictionary<string, string>
         {
             ["refreshToken"] = result.RefreshToken,

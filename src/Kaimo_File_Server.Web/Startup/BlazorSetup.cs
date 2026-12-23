@@ -1,5 +1,7 @@
 ﻿using Kaimo_File_Server.Web.Controllers.Api;
+using Kaimo_File_Server.Web.Services.Auditing;
 using Kaimo_File_Server.Web.Services.ExternalStorage;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 
 namespace Kaimo_File_Server.Web.Startup;
 
@@ -18,6 +20,7 @@ internal static class BlazorSetup
 
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddAuthorizationCore();
+        builder.Services.AddScoped<CircuitHandler, AuditActorCircuitHandler>();
 
         builder.Services.AddControllers()
             // Serialize/accept enums (e.g. SyncMode) as their names in the client API JSON.

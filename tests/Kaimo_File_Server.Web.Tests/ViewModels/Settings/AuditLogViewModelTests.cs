@@ -129,6 +129,21 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
         Assert.Equal(["t0", "t1"], vm.Entries.Select(e => e.TargetName));
     }
 
+    [Fact]
+    public async Task TargetType_FiltersUntilTheTabIsOpenedAgain()
+    {
+        await SeedAsync(1, _ => DateTime.UtcNow);
+        var vm = ViewModel();
+        await vm.InitializeAsync(TimeZoneInfo.Utc);
+
+        vm.TargetType = AuditTargetType.User;
+        await vm.RefreshAsync();
+        Assert.Empty(vm.Entries);
+
+        await vm.InitializeAsync(TimeZoneInfo.Utc);
+        Assert.Single(vm.Entries);
+    }
+
     // Days are days of the viewer, and the end day is included completely.
     [Fact]
     public async Task Period_IsCutAtTheViewersMidnight()

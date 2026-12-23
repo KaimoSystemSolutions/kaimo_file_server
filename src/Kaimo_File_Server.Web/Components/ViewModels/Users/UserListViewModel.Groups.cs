@@ -154,6 +154,7 @@ public partial class UserListViewModel
                 var idx = AllGroups.FindIndex(g => g.Id == renamed.Id);
                 if (idx >= 0) AllGroups[idx] = renamed;
                 AllGroups = AllGroups.OrderBy(g => g.Name).ToList();
+                await LoadFilteredGroupsAsync();
             }
 
             var selectedUserIds = EditGroupMembers.Where(m => m.IsChecked).Select(m => m.Item.Id).ToList();

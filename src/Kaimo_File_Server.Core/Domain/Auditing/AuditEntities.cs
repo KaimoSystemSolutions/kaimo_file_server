@@ -10,12 +10,46 @@ namespace Kaimo_File_Server.Core.Domain.Auditing;
 public enum AuditAction
 {
     AuditRetentionChanged = 1,
+
+    Created = 2,
+    Changed = 3,
+    Deleted = 4,
+
+    PermissionGranted = 5,
+    PermissionChanged = 6,
+    PermissionRevoked = 7,
+    RoleAssigned = 8,
+    RoleRemoved = 9,
+    MemberAdded = 10,
+    MemberRemoved = 11,
+
+    PasswordChanged = 12,
+    SecondFactorEnabled = 13,
+    SecondFactorRemoved = 14,
+    RecoveryCodesRenewed = 15,
+    SmbLockLifted = 16,
 }
 
 /// <summary>What kind of object it was done to; same rules as <see cref="AuditAction"/> (<c>Web_Audit_Target_*</c>).</summary>
 public enum AuditTargetType
 {
     Setting = 1,
+    User = 2,
+    Group = 3,
+    Role = 4,
+    Department = 5,
+    Share = 6,
+    VirtualShare = 7,
+    FileOrFolder = 8,
+    ShareLink = 9,
+    Device = 10,
+    StorageConnection = 11,
+    Sync = 12,
+    BackupRepository = 13,
+    BackupJob = 14,
+    MailRule = 15,
+    MailTemplate = 16,
+    SearchExclusion = 17,
 }
 
 /// <summary>

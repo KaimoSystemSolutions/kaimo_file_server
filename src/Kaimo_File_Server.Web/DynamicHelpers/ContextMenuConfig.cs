@@ -49,7 +49,7 @@ public class ContextMenuConfig
     /// </summary>
     public static ContextMenuConfig Default()
     {
-        var cfg = new ContextMenuConfig();
+        var cfg = new ContextMenuConfig { Order = [.. DefaultOrder] };
         foreach (ContextMenuScope scope in Enum.GetValues<ContextMenuScope>())
             cfg.Menus[scope.ToString()] = DefaultForScope(scope);
         return cfg;

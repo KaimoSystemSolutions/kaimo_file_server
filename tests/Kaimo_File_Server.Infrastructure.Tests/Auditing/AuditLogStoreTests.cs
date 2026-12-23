@@ -56,6 +56,8 @@ public sealed class AuditLogStoreTests : DatabaseTestBase
         Assert.Equal(["Projekte/früher"], await TargetsAsync(new(ToUtc: Now)));
         Assert.Equal(4, (await TargetsAsync(new(Action: AuditAction.AuditRetentionChanged))).Length);
         Assert.Empty(await TargetsAsync(new(Action: (AuditAction)999)));
+        Assert.Equal(4, (await TargetsAsync(new(TargetType: AuditTargetType.Setting))).Length);
+        Assert.Empty(await TargetsAsync(new(TargetType: AuditTargetType.User)));
     }
 
     [Fact]

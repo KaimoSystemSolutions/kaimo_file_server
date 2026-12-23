@@ -299,7 +299,9 @@ public sealed class NotificationRepository(IDbContextFactory<ApplicationDbContex
     public async Task DeleteRuleAsync(Guid id, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        await db.MailRules.Where(r => r.Id == id).ExecuteDeleteAsync(ct);
+        // Tracked, not a bulk statement: only SaveChanges is audited.
+        db.MailRules.RemoveRange(await db.MailRules.Where(r => r.Id == id).ToListAsync(ct));
+        await db.SaveChangesAsync(ct);
     }
 
     // -- Templates --
@@ -340,7 +342,9 @@ public sealed class NotificationRepository(IDbContextFactory<ApplicationDbContex
     public async Task DeleteTemplateAsync(string eventType, string language, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        await db.MailTemplates.Where(t => t.EventType == eventType && t.Language == language).ExecuteDeleteAsync(ct);
+        db.MailTemplates.RemoveRange(
+            await db.MailTemplates.Where(t => t.EventType == eventType && t.Language == language).ToListAsync(ct));
+        await db.SaveChangesAsync(ct);
     }
 
     private static string? Truncate(string? value)

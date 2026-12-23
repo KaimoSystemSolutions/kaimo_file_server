@@ -81,6 +81,8 @@ namespace Kaimo_File_Server.Infrastructure
                 UseKaimoNpgsql(options, connectionString);
                 if (readOnlyDemo)
                     options.AddInterceptors(new Persistence.ReadOnlyDemoSaveInterceptor());
+                else
+                    options.AddInterceptors(new Auditing.AdminAuditInterceptor());
             });
 
             // -- Repositories --

@@ -7,6 +7,7 @@ using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Acl;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Core.Services.Versioning;
 using Kaimo_File_Server.Infrastructure.Persistence;
@@ -52,6 +53,10 @@ public sealed class BackupRestoreExecutor(
         run.Status = BackupRunStatus.Running;
         run.StartedAtUtc = time.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(CancellationToken.None);
+
+        // Restored permissions are recorded under the user who started the restore, with its run.
+        var actorName = await db.Users.Where(u => u.Id == run.ActorUserId).Select(u => u.Username).FirstOrDefaultAsync(ct);
+        using var actor = AuditActor.Use(new AuditActor(run.ActorUserId, actorName, SecurityChannel.Web, runId));
 
         if (details?.Request.Mode == BackupRestoreMode.ServerFolder)
         {

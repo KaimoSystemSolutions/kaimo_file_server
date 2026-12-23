@@ -1,3 +1,5 @@
+using Kaimo_File_Server.Core.Services.Auditing;
+
 namespace Kaimo_File_Server.Web.Services.ExternalStorage;
 
 /// <summary>
@@ -24,6 +26,12 @@ public interface ICloudAuthorizationTicketStore
         Guid? initiatingUserId = null,
         Guid? departmentId = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The user who started the authorization, as audit actor for the anonymous request that ends
+    /// it. Call it after <see cref="TryConsumeAsync"/> accepted the ticket; it checks nothing itself.
+    /// </summary>
+    Task<AuditActor> GetInitiatorAsync(string token, CancellationToken cancellationToken = default);
 
     /// <summary>Atomically validates and consumes a ticket at the final OAuth hand-off.</summary>
     Task<bool> TryConsumeAsync(

@@ -129,9 +129,11 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
         {
             await using var db = await dbFactory.CreateDbContextAsync();
 
-            await db.UserGroups
+            // Tracked, not a bulk statement: only SaveChanges is audited.
+            db.UserGroups.RemoveRange(await db.UserGroups
                 .Where(ug => ug.GroupId == groupId && ug.UserId == userId)
-                .ExecuteDeleteAsync();
+                .ToListAsync());
+            await db.SaveChangesAsync();
         }
     }
 }

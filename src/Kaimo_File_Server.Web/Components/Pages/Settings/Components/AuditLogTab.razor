@@ -85,6 +85,16 @@ else
                     }
                 </select>
             </div>
+            <div class="form-group">
+                <label id="audit-target-type-label">@R("Web_Audit_Col_TargetType")</label>
+                <select class="edit-input" aria-labelledby="audit-target-type-label" @bind="VM.TargetType" @bind:after="VM.RefreshAsync">
+                    <option value="">@R("Web_Audit_Filter_AllTargetTypes")</option>
+                    @foreach (var type in Enum.GetValues<AuditTargetType>())
+                    {
+                        <option value="@type">@R($"Web_Audit_Target_{type}")</option>
+                    }
+                </select>
+            </div>
         </div>
 
         @if (VM.Entries.Count == 0)

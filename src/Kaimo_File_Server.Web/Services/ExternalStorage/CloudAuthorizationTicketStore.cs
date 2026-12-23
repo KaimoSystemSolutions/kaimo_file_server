@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Security;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -99,6 +101,21 @@ public sealed class CloudAuthorizationTicketStore(
                 update => update.SetProperty(transaction => transaction.ConsumedAtUtc, now),
                 cancellationToken);
         return affected == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task<AuditActor> GetInitiatorAsync(string token, CancellationToken cancellationToken = default)
+    {
+        var hash = Hash(token);
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        var userId = await db.StorageAuthorizationTransactions
+            .Where(transaction => transaction.TokenHash == hash)
+            .Select(transaction => transaction.InitiatingUserId)
+            .FirstOrDefaultAsync(cancellationToken);
+        var userName = await db.Users.Where(user => user.Id == userId)
+            .Select(user => user.Username)
+            .FirstOrDefaultAsync(cancellationToken);
+        return new AuditActor(userId, userName, SecurityChannel.Web);
     }
 
     private static string Hash(string token)

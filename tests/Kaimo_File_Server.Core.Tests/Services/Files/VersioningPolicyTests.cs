@@ -5,6 +5,11 @@ namespace Kaimo_File_Server.Core.Tests.Services.Files;
 
 public class VersioningPolicyTests
 {
+    // Otherwise the first save would look like a change of the format as well.
+    [Fact]
+    public void Default_HasTheCurrentRevision()
+        => Assert.Equal(VersioningPolicy.CurrentRevision, VersioningPolicy.Default().Revision);
+
     [Fact]
     public void Default_HasDocumentedValues()
     {

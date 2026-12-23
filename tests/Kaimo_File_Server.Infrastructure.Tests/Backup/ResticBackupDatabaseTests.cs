@@ -82,6 +82,19 @@ public partial class ResticBackupDatabaseTests : DatabaseTestBase
         => new(null, "Nightly", repositoryId, true, false, shareIds, [new TimeOnly(2, 0)], [DayOfWeek.Monday]);
 
     [Fact]
+    public async Task SaveJob_ExistingJob_CanExchangeItsSources()
+    {
+        var (_, _, childShare, otherShare, repo) = await SeedAsync(releaseToParent: true);
+        ScopedJobAdmin(childShare.Id, otherShare.Id);
+        var job = await Catalog().SaveJobAsync(Actor, Draft(repo.Id, childShare.Id));
+
+        await Catalog().SaveJobAsync(Actor, Draft(repo.Id, otherShare.Id) with { Id = job.Id });
+
+        await using var db = NewContext();
+        Assert.Equal(otherShare.Id, (await db.BackupJobSources.SingleAsync(s => s.JobId == job.Id)).ShareId);
+    }
+
+    [Fact]
     public async Task SaveJob_ScopedAdmin_OnRepositoryReleasedToParentDepartment_Succeeds()
     {
         var (_, _, childShare, _, repo) = await SeedAsync(releaseToParent: true);

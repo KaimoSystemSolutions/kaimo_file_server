@@ -245,10 +245,12 @@ public partial class BackupCatalogService
         foreach (var source in removed)
             job.Sources.Remove(source);
         db.BackupJobSources.RemoveRange(removed);
+        // Added through the set: with its id already assigned, EF takes a row that only appears in
+        // the list of a stored job for an existing one and tries to update it.
         foreach (var shareId in shareIds.Where(sid => job.Sources.All(s => s.ShareId != sid)))
-            job.Sources.Add(new BackupJobSource { JobId = job.Id, Kind = BackupSourceKind.Share, ShareId = shareId });
+            db.BackupJobSources.Add(new BackupJobSource { JobId = job.Id, Kind = BackupSourceKind.Share, ShareId = shareId });
         foreach (var pool in poolPaths.Where(p => job.Sources.All(s => s.PoolPath != p)))
-            job.Sources.Add(new BackupJobSource { JobId = job.Id, Kind = BackupSourceKind.Pool, PoolPath = pool });
+            db.BackupJobSources.Add(new BackupJobSource { JobId = job.Id, Kind = BackupSourceKind.Pool, PoolPath = pool });
 
         await db.SaveChangesAsync();
         return job;

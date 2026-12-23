@@ -62,11 +62,13 @@ public sealed class SyncDeviceRepository : ISyncDeviceRepository
     public async Task<bool> DeleteAsync(Guid deviceId)
     {
         await using var db = await _dbFactory.CreateDbContextAsync();
-        // Set-based delete; child rows cascade via their ON DELETE CASCADE foreign keys.
-        var deleted = await db.SyncDevices
-            .Where(d => d.Id == deviceId)
-            .ExecuteDeleteAsync();
-        return deleted > 0;
+        // Tracked, not a bulk statement: only SaveChanges is audited. Child rows cascade via
+        // their ON DELETE CASCADE foreign keys.
+        if (await db.SyncDevices.FindAsync(deviceId) is not { } device)
+            return false;
+        db.SyncDevices.Remove(device);
+        await db.SaveChangesAsync();
+        return true;
     }
 
     public async Task<int> DeleteRetiredAsync(DateTime revokedBeforeUtc, DateTime inactiveBeforeUtc)

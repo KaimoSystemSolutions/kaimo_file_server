@@ -347,6 +347,8 @@ public partial class BackupCatalogService
         await using var db = await dbFactory.CreateDbContextAsync();
         if (await db.BackupJobs.AnyAsync(j => j.RepositoryId == repositoryId))
             throw new ResticException("repository_in_use", "Delete the repository's backup jobs first.");
-        await db.BackupRepositories.Where(r => r.Id == repositoryId).ExecuteDeleteAsync();
+        // Tracked, not a bulk statement: only SaveChanges is audited.
+        db.BackupRepositories.RemoveRange(await db.BackupRepositories.Where(r => r.Id == repositoryId).ToListAsync());
+        await db.SaveChangesAsync();
     }
 }

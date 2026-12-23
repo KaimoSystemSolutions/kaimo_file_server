@@ -87,14 +87,17 @@ public sealed class SecondFactorRepository(IDbContextFactory<ApplicationDbContex
         {
             await using var tx = await db.Database.BeginTransactionAsync();
             await db.UserRecoveryCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync();
-            int removed = await db.UserSecondFactors.Where(f => f.UserId == userId).ExecuteDeleteAsync();
-            if (removed > 0 && rotateSecurityStamp)
+            // Tracked, not a bulk statement: only SaveChanges is audited.
+            var factors = await db.UserSecondFactors.Where(f => f.UserId == userId).ToListAsync();
+            db.UserSecondFactors.RemoveRange(factors);
+            await db.SaveChangesAsync();
+            if (factors.Count > 0 && rotateSecurityStamp)
             {
                 var securityStamp = User.NewSecurityStamp();
                 await db.Users.Where(u => u.Id == userId)
                     .ExecuteUpdateAsync(u => u.SetProperty(x => x.SecurityStamp, securityStamp));
             }
             await tx.CommitAsync();
-            return removed > 0;
+            return factors.Count > 0;
         });
 }

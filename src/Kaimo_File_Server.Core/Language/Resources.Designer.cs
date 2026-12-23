@@ -2860,6 +2860,141 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Changed.
+        /// </summary>
+        public static string Web_Audit_Action_Changed {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_Changed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Created.
+        /// </summary>
+        public static string Web_Audit_Action_Created {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_Created", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted.
+        /// </summary>
+        public static string Web_Audit_Action_Deleted {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_Deleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Member added.
+        /// </summary>
+        public static string Web_Audit_Action_MemberAdded {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_MemberAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Member removed.
+        /// </summary>
+        public static string Web_Audit_Action_MemberRemoved {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_MemberRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password changed.
+        /// </summary>
+        public static string Web_Audit_Action_PasswordChanged {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_PasswordChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Permission changed.
+        /// </summary>
+        public static string Web_Audit_Action_PermissionChanged {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_PermissionChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Permission granted.
+        /// </summary>
+        public static string Web_Audit_Action_PermissionGranted {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_PermissionGranted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Permission revoked.
+        /// </summary>
+        public static string Web_Audit_Action_PermissionRevoked {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_PermissionRevoked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recovery codes renewed.
+        /// </summary>
+        public static string Web_Audit_Action_RecoveryCodesRenewed {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_RecoveryCodesRenewed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Role assigned.
+        /// </summary>
+        public static string Web_Audit_Action_RoleAssigned {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_RoleAssigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Role removed.
+        /// </summary>
+        public static string Web_Audit_Action_RoleRemoved {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_RoleRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-factor sign-in enabled.
+        /// </summary>
+        public static string Web_Audit_Action_SecondFactorEnabled {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_SecondFactorEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-factor sign-in removed.
+        /// </summary>
+        public static string Web_Audit_Action_SecondFactorRemoved {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_SecondFactorRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMB lock lifted.
+        /// </summary>
+        public static string Web_Audit_Action_SmbLockLifted {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_SmbLockLifted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Server.
         /// </summary>
         public static string Web_Audit_Actor_System {
@@ -2923,6 +3058,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Target type.
+        /// </summary>
+        public static string Web_Audit_Col_TargetType {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_TargetType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Time.
         /// </summary>
         public static string Web_Audit_Col_Time {
@@ -2982,6 +3126,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Audit_Filter_AllActions {
             get {
                 return ResourceManager.GetString("Web_Audit_Filter_AllActions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All target types.
+        /// </summary>
+        public static string Web_Audit_Filter_AllTargetTypes {
+            get {
+                return ResourceManager.GetString("Web_Audit_Filter_AllTargetTypes", resourceCulture);
             }
         }
         
@@ -3058,11 +3211,155 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Backup job.
+        /// </summary>
+        public static string Web_Audit_Target_BackupJob {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_BackupJob", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup repository.
+        /// </summary>
+        public static string Web_Audit_Target_BackupRepository {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_BackupRepository", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Department.
+        /// </summary>
+        public static string Web_Audit_Target_Department {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_Department", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Device.
+        /// </summary>
+        public static string Web_Audit_Target_Device {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_Device", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File or folder.
+        /// </summary>
+        public static string Web_Audit_Target_FileOrFolder {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_FileOrFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group.
+        /// </summary>
+        public static string Web_Audit_Target_Group {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_Group", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email rule.
+        /// </summary>
+        public static string Web_Audit_Target_MailRule {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_MailRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email template.
+        /// </summary>
+        public static string Web_Audit_Target_MailTemplate {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_MailTemplate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Role.
+        /// </summary>
+        public static string Web_Audit_Target_Role {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_Role", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search exclusion.
+        /// </summary>
+        public static string Web_Audit_Target_SearchExclusion {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_SearchExclusion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Setting.
         /// </summary>
         public static string Web_Audit_Target_Setting {
             get {
                 return ResourceManager.GetString("Web_Audit_Target_Setting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Share.
+        /// </summary>
+        public static string Web_Audit_Target_Share {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_Share", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Share link.
+        /// </summary>
+        public static string Web_Audit_Target_ShareLink {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_ShareLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Storage connection.
+        /// </summary>
+        public static string Web_Audit_Target_StorageConnection {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_StorageConnection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync.
+        /// </summary>
+        public static string Web_Audit_Target_Sync {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_Sync", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to User.
+        /// </summary>
+        public static string Web_Audit_Target_User {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_User", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Virtual share.
+        /// </summary>
+        public static string Web_Audit_Target_VirtualShare {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_VirtualShare", resourceCulture);
             }
         }
         

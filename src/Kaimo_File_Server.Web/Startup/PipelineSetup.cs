@@ -1,6 +1,7 @@
 ﻿using Kaimo_File_Server.Web.Components;
 using Kaimo_File_Server.Web.Controllers.WebDav;
 using Kaimo_File_Server.Web.Middleware;
+using Kaimo_File_Server.Web.Services.Auditing;
 using Kaimo_File_Server.Web.Services.Auth;
 using Kaimo_File_Server.Web.Services.Security;
 
@@ -79,6 +80,9 @@ internal static class PipelineSetup
         // After authorization, where the principal is resolved for every scheme (incl. WebDAV Basic):
         // rejects users an access restriction rule does not allow from this address / host.
         app.UseMiddleware<AccessRestrictionMiddleware>();
+
+        // Everything behind this point is recorded in the audit log under the signed-in user.
+        app.UseMiddleware<AuditActorMiddleware>();
 
         // After authentication, so rate-limit partitions see the JWT subject.
         app.UseRateLimiter();

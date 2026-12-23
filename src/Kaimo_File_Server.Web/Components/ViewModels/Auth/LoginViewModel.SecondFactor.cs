@@ -1,6 +1,8 @@
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Language;
+using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Authentication;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Web.Services.Auth;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
@@ -113,6 +115,8 @@ public partial class LoginViewModel
             var context = await ResolvePendingAsync();
             if (context is null) return false;
 
+            // The session starts later, so the audit log would name nobody.
+            using var actor = AuditActor.Use(new AuditActor(context.User.Id, context.User.Username, SecurityChannel.Web));
             var result = await _secondFactor!.ConfirmEnrollmentAsync(context.User, Enrollment.Secret, Code, _client.RemoteAddress);
             Code = "";
             if (result.Outcome != SecondFactorCheck.Success)

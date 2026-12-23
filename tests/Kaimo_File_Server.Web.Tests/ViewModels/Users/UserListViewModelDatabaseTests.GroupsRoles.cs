@@ -54,6 +54,7 @@ public partial class UserListViewModelDatabaseTests
 
         await using var db = NewContext();
         Assert.Equal("Renamed Team", (await db.Groups.FindAsync(group.Id))!.Name);
+        Assert.Equal("Renamed Team", sut.Groups.Single(g => g.Id == group.Id).Name); // the visible list follows
     }
 
     // ═══════════════════ Assignment ordering ═══════════════════

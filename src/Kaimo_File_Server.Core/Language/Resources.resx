@@ -9204,4 +9204,103 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Audit_Target_Setting" xml:space="preserve">
     <value>Setting</value>
   </data>
+  <data name="Web_Audit_Filter_AllTargetTypes" xml:space="preserve">
+    <value>All target types</value>
+  </data>
+  <data name="Web_Audit_Col_TargetType" xml:space="preserve">
+    <value>Target type</value>
+  </data>
+  <data name="Web_Audit_Action_Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Web_Audit_Action_Changed" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="Web_Audit_Action_Deleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="Web_Audit_Action_PermissionGranted" xml:space="preserve">
+    <value>Permission granted</value>
+  </data>
+  <data name="Web_Audit_Action_PermissionChanged" xml:space="preserve">
+    <value>Permission changed</value>
+  </data>
+  <data name="Web_Audit_Action_PermissionRevoked" xml:space="preserve">
+    <value>Permission revoked</value>
+  </data>
+  <data name="Web_Audit_Action_RoleAssigned" xml:space="preserve">
+    <value>Role assigned</value>
+  </data>
+  <data name="Web_Audit_Action_RoleRemoved" xml:space="preserve">
+    <value>Role removed</value>
+  </data>
+  <data name="Web_Audit_Action_MemberAdded" xml:space="preserve">
+    <value>Member added</value>
+  </data>
+  <data name="Web_Audit_Action_MemberRemoved" xml:space="preserve">
+    <value>Member removed</value>
+  </data>
+  <data name="Web_Audit_Action_PasswordChanged" xml:space="preserve">
+    <value>Password changed</value>
+  </data>
+  <data name="Web_Audit_Action_SecondFactorEnabled" xml:space="preserve">
+    <value>Two-factor sign-in enabled</value>
+  </data>
+  <data name="Web_Audit_Action_SecondFactorRemoved" xml:space="preserve">
+    <value>Two-factor sign-in removed</value>
+  </data>
+  <data name="Web_Audit_Action_RecoveryCodesRenewed" xml:space="preserve">
+    <value>Recovery codes renewed</value>
+  </data>
+  <data name="Web_Audit_Action_SmbLockLifted" xml:space="preserve">
+    <value>SMB lock lifted</value>
+  </data>
+  <data name="Web_Audit_Target_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Web_Audit_Target_Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Web_Audit_Target_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Web_Audit_Target_Department" xml:space="preserve">
+    <value>Department</value>
+  </data>
+  <data name="Web_Audit_Target_Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Web_Audit_Target_VirtualShare" xml:space="preserve">
+    <value>Virtual share</value>
+  </data>
+  <data name="Web_Audit_Target_FileOrFolder" xml:space="preserve">
+    <value>File or folder</value>
+  </data>
+  <data name="Web_Audit_Target_ShareLink" xml:space="preserve">
+    <value>Share link</value>
+  </data>
+  <data name="Web_Audit_Target_Device" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="Web_Audit_Target_StorageConnection" xml:space="preserve">
+    <value>Storage connection</value>
+  </data>
+  <data name="Web_Audit_Target_Sync" xml:space="preserve">
+    <value>Sync</value>
+  </data>
+  <data name="Web_Audit_Target_BackupRepository" xml:space="preserve">
+    <value>Backup repository</value>
+  </data>
+  <data name="Web_Audit_Target_BackupJob" xml:space="preserve">
+    <value>Backup job</value>
+  </data>
+  <data name="Web_Audit_Target_MailRule" xml:space="preserve">
+    <value>Email rule</value>
+  </data>
+  <data name="Web_Audit_Target_MailTemplate" xml:space="preserve">
+    <value>Email template</value>
+  </data>
+  <data name="Web_Audit_Target_SearchExclusion" xml:space="preserve">
+    <value>Search exclusion</value>
+  </data>
 </root>

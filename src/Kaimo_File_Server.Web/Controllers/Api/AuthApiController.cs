@@ -3,7 +3,9 @@ using System.Text;
 using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Repositories.ClientSync;
 using Kaimo_File_Server.Core.Repositories.Identity;
+using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Authentication;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Web.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -106,7 +108,10 @@ public sealed class AuthApiController : ApiControllerBase
         {
             case LoginOutcome.Success:
                 var user = result.UserContext!;
-                var device = await ResolveOrCreateDeviceAsync(user.User.Id, request);
+                SyncDevice device;
+                // This request is anonymous, so the audit log would name nobody for the new device.
+                using (AuditActor.Use(new AuditActor(user.User.Id, user.User.Username, SecurityChannel.Api)))
+                    device = await ResolveOrCreateDeviceAsync(user.User.Id, request);
                 var issued = await _tokens.IssueAsync(user, device.Id);
                 return Ok(ToResponse(issued, device.Id));
 

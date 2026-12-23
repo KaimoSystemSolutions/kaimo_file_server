@@ -318,6 +318,22 @@ public sealed class CloudAccessViewModelTests
         Assert.Equal("secret", captured()?["password"]);
     }
 
+    // Encrypting again yields another ciphertext, which would be recorded as changed credentials.
+    [Theory]
+    [InlineData("olduser", "")]
+    [InlineData("", "secret")]
+    public async Task UpdateConfiguredConnectionAsync_SameCredentials_AreNotEncryptedAgain(string username, string password)
+    {
+        var (viewModel, connection, _, _) = ArrangePasswordConnectionEdit();
+
+        await viewModel.UpdateConfiguredConnectionAsync(
+            connection.Id, "New name", "{\"Server\":\"old\"}", username, password);
+
+        Assert.Equal("New name", connection.Name);
+        Assert.Equal("existing-payload", connection.EncryptedCredentialPayload);
+        Assert.Null(connection.CredentialUpdatedAtUtc);
+    }
+
     [Fact]
     public async Task UpdateConfiguredConnectionAsync_ChangedTargetWithBlankPassword_IsRejected()
     {

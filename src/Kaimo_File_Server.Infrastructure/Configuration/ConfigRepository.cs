@@ -50,7 +50,7 @@ public class ConfigRepository : IConfigRepository
             .FirstOrDefaultAsync(s => s.Key == key);
 
         if (setting is null)
-            return fallback;
+            return Remember(key, fallback);
 
         var result = Deserialize<T>(setting.Value);
         _cache.Set(cacheKey, result, CacheTtl);
@@ -71,7 +71,7 @@ public class ConfigRepository : IConfigRepository
         if (setting is null)
         {
             _cache.Remove(cacheKey);
-            return fallback;
+            return Remember(key, fallback);
         }
 
         var result = Deserialize<T>(setting.Value);
@@ -83,7 +83,7 @@ public class ConfigRepository : IConfigRepository
 
     /// <summary>Sets a single config value. Creates or updates.</summary>
     public Task SetAsync<T>(string key, T value)
-        => SetManyAsync(new Dictionary<string, object> { [key] = Serialize(value) });
+        => SetManyAsync(new Dictionary<string, object> { [key] = value! });
 
     /// <summary>Sets multiple config values in a single transaction.</summary>
     public async Task SetManyAsync(Dictionary<string, object> values)
@@ -122,6 +122,7 @@ public class ConfigRepository : IConfigRepository
 
             if (existing.TryGetValue(key, out var setting))
             {
+                setting.Previous = Normalize(setting.Value, value);
                 setting.Value = serialized;
                 setting.UpdatedAt = DateTime.UtcNow;
             }
@@ -131,12 +132,40 @@ public class ConfigRepository : IConfigRepository
                 {
                     Key = key,
                     Value = serialized,
+                    Previous = _cache.Get<string>(DefaultCacheKey(key)),
                     UpdatedAt = DateTime.UtcNow
                 });
             }
         }
 
         await db.SaveChangesAsync();
+    }
+
+    // ── Value before a change (audit log) ──────
+
+    private static string DefaultCacheKey(string key) => $"cfg-default:{key}";
+
+    /// <summary>Keeps the default the caller works with: it is the previous value of the first save.</summary>
+    private T Remember<T>(string key, T fallback)
+    {
+        if (fallback is not null)
+            _cache.Set(DefaultCacheKey(key), Serialize(fallback));
+        return fallback;
+    }
+
+    /// <summary>The stored JSON as the current version of the setting's type reads it.</summary>
+    private static string Normalize(string stored, object? value)
+    {
+        if (value is null or string)
+            return stored;
+        try
+        {
+            return Serialize(JsonSerializer.Deserialize(stored, value.GetType()));
+        }
+        catch (JsonException)
+        {
+            return stored;
+        }
     }
 
     // ── Query ──────────────────────────────────
@@ -170,6 +199,9 @@ public class ConfigRepository : IConfigRepository
 
     // ── Serialization ──────────────────────────
 
+    // Computed properties are never read back; stored, they would show up as changes in the audit log.
+    private static readonly JsonSerializerOptions WriteOptions = new() { IgnoreReadOnlyProperties = true };
+
     private static T Deserialize<T>(string raw)
     {
         var type = typeof(T);
@@ -184,6 +216,6 @@ public class ConfigRepository : IConfigRepository
 
     private static string Serialize<T>(T value)
     {
-        return value is string s ? s : JsonSerializer.Serialize(value);
+        return value is string s ? s : JsonSerializer.Serialize(value, WriteOptions);
     }
 }

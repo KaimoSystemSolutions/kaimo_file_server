@@ -58,6 +58,7 @@ public sealed class AuditLogViewModel(
     public string Actor { get; set; } = "";
     public string Target { get; set; } = "";
     public AuditAction? Action { get; set; }
+    public AuditTargetType? TargetType { get; set; }
 
     // ── Retention ──
 
@@ -79,7 +80,7 @@ public sealed class AuditLogViewModel(
     {
         _zone = zone;
         From = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone)).AddDays(1 - DefaultPeriodDays);
-        (To, Actor, Target, Action) = (null, "", "", null);
+        (To, Actor, Target, Action, TargetType) = (null, "", "", null, null);
         (_actor, RetentionLoaded) = (null, false);
         await RefreshAsync();
     }
@@ -220,7 +221,7 @@ public sealed class AuditLogViewModel(
         return new AuditLogQuery(
             from is { } first ? StartOfDay(first) : null,
             to is { } last && last < DateOnly.MaxValue ? StartOfDay(last.AddDays(1)) : null,
-            Actor, Target, Action);
+            Actor, Target, Action, TargetType);
     }
 
     private DateTime StartOfDay(DateOnly day) => WallClock.ToUtc(day.ToDateTime(TimeOnly.MinValue), _zone);

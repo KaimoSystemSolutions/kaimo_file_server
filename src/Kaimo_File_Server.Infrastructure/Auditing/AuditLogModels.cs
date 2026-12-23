@@ -11,7 +11,8 @@ public sealed record AuditLogQuery(
     DateTime? ToUtc = null,
     string? Actor = null,
     string? Target = null,
-    AuditAction? Action = null);
+    AuditAction? Action = null,
+    AuditTargetType? TargetType = null);
 
 /// <summary>
 /// Position in the newest-first order. Paging continues behind the last entry seen instead of

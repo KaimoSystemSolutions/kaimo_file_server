@@ -243,9 +243,13 @@ public partial class CloudAccessViewModel
             };
             if (!string.IsNullOrWhiteSpace(domain))
                 credentials["domain"] = domain.Trim();
-            connection.EncryptedCredentialPayload = _credentialVault.ProtectConnectionCredentials(connection, credentials);
+            // Unchanged credentials keep their ciphertext: a new one counts as changed credentials.
+            if (credentials.Count != existing.Count || credentials.Except(existing).Any())
+            {
+                connection.EncryptedCredentialPayload = _credentialVault.ProtectConnectionCredentials(connection, credentials);
+                connection.CredentialUpdatedAtUtc = DateTime.UtcNow;
+            }
             connection.AccountDisplayName = resolvedUsername;
-            connection.CredentialUpdatedAtUtc = DateTime.UtcNow;
         }
 
         var health = await provider.TestAsync(connection);

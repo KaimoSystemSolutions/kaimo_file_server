@@ -102,7 +102,7 @@ public sealed class VersioningPolicy
     /// </summary>
     public int PoolBudgetPercent { get; set; } = 10;
 
-    public static VersioningPolicy Default() => new();
+    public static VersioningPolicy Default() => new() { Revision = CurrentRevision };
 
     public VersioningPolicy Clone()
     {

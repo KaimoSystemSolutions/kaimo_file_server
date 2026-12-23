@@ -9143,4 +9143,103 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   <data name="Web_Audit_Target_Setting" xml:space="preserve">
     <value>Einstellung</value>
   </data>
+  <data name="Web_Audit_Filter_AllTargetTypes" xml:space="preserve">
+    <value>Alle Zielarten</value>
+  </data>
+  <data name="Web_Audit_Col_TargetType" xml:space="preserve">
+    <value>Zielart</value>
+  </data>
+  <data name="Web_Audit_Action_Created" xml:space="preserve">
+    <value>Erstellt</value>
+  </data>
+  <data name="Web_Audit_Action_Changed" xml:space="preserve">
+    <value>Geändert</value>
+  </data>
+  <data name="Web_Audit_Action_Deleted" xml:space="preserve">
+    <value>Gelöscht</value>
+  </data>
+  <data name="Web_Audit_Action_PermissionGranted" xml:space="preserve">
+    <value>Berechtigung erteilt</value>
+  </data>
+  <data name="Web_Audit_Action_PermissionChanged" xml:space="preserve">
+    <value>Berechtigung geändert</value>
+  </data>
+  <data name="Web_Audit_Action_PermissionRevoked" xml:space="preserve">
+    <value>Berechtigung entzogen</value>
+  </data>
+  <data name="Web_Audit_Action_RoleAssigned" xml:space="preserve">
+    <value>Rolle zugewiesen</value>
+  </data>
+  <data name="Web_Audit_Action_RoleRemoved" xml:space="preserve">
+    <value>Rolle entzogen</value>
+  </data>
+  <data name="Web_Audit_Action_MemberAdded" xml:space="preserve">
+    <value>Mitglied hinzugefügt</value>
+  </data>
+  <data name="Web_Audit_Action_MemberRemoved" xml:space="preserve">
+    <value>Mitglied entfernt</value>
+  </data>
+  <data name="Web_Audit_Action_PasswordChanged" xml:space="preserve">
+    <value>Passwort geändert</value>
+  </data>
+  <data name="Web_Audit_Action_SecondFactorEnabled" xml:space="preserve">
+    <value>Zwei-Faktor-Anmeldung aktiviert</value>
+  </data>
+  <data name="Web_Audit_Action_SecondFactorRemoved" xml:space="preserve">
+    <value>Zwei-Faktor-Anmeldung entfernt</value>
+  </data>
+  <data name="Web_Audit_Action_RecoveryCodesRenewed" xml:space="preserve">
+    <value>Wiederherstellungscodes erneuert</value>
+  </data>
+  <data name="Web_Audit_Action_SmbLockLifted" xml:space="preserve">
+    <value>SMB-Sperre aufgehoben</value>
+  </data>
+  <data name="Web_Audit_Target_User" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Web_Audit_Target_Group" xml:space="preserve">
+    <value>Gruppe</value>
+  </data>
+  <data name="Web_Audit_Target_Role" xml:space="preserve">
+    <value>Rolle</value>
+  </data>
+  <data name="Web_Audit_Target_Department" xml:space="preserve">
+    <value>Abteilung</value>
+  </data>
+  <data name="Web_Audit_Target_Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Web_Audit_Target_VirtualShare" xml:space="preserve">
+    <value>Virtueller Share</value>
+  </data>
+  <data name="Web_Audit_Target_FileOrFolder" xml:space="preserve">
+    <value>Datei oder Ordner</value>
+  </data>
+  <data name="Web_Audit_Target_ShareLink" xml:space="preserve">
+    <value>Share-Link</value>
+  </data>
+  <data name="Web_Audit_Target_Device" xml:space="preserve">
+    <value>Gerät</value>
+  </data>
+  <data name="Web_Audit_Target_StorageConnection" xml:space="preserve">
+    <value>Speicherverbindung</value>
+  </data>
+  <data name="Web_Audit_Target_Sync" xml:space="preserve">
+    <value>Synchronisierung</value>
+  </data>
+  <data name="Web_Audit_Target_BackupRepository" xml:space="preserve">
+    <value>Backup-Repository</value>
+  </data>
+  <data name="Web_Audit_Target_BackupJob" xml:space="preserve">
+    <value>Backup-Job</value>
+  </data>
+  <data name="Web_Audit_Target_MailRule" xml:space="preserve">
+    <value>E-Mail-Regel</value>
+  </data>
+  <data name="Web_Audit_Target_MailTemplate" xml:space="preserve">
+    <value>E-Mail-Vorlage</value>
+  </data>
+  <data name="Web_Audit_Target_SearchExclusion" xml:space="preserve">
+    <value>Suchausschluss</value>
+  </data>
 </root>

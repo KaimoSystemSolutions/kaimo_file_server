@@ -1,6 +1,7 @@
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Security.Credentials;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Infrastructure.ExternalStorage.OneDrive;
 
@@ -73,6 +74,8 @@ public sealed class OneDriveStorageConnectionFactory(
     {
         var latest = await connections.GetAsync(connectionId, cancellationToken)
                      ?? throw new InvalidOperationException("Storage connection no longer exists.");
+        // The server renews the token, even when a user's request triggers it: no audit entry.
+        using var noActor = AuditActor.Use(null);
         await connections.UpdateRuntimeAsync(
             connectionId,
             credentialVault.ProtectConnectionCredentials(latest, rotatedCredentials),

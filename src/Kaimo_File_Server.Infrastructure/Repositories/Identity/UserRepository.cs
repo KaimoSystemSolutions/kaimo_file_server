@@ -153,10 +153,15 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
             // Syncs are shared configuration and stay. Their FKs to the user would block the
             // delete; without an execution user the scheduler skips them until an admin saves
             // the schedule again (which binds it to that admin).
-            await db.SyncDefinitions.Where(d => d.RunAsUserId == id)
-                .ExecuteUpdateAsync(s => s.SetProperty(d => d.RunAsUserId, (Guid?)null));
-            await db.SyncDefinitions.Where(d => d.CreatedByUserId == id)
-                .ExecuteUpdateAsync(s => s.SetProperty(d => d.CreatedByUserId, (Guid?)null));
+            // Tracked, not a bulk statement: only SaveChanges is audited.
+            foreach (var sync in await db.SyncDefinitions
+                         .Where(d => d.RunAsUserId == id || d.CreatedByUserId == id).ToListAsync())
+            {
+                if (sync.RunAsUserId == id)
+                    sync.RunAsUserId = null;
+                if (sync.CreatedByUserId == id)
+                    sync.CreatedByUserId = null;
+            }
 
             await PruneFromMailRulesAsync(db, id);
             await PruneFromSettingAsync<SecondFactorPolicy>(db, SecondFactorPolicy.ConfigKey,
@@ -310,9 +315,11 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
         {
             await using var db = await dbFactory.CreateDbContextAsync();
 
-            await db.Users
-                .Where(u => u.Id == userId)
-                .ExecuteUpdateAsync(u => u.SetProperty(x => x.Name, newName));
+            // Tracked, not a bulk statement: only SaveChanges is audited.
+            if (await db.Users.FindAsync(userId) is not { } user)
+                return;
+            db.Entry(user).Property(x => x.Name).CurrentValue = newName;
+            await db.SaveChangesAsync();
         }
 
         /// <inheritdoc />
@@ -327,14 +334,17 @@ namespace Kaimo_File_Server.Infrastructure.Repositories.Identity
 
             // A new security stamp invalidates every web and client-API JWT issued before
             // this change (the stamp is embedded in each token and compared on validation).
-            var securityStamp = User.NewSecurityStamp();
-            await db.Users
-                .Where(u => u.Id == userId)
-                .ExecuteUpdateAsync(u => u
-                    .SetProperty(x => x.PasswordHash, passwordHash)
-                    .SetProperty(x => x.NtHash, ntHash)
-                    .SetProperty(x => x.SecurityStamp, securityStamp)
-                    .SetProperty(x => x.MustChangePassword, x => !changedByUser && x.MustChangePassword));
+            // Tracked, not a bulk statement: only SaveChanges is audited.
+            if (await db.Users.FindAsync(userId) is { } user)
+            {
+                var entry = db.Entry(user);
+                entry.Property(x => x.PasswordHash).CurrentValue = passwordHash;
+                entry.Property(x => x.NtHash).CurrentValue = ntHash;
+                entry.Property(x => x.SecurityStamp).CurrentValue = User.NewSecurityStamp();
+                if (changedByUser)
+                    entry.Property(x => x.MustChangePassword).CurrentValue = false;
+                await db.SaveChangesAsync();
+            }
 
             // A password change/reset is the standard response to a compromise, so every
             // client-API refresh token of the account is revoked with it. Otherwise a stolen

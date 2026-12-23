@@ -240,7 +240,46 @@ of a sync or backup run if one caused it.
 - Entries are never updated. They are deleted only by `AuditRetentionService` when they are older than the
   configured number of days.
 
-At present only changes of the audit retention itself are recorded.
+### Administrative changes
+
+`AdminAuditInterceptor` (`src/Kaimo_File_Server.Infrastructure/Auditing/`), a `SaveChanges` interceptor on
+every context of the factory, records changes of permissions, accounts and configuration. Its entries are
+inserted by the same `SaveChanges` as the change itself, so neither is stored without the other; the queue
+described above is not involved.
+
+| Recorded | Events |
+|---|---|
+| Users, groups, roles, departments, shares, virtual shares, share links, devices, storage connections, syncs, backup repositories and jobs, mail rules and templates, global search exclusions | Created, changed, deleted |
+| Permissions on files, folders and virtual shares; departments of a backup repository | Granted, changed, revoked |
+| Role assignments, members of groups and departments | Added, removed |
+| Accounts | Password changed, second factor enabled or removed, recovery codes renewed, SMB lock lifted |
+| Settings (`config_settings`) | Changed, if a user made the change |
+
+- **Coverage:** `AuditedEntities` lists the entities and assigns every column to *shown*, *masked* or
+  *ignored*; a test fails when a mapped column is in none of them. Bulk statements (`ExecuteUpdate`,
+  `ExecuteDelete`) bypass the interceptor, so audited data must be written through tracked entities.
+- **Values:** before and after contain only the fields that differ, one `Name: value` per line, with the
+  property names of the code. IDs are replaced by the names they have at that moment. Password hashes,
+  credentials, JSON fields and text settings with a secret-like name, and logins in URLs appear as `***`.
+  A setting saved for the first time is compared with its default (`ConfigSetting.Previous`), a stored JSON
+  value with its current format, so that only what the user changed appears. List items with an `Id` are
+  compared by it and shown by name (`Rules[Office].Enabled`), others by position.
+- **Replaced lists:** callers that delete and re-insert all rows of a list only cause entries for the rows
+  that differ afterwards.
+- **Actor:** `AuditActor.Current` follows the asynchronous flow. `AuditActorMiddleware` sets it for HTTP
+  requests, `AuditActorCircuitHandler` for UI events, `BackupRestoreExecutor` for a restore (with the run
+  ID). The anonymous request that ends a OneDrive or Dropbox sign-in takes the user who started it from
+  the authorization ticket. Without an actor the entry belongs to the server itself.
+- **Cost:** a save without an audited entity, such as file metadata, only checks the types of the tracked
+  entities. An administrative change costs a few milliseconds for reading the previous values and names.
+
+Not recorded:
+
+- Memberships, permissions and share links that disappear because their user, group or object is deleted;
+  the deletion itself is recorded.
+- Personal preferences (language, formats, photo, own search exclusions), devices removed by the retention
+  and runtime state such as time stamps, cursors and renewed tokens.
+- Settings the server writes without a user. A setting that was never stored has no value before.
 
 ## Application data
 

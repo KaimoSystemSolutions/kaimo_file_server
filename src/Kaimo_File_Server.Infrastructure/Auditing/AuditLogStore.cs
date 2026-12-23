@@ -35,6 +35,8 @@ public sealed class AuditLogStore(IDbContextFactory<ApplicationDbContext> dbFact
             entries = entries.Where(e => e.AtUtc < to);
         if (query.Action is { } action)
             entries = entries.Where(e => e.Action == action);
+        if (query.TargetType is { } targetType)
+            entries = entries.Where(e => e.TargetType == targetType);
         if (!string.IsNullOrWhiteSpace(query.Actor))
         {
             var actor = query.Actor.Trim().ToLowerInvariant();

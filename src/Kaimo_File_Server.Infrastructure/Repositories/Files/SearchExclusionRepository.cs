@@ -88,9 +88,11 @@ public sealed class SearchExclusionRepository(IDbContextFactory<ApplicationDbCon
     {
         var normalized = ShareRelativePath.Normalize(path);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.SearchExclusions
+        // Tracked, not a bulk statement: only SaveChanges is audited.
+        db.SearchExclusions.RemoveRange(await db.SearchExclusions
             .Where(e => e.ShareId == shareId && e.UserId == userId && e.Path == normalized)
-            .ExecuteDeleteAsync(ct) > 0;
+            .ToListAsync(ct));
+        return await db.SaveChangesAsync(ct) > 0;
     }
 
     public async Task RenamePathAsync(Guid shareId, string oldPath, string newPath)
@@ -128,7 +130,9 @@ public sealed class SearchExclusionRepository(IDbContextFactory<ApplicationDbCon
         if (normalized.Length == 0)
             return;
         await using var db = await dbFactory.CreateDbContextAsync();
-        await Below(db, shareId, normalized).ExecuteDeleteAsync();
+        // Tracked, not a bulk statement: only SaveChanges is audited.
+        db.SearchExclusions.RemoveRange(await Below(db, shareId, normalized).ToListAsync());
+        await db.SaveChangesAsync();
     }
 
     public async Task<bool> GetHidesRecycleBinAsync(Guid userId, CancellationToken ct = default)
