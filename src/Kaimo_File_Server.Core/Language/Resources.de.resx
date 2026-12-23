@@ -1702,10 +1702,10 @@
     <value>Gespeicherte Systemprotokolle</value>
   </data>
   <data name="Web_Settings_LogViewer_Description" xml:space="preserve">
-    <value>Das Archiv speichert unabhängig von der Ausgabestufe oben Einträge von Information bis Kritisch. Angezeigt werden höchstens die neuesten 1.000 passenden Einträge.</value>
+    <value>Das Archiv speichert unabhängig von der Ausgabestufe oben Einträge von Information bis Kritisch. Angezeigt werden höchstens die neuesten 1.000 passenden Einträge. Hintergrundeinträge erscheinen nur im Debug-Modus.</value>
   </data>
   <data name="Web_Settings_LogViewer_LiveTitle" xml:space="preserve">
-    <value>Alle drei Sekunden automatisch aktualisieren</value>
+    <value>Alle drei Sekunden automatisch aktualisieren, seltener, wenn das Lesen der Protokolle lange dauert</value>
   </data>
   <data name="Web_Settings_LogViewer_Live" xml:space="preserve">
     <value>Live</value>
@@ -1826,6 +1826,93 @@
   </data>
   <data name="Web_Settings_LogViewer_Trace" xml:space="preserve">
     <value>Trace</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DebugMode" xml:space="preserve">
+    <value>Debug-Modus</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DebugModeTitle" xml:space="preserve">
+    <value>Zeigt zusätzlich Hintergrundeinträge: Meldungen von Framework und Samba, regelmäßige Abfragen und interne Aufräumarbeiten. Das ändert nur diese Ansicht; Warnungen und Fehler sind immer sichtbar.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Web_Settings_LogViewer_FilterCount" xml:space="preserve">
+    <value>Filter ({0})</value>
+  </data>
+  <data name="Web_Settings_LogViewer_FilterReset" xml:space="preserve">
+    <value>Filter zurücksetzen</value>
+  </data>
+  <data name="Web_Settings_LogViewer_FilterRemove" xml:space="preserve">
+    <value>Filter entfernen</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Areas" xml:space="preserve">
+    <value>Bereiche</value>
+  </data>
+  <data name="Web_Settings_LogViewer_AreasHint" xml:space="preserve">
+    <value>Ohne Auswahl werden alle Bereiche angezeigt.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area" xml:space="preserve">
+    <value>Bereich</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Files" xml:space="preserve">
+    <value>Dateien</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Permissions" xml:space="preserve">
+    <value>ACL und Rechte</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Accounts" xml:space="preserve">
+    <value>Konten und Anmeldung</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Sync" xml:space="preserve">
+    <value>Sync und Verbindungen</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Backup" xml:space="preserve">
+    <value>Sicherung</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Search" xml:space="preserve">
+    <value>Suche und Index</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Smb" xml:space="preserve">
+    <value>SMB</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Object" xml:space="preserve">
+    <value>Objekt</value>
+  </data>
+  <data name="Web_Settings_LogViewer_ObjectAll" xml:space="preserve">
+    <value>Alle Objekte</value>
+  </data>
+  <data name="Web_Settings_LogViewer_ObjectSelect" xml:space="preserve">
+    <value>Sync, Verbindung oder Sicherung wählen</value>
+  </data>
+  <data name="Web_Settings_LogViewer_ObjectsFailed" xml:space="preserve">
+    <value>Die Objektliste konnte nicht geladen werden.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Run" xml:space="preserve">
+    <value>Lauf</value>
+  </data>
+  <data name="Web_Settings_LogViewer_RunAll" xml:space="preserve">
+    <value>Alle Läufe</value>
+  </data>
+  <data name="Web_Settings_LogViewer_RunNeedsObject" xml:space="preserve">
+    <value>Nach der Wahl eines Objekts lässt sich ein einzelner Lauf auswählen.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_RunNone" xml:space="preserve">
+    <value>Keine Läufe im gewählten Zeitraum.</value>
+  </data>
+  <data name="Web_Picker_Syncs" xml:space="preserve">
+    <value>Syncs</value>
+  </data>
+  <data name="Web_Picker_Connections" xml:space="preserve">
+    <value>Verbindungen</value>
+  </data>
+  <data name="Web_Picker_BackupJobs" xml:space="preserve">
+    <value>Aufträge</value>
+  </data>
+  <data name="Web_Picker_BackupRepositories" xml:space="preserve">
+    <value>Repositories</value>
   </data>
   <data name="Web_Settings_LogViewer_ReadFailed" xml:space="preserve">
     <value>Die Systemprotokolle konnten nicht gelesen werden.</value>

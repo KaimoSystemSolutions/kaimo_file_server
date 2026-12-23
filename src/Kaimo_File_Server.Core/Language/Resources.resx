@@ -1702,10 +1702,10 @@
     <value>Stored system logs</value>
   </data>
   <data name="Web_Settings_LogViewer_Description" xml:space="preserve">
-    <value>The archive retains log entries from Information through Critical regardless of the output level above. Up to the newest 1,000 matching entries are displayed.</value>
+    <value>The archive retains log entries from Information through Critical regardless of the output level above. Up to the newest 1,000 matching entries are displayed. Background entries appear only in debug mode.</value>
   </data>
   <data name="Web_Settings_LogViewer_LiveTitle" xml:space="preserve">
-    <value>Automatically refresh every three seconds</value>
+    <value>Refresh automatically every three seconds, less often when reading the logs takes long</value>
   </data>
   <data name="Web_Settings_LogViewer_Live" xml:space="preserve">
     <value>Live</value>
@@ -1826,6 +1826,93 @@
   </data>
   <data name="Web_Settings_LogViewer_Trace" xml:space="preserve">
     <value>Trace</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DebugMode" xml:space="preserve">
+    <value>Debug mode</value>
+  </data>
+  <data name="Web_Settings_LogViewer_DebugModeTitle" xml:space="preserve">
+    <value>Also shows background entries: framework and Samba messages, regular polling and internal housekeeping. Only this view changes; warnings and errors are always visible.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Web_Settings_LogViewer_FilterCount" xml:space="preserve">
+    <value>Filter ({0})</value>
+  </data>
+  <data name="Web_Settings_LogViewer_FilterReset" xml:space="preserve">
+    <value>Reset filters</value>
+  </data>
+  <data name="Web_Settings_LogViewer_FilterRemove" xml:space="preserve">
+    <value>Remove filter</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Areas" xml:space="preserve">
+    <value>Areas</value>
+  </data>
+  <data name="Web_Settings_LogViewer_AreasHint" xml:space="preserve">
+    <value>No selection shows all areas.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Permissions" xml:space="preserve">
+    <value>ACLs and permissions</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Accounts" xml:space="preserve">
+    <value>Accounts and sign-in</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Sync" xml:space="preserve">
+    <value>Sync and connections</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Backup" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Search" xml:space="preserve">
+    <value>Search and index</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_Smb" xml:space="preserve">
+    <value>SMB</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Area_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Object" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="Web_Settings_LogViewer_ObjectAll" xml:space="preserve">
+    <value>All objects</value>
+  </data>
+  <data name="Web_Settings_LogViewer_ObjectSelect" xml:space="preserve">
+    <value>Select sync, connection or backup</value>
+  </data>
+  <data name="Web_Settings_LogViewer_ObjectsFailed" xml:space="preserve">
+    <value>The list of objects could not be loaded.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_Run" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="Web_Settings_LogViewer_RunAll" xml:space="preserve">
+    <value>All runs</value>
+  </data>
+  <data name="Web_Settings_LogViewer_RunNeedsObject" xml:space="preserve">
+    <value>Select an object to choose one of its runs.</value>
+  </data>
+  <data name="Web_Settings_LogViewer_RunNone" xml:space="preserve">
+    <value>No runs in the selected date range.</value>
+  </data>
+  <data name="Web_Picker_Syncs" xml:space="preserve">
+    <value>Syncs</value>
+  </data>
+  <data name="Web_Picker_Connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Web_Picker_BackupJobs" xml:space="preserve">
+    <value>Jobs</value>
+  </data>
+  <data name="Web_Picker_BackupRepositories" xml:space="preserve">
+    <value>Repositories</value>
   </data>
   <data name="Web_Settings_LogViewer_ReadFailed" xml:space="preserve">
     <value>The system logs could not be read.</value>

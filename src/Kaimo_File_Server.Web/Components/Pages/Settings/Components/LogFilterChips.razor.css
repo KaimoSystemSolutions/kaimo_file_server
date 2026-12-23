@@ -1,0 +1,44 @@
+.log-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.log-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: min(420px, 100%);
+    padding: 3px var(--space-1) 3px var(--space-2);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-control);
+    background: var(--accent-subtle);
+    color: var(--accent-strong);
+    font-size: 12px;
+}
+
+.log-filter-chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.log-filter-chip button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+    .log-filter-chip button:hover {
+        background: var(--bg-hover);
+    }

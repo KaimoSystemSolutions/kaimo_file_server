@@ -19,6 +19,11 @@ public enum PrincipalKind
     Share,
     /// <summary>Storage pool (backup sources); not a security principal, but picked the same way.</summary>
     Pool,
+    /// <summary>Sync, storage connection, backup job and repository: what a log line can belong to.</summary>
+    Sync,
+    Connection,
+    BackupJob,
+    BackupRepository,
 }
 
 /// <summary>

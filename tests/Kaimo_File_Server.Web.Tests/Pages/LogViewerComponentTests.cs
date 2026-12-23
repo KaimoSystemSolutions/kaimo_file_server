@@ -1,13 +1,16 @@
 using Bunit;
 using Bunit.TestDoubles;
 using Kaimo_File_Server.Core.Domain.Identity;
+using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Security.Management;
 using Kaimo_File_Server.Core.Services.Management;
+using Kaimo_File_Server.Infrastructure.Logging;
 using Kaimo_File_Server.Web.Components.Pages.Settings.Components;
 using Kaimo_File_Server.Web.Components.ViewModels;
 using Kaimo_File_Server.Web.Services.Downloads;
+using Kaimo_File_Server.Web.Tests.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,9 +26,9 @@ public class LogViewerComponentTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     // Renders the real LogViewer against a mocked reader that honours the level
-    // allow-list, then drives the level dropdown exactly as a user would.
+    // allow-list, then drives the level boxes of the filter panel exactly as a user would.
     [Fact]
-    public void Information_is_off_by_default_and_toggles_the_visible_list()
+    public void Levels_are_all_shown_by_default_and_toggle_the_visible_list()
     {
         using var ctx = new BunitContext();
         var cut = RenderViewer(ctx, _ =>
@@ -34,12 +37,13 @@ public class LogViewerComponentTests
             new() { Sequence = 1, Level = LogLevel.Information, Service = "web", Message = "info-msg" },
         ]);
 
-        // Default excludes Information: only the error loads, the info row does not.
-        cut.WaitForAssertion(() => Assert.Contains("err-msg", cut.Markup), Timeout);
-        Assert.DoesNotContain("info-msg", cut.Markup);
-
-        EnableInformation(cut);
+        // Background noise is filtered by the reader, so Information is useful by default.
         cut.WaitForAssertion(() => Assert.Contains("info-msg", cut.Markup), Timeout);
+        Assert.Contains("err-msg", cut.Markup);
+
+        OpenPanel(cut);
+        cut.Find(".log-filter-levels input").Change(false);
+        cut.WaitForAssertion(() => Assert.DoesNotContain("info-msg", cut.Markup), Timeout);
         Assert.Contains("err-msg", cut.Markup);
     }
 
@@ -58,10 +62,6 @@ public class LogViewerComponentTests
             new() { TimestampUtc = day.AddHours(1), Sequence = 5, Level = LogLevel.Information, Service = "web", Instance = "3b0f4275a62e", Message = "second-start" },
             new() { TimestampUtc = day, Sequence = 5, Level = LogLevel.Information, Service = "web", Instance = "3b0f4275a62e", Message = "first-start" },
         ]);
-        cut.WaitForAssertion(() => Assert.Contains("err-msg", cut.Markup), Timeout);
-
-        EnableInformation(cut);
-
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("second-start", cut.Markup);
@@ -164,18 +164,19 @@ public class LogViewerComponentTests
         Assert.Empty(cut.FindAll("details.log-row--static"));
     }
 
-    // Exclude sits before the free-text search and is marked as a negative filter;
+    // Search and exclude share one row, search first; exclude is marked as a negative filter;
     // added prefixes render as "hidden" chips so their effect is obvious.
     [Fact]
-    public void Exclude_filter_precedes_search_and_marks_hidden_prefixes()
+    public void Exclude_filter_follows_search_and_marks_hidden_prefixes()
     {
         using var ctx = new BunitContext();
         var cut = RenderViewer(ctx, _ => [new() { Sequence = 1, Level = LogLevel.Error, Service = "web", Message = "m" }]);
         cut.WaitForAssertion(() => cut.Find(".log-viewer-filters"), Timeout);
 
-        var blocks = cut.FindAll(".log-viewer-filters > .log-filter-block").Select(b => b.ClassName).ToList();
-        Assert.True(blocks.FindIndex(c => c!.Contains("log-exclude-filter"))
-                    < blocks.FindIndex(c => c!.Contains("log-search-filter")));
+        var blocks = cut.FindAll(".log-viewer-filters > .log-text-filters > .log-filter-block").Select(b => b.ClassName).ToList();
+        Assert.Equal(2, blocks.Count);
+        Assert.True(blocks.FindIndex(c => c!.Contains("log-search-filter"))
+                    < blocks.FindIndex(c => c!.Contains("log-exclude-filter")));
         Assert.NotNull(cut.Find(".log-exclude-filter .log-filter-label .log-exclude-icon"));
 
         cut.Find("input.log-exclude-input").Input("Request starting");
@@ -224,19 +225,152 @@ public class LogViewerComponentTests
         Assert.NotEqual(LogViewerViewModel.RowKey(first), LogViewerViewModel.RowKey(second));
     }
 
-    private static void EnableInformation(IRenderedComponent<LogViewer> cut)
+    // -- Filter panel --
+
+    [Fact]
+    public void Background_is_hidden_until_debug_mode_is_switched_on()
     {
-        // "Information" is the first option in the level dropdown.
-        cut.Find(".multi-select .multi-select-display").Click();
-        cut.Find(".multi-select-dropdown .multi-select-option input").Change(true);
+        var queries = new List<LogArchiveQuery>();
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, query => { lock (queries) queries.Add(query); return []; });
+        cut.WaitForAssertion(() => Assert.Contains(queries.ToArray(), q => !q.IncludeBackground), Timeout);
+        Assert.DoesNotContain(queries.ToArray(), q => q.IncludeBackground);
+
+        cut.Find(".log-debug-toggle input").Change(true);
+
+        cut.WaitForAssertion(() => Assert.Contains(queries.ToArray(), q => q.IncludeBackground), Timeout);
+    }
+
+    [Fact]
+    public void Debug_mode_is_explained_by_an_info_button()
+    {
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => []);
+
+        cut.WaitForAssertion(() => Assert.Contains(Resources.Web_Settings_LogViewer_DebugModeTitle,
+            cut.Find(".log-debug-toggle .info-btn__tip").TextContent), Timeout);
+        // One explanation, not a second native tooltip on top of it.
+        Assert.Null(cut.Find(".log-debug-toggle").GetAttribute("title"));
+    }
+
+    // The open panel shows the picked filters itself. A chip row appearing above the list at the
+    // first pick would push the panel and the list down under the pointer.
+    [Fact]
+    public void Panel_opens_beside_the_list_and_a_picked_area_becomes_a_removable_chip_once_it_is_closed()
+    {
+        var queries = new List<LogArchiveQuery>();
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, query => { lock (queries) queries.Add(query); return []; });
+        cut.WaitForAssertion(() => cut.Find(".log-filter-toggle"), Timeout);
+        Assert.Empty(cut.FindAll(".log-filter-panel"));
+        Assert.Empty(cut.FindAll(".log-filter-chip"));
+
+        OpenPanel(cut);
+        Assert.Equal("true", cut.Find(".log-filter-toggle").GetAttribute("aria-expanded"));
+        Assert.NotEmpty(cut.FindAll(".log-table"));
+        cut.FindAll(".log-filter-areas input")[(int)LogArea.Sync].Change(true);
+
+        cut.WaitForAssertion(() => Assert.Contains(queries.ToArray(), q => q.Areas?.SequenceEqual([LogArea.Sync]) == true), Timeout);
+        Assert.Empty(cut.FindAll(".log-filter-chips"));
+
+        ClosePanel(cut);
+        Assert.Single(cut.FindAll(".log-filter-chip"));
+        lock (queries) queries.Clear();
+        cut.InvokeAsync(() => cut.Find(".log-filter-chip button").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains(queries.ToArray(), q => q.Areas is null or { Count: 0 }), Timeout);
+        Assert.Empty(cut.FindAll(".log-filter-chip"));
+    }
+
+    [Fact]
+    public void Picking_an_object_and_a_run_filters_by_both_and_shows_chips()
+    {
+        var sync = new LogObjectRef(LogCorrelation.Sync, Guid.NewGuid(), "Office NAS");
+        var run = Guid.NewGuid().ToString("D");
+        var queries = new List<LogArchiveQuery>();
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, query =>
+        {
+            lock (queries) queries.Add(query);
+            return query.EventIds is null ? [] :
+            [
+                new()
+                {
+                    Sequence = 1, Service = "web", Level = LogLevel.Information, TimestampUtc = DateTimeOffset.UtcNow,
+                    Context = new Dictionary<string, string> { ["sync"] = sync.Id.ToString("D"), ["run"] = run, ["operation"] = "push" }
+                }
+            ];
+        }, sync);
+        cut.WaitForAssertion(() => cut.Find(".log-filter-toggle"), Timeout);
+        OpenPanel(cut);
+        Assert.NotNull(cut.Find(".log-filter-run select").GetAttribute("disabled"));
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".log-filter-object .principal-picker-trigger").Click();
+            cut.Find(".principal-picker-row").Click();
+        }, Timeout);
+        cut.WaitForAssertion(() => Assert.Contains(run, cut.Find(".log-filter-run select").InnerHtml), Timeout);
+        cut.InvokeAsync(() => cut.Find(".log-filter-run select").Change(run));
+
+        cut.WaitForAssertion(() => Assert.Contains(queries.ToArray(), q => q.EventIds is null
+            && q.Context is { Count: 2 } c && c["sync"] == sync.Id.ToString("D") && c["run"] == run), Timeout);
+        ClosePanel(cut);
+        Assert.Equal(2, cut.FindAll(".log-filter-chip").Count);
+        Assert.Contains("Office NAS", cut.FindAll(".log-filter-chip")[0].TextContent);
+
+        // Removing the object also removes its run: a run without its object makes no sense.
+        cut.InvokeAsync(() => cut.FindAll(".log-filter-chip button")[0].Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".log-filter-chip")), Timeout);
+    }
+
+    // Until the archive was read nobody knows whether there are runs, so the panel must not claim there are none.
+    [Fact]
+    public void Missing_runs_are_reported_only_after_they_were_read()
+    {
+        var sync = new LogObjectRef(LogCorrelation.Sync, Guid.NewGuid(), "Office NAS");
+        using var ctx = new BunitContext();
+        var cut = RenderViewer(ctx, _ => [], sync);
+        OpenPanel(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".log-filter-object .principal-picker-trigger").Click();
+            cut.Find(".principal-picker-row").Click();
+        }, Timeout);
+
+        Assert.Equal(Resources.Web_Settings_LogViewer_Updating, cut.Find(".log-filter-run .form-hint").TextContent);
+        cut.WaitForAssertion(() => Assert.Equal(
+            Resources.Web_Settings_LogViewer_RunNone, cut.Find(".log-filter-run .form-hint").TextContent), Timeout);
+    }
+
+    private static void OpenPanel(IRenderedComponent<LogViewer> cut)
+    {
+        cut.WaitForAssertion(() => cut.Find(".log-filter-toggle"), Timeout);
+        cut.Find(".log-filter-toggle").Click();
+        cut.WaitForAssertion(() => cut.Find(".log-filter-panel"), Timeout);
+    }
+
+    private static void ClosePanel(IRenderedComponent<LogViewer> cut)
+    {
+        cut.Find(".log-filter-toggle").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".log-filter-panel")), Timeout);
     }
 
     // The mocked reader applies the level allow-list itself; the callback decides
     // which rows exist for a given query (e.g. per UtcDate).
     private static IRenderedComponent<LogViewer> RenderViewer(
         BunitContext ctx,
-        Func<LogArchiveQuery, List<LogArchiveEntry>> entries)
+        Func<LogArchiveQuery, List<LogArchiveEntry>> entries,
+        params LogObjectRef[] objects)
     {
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var env = new Mock<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+        env.SetupGet(e => e.WebRootPath).Returns(MailNotificationTests.FindWebRoot());
+        ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Ui.AssetProvider(env.Object));
+        var catalog = new Mock<LogObjectCatalog>(null!);
+        catalog.Setup(c => c.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(objects);
+
         var reader = new Mock<ILogArchiveReader>();
         reader.Setup(r => r.GetSourcesAsync(It.IsAny<CancellationToken>()))
               .ReturnsAsync(new[] { "web" });
@@ -272,6 +406,7 @@ public class LogViewerComponentTests
             sp.GetRequiredService<AuthenticationStateProvider>(),
             userContextFactory.Object,
             managementAuth.Object,
+            catalog.Object,
             NullLogger<LogViewerViewModel>.Instance));
 
         return ctx.Render<LogViewer>();

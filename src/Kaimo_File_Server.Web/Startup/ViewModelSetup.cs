@@ -21,6 +21,7 @@ internal static class ViewModelSetup
     public static void AddKaimoViewModels(this WebApplicationBuilder builder, IReadOnlyList<string> poolStoragePaths)
     {
         builder.Services.AddScoped<SettingsViewModel>();
+        builder.Services.AddSingleton<Kaimo_File_Server.Infrastructure.Logging.LogObjectCatalog>();
         builder.Services.AddScoped<LogViewerViewModel>();
         builder.Services.AddScoped<ClientConnectionInfo>();
         builder.Services.AddScoped<LoginViewModel>();

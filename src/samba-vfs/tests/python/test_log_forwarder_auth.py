@@ -140,6 +140,17 @@ def test_main_writes_one_private_batch_and_still_archives_the_line(spool, monkey
     assert len(archived) == 3
 
 
+def test_main_archives_a_failed_sign_in_as_warning(spool, monkeypatch, tmp_path):
+    # Samba reports failures at level 2, which is Information and thus background in the log viewer.
+    header = "[2026/10/31 20:25:21.584676,  2] ../../auth/auth_log.c:858(log_authentication_event_human_readable)"
+    run_main(monkeypatch, [header, auth_line(), auth_line(status="NT_STATUS_OK"), "  detail"])
+
+    archived = [json.loads(line) for p in (tmp_path / "logs").rglob("*.ndjson")
+                for line in p.read_text().splitlines()]
+    assert [e["level"] for e in archived] == ["Information", "Warning", "Information", "Information"]
+    assert archived[1]["properties"] == {"sambaDebugLevel": "2"}
+
+
 def test_main_without_auth_lines_writes_no_batch(spool, monkeypatch):
     run_main(monkeypatch, ["just a line"])
     assert not spool.exists() or not list(spool.iterdir())

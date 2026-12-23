@@ -1,3 +1,4 @@
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Microsoft.Extensions.Options;
 
@@ -159,7 +160,7 @@ public sealed class SnapshotCacheCleanupService : BackgroundService
         if (evictedTtl > 0 || evictedSize > 0 ||
             evictedLegacy > 0 || evictedOrphan > 0)
             _logger.LogInformation(
-                "Snapshot cache sweep: evicted {Ttl} by TTL (> {Hours:0.#}h), {Size} by size cap ({Cap} B/share), {Legacy} legacy roots, {Orphan} orphan share roots.",
+                LogEvents.BridgeSnapshotCacheSwept, LogMessages.BridgeSnapshotCacheSwept,
                 evictedTtl, ttl.TotalHours, evictedSize, cap,
                 evictedLegacy, evictedOrphan);
     }

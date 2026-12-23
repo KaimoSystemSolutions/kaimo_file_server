@@ -296,6 +296,10 @@ def main() -> int:
             if match:
                 current_number = int(match.group(1))
             level = samba_level(current_number)
+            # Samba reports failed sign-ins at an information level. Archived as a warning they
+            # stay visible in the log viewer, which hides Samba's information as background.
+            if event is not None and event[3] != "NT_STATUS_OK":
+                level = "Warning"
             now = datetime.now(timezone.utc)
             sequence += 1
 

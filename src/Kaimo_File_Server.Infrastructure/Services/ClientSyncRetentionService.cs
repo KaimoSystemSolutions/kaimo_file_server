@@ -1,3 +1,4 @@
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.ClientSync;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Microsoft.Extensions.Configuration;
@@ -51,9 +52,7 @@ public sealed class ClientSyncRetentionService(
 
                 if (changeLog > 0 || receipts > 0 || refreshTokens > 0 || revokedWebTokens > 0)
                     logger.LogInformation(
-                        "Client-sync retention pruned {ChangeLog} change-log entries, " +
-                        "{Receipts} request receipts, {RefreshTokens} expired refresh tokens, " +
-                        "{RevokedWebTokens} expired web-token revocations.",
+                        LogEvents.ClientSyncRetentionPruned, LogMessages.ClientSyncRetentionPruned,
                         changeLog, receipts, refreshTokens, revokedWebTokens);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

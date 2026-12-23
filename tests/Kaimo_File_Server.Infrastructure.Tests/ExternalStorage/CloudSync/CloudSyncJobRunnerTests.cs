@@ -1,7 +1,9 @@
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Kaimo_File_Server.Tests.Common;
 using Moq;
 using Xunit;
 using Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync;
@@ -175,6 +177,31 @@ public sealed partial class CloudSyncJobRunnerTests
         await StopAsync(runner, provider);
     }
 
+    // A failure the run already logged under its own correlation is not reported a second time.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task FailingJob_IsLoggedOnce(bool loggedInRun, int expectedErrors)
+    {
+        var logger = new ScopeRecordingLogger<CloudSyncJobRunner>();
+        var (runner, execution, provider) = Build(logger: logger);
+        var failure = new InvalidOperationException("provider exploded");
+        if (loggedInRun)
+            CloudSyncExecutionService.MarkLoggedInRun(failure);
+        execution
+            .Setup(service => service.RunAsync(
+                ShareId, "boom", It.IsAny<UserContext>(),
+                It.IsAny<Action<string?, int>?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(failure);
+        await runner.StartAsync(CancellationToken.None);
+
+        runner.Enqueue(ShareId, "boom", UserId, "Cloud sync", "detail");
+        await WaitAsync(() => runner.Jobs.Count == 0);
+
+        Assert.Equal(expectedErrors, logger.Entries.Count(e => e.Level == LogLevel.Error));
+        await StopAsync(runner, provider);
+    }
+
     [Fact]
     public async Task DisabledUser_SkipsExecution_AndClearsTheJob()
     {
@@ -209,7 +236,7 @@ public sealed partial class CloudSyncJobRunnerTests
     // ── helpers ──────────────────────────────────────────────────────────
 
     private static (CloudSyncJobRunner runner, Mock<ICloudSyncExecutionService> execution, ServiceProvider provider)
-        Build(bool userEnabled = true)
+        Build(bool userEnabled = true, ILogger<CloudSyncJobRunner>? logger = null)
     {
         var actor = new UserContext(
             new User(UserId, "Sync", "sync", "hash", "nt", isEnabled: userEnabled), [], [], []);
@@ -231,7 +258,7 @@ public sealed partial class CloudSyncJobRunnerTests
 
         var runner = new CloudSyncJobRunner(
             provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<CloudSyncJobRunner>.Instance);
+            logger ?? NullLogger<CloudSyncJobRunner>.Instance);
         return (runner, execution, provider);
     }
 

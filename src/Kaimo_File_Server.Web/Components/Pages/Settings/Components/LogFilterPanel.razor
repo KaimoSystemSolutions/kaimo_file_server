@@ -1,0 +1,123 @@
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Logging
+@using Microsoft.Extensions.Logging
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+@inject DateFormatService DateFmt
+
+@* Filters of the log viewer, beside the list so their effect is visible while picking. *@
+<aside class="log-filter-panel" aria-label="@Resources.Web_Settings_LogViewer_Filter">
+    <div class="log-filter-panel-head">
+        <span class="log-filter-panel-title">@Resources.Web_Settings_LogViewer_Filter</span>
+        <button class="btn-secondary btn-secondary--sm" type="button"
+                disabled="@(Viewer.ActiveFilterCount == 0)" @onclick="ResetAsync">
+            @Resources.Web_Settings_LogViewer_FilterReset
+        </button>
+        <button class="btn-icon btn-icon--small" type="button" @onclick="OnClose"
+                title="@Resources.Web_Common_Close" aria-label="@Resources.Web_Common_Close">
+            @Assets.SVG("close.svg", new SvgOptions(Width: 15, Height: 15, StrokeWidth: 2f))
+        </button>
+    </div>
+
+    <div class="log-filter-group log-filter-areas" role="group" aria-label="@Resources.Web_Settings_LogViewer_Areas">
+        <span class="ui-label">@Resources.Web_Settings_LogViewer_Areas</span>
+        @foreach (var area in Viewer.Areas)
+        {
+            <label class="multi-select-option">
+                <input type="checkbox" checked="@Viewer.SelectedAreas.Contains(area)"
+                       @onchange="args => ApplyAsync(() => Viewer.SetAreaSelected(area, args.Value is true))" />
+                <span>@LogViewerText.Area(area)</span>
+            </label>
+        }
+        <span class="form-hint">@Resources.Web_Settings_LogViewer_AreasHint</span>
+    </div>
+
+    <div class="log-filter-group log-filter-levels" role="group" aria-label="@Resources.Web_Settings_LogViewer_Levels">
+        <span class="ui-label">@Resources.Web_Settings_LogViewer_Levels</span>
+        @foreach (var level in Viewer.Levels)
+        {
+            <label class="multi-select-option">
+                <input type="checkbox" checked="@Viewer.SelectedLevels.Contains(level)"
+                       @onchange="args => ApplyAsync(() => Viewer.SetLevelSelected(level, args.Value is true))" />
+                <span>@LogViewerText.Level(level)</span>
+            </label>
+        }
+    </div>
+
+    <div class="log-filter-group log-filter-object">
+        <span class="ui-label">@Resources.Web_Settings_LogViewer_Object</span>
+        <PrincipalPickerField Mode="SelectionMode.Single"
+                              Items="PickerItems"
+                              SelectedIds="@(Viewer.SelectedObject is { } selected ? [selected.Id] : [])"
+                              SelectedIdsChanged="ids => ApplyAsync(() => Viewer.SelectObject(ids.Count == 0 ? null : ids[0]))"
+                              Title="@Resources.Web_Settings_LogViewer_ObjectSelect"
+                              Placeholder="@Resources.Web_Settings_LogViewer_ObjectAll" />
+        @if (Viewer.ObjectsUnavailable)
+        {
+            <div class="error-banner">@Resources.Web_Settings_LogViewer_ObjectsFailed</div>
+        }
+    </div>
+
+    <div class="log-filter-group log-filter-run">
+        <span class="ui-label">@Resources.Web_Settings_LogViewer_Run</span>
+        <select class="edit-input" aria-label="@Resources.Web_Settings_LogViewer_Run"
+                disabled="@(Viewer.Runs.Count == 0)"
+                value="@(Viewer.SelectedRun ?? "")"
+                @onchange="args => ApplyAsync(() => Viewer.SelectRun(args.Value?.ToString()))">
+            <option value="">@Resources.Web_Settings_LogViewer_RunAll</option>
+            @foreach (var run in Viewer.Runs)
+            {
+                <option value="@run.Id">@LogViewerText.Run(run, DateFmt)</option>
+            }
+        </select>
+        @if (Viewer.SelectedObject is null)
+        {
+            <span class="form-hint">@Resources.Web_Settings_LogViewer_RunNeedsObject</span>
+        }
+        else if (!Viewer.RunsLoaded)
+        {
+            @* A failed read is reported above the list. *@
+            @if (Viewer.ErrorMessage is null)
+            {
+                <span class="form-hint">@Resources.Web_Settings_LogViewer_Updating</span>
+            }
+        }
+        else if (Viewer.Runs.Count == 0)
+        {
+            <span class="form-hint">@Resources.Web_Settings_LogViewer_RunNone</span>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public LogViewerViewModel Viewer { get; set; } = default!;
+
+    /// <summary>A filter changed; the owner re-queries (debounced).</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private IReadOnlyList<PrincipalPickerItem> PickerItems { get; set; } = [];
+
+    // Read when the panel opens, so most visits to the log cost no extra database query.
+    protected override async Task OnInitializedAsync()
+    {
+        await Viewer.LoadObjectsAsync();
+        PickerItems = Viewer.Objects.Select(o => new PrincipalPickerItem(o.Id, o.Name, KindOf(o.Type), o.Hint)).ToList();
+    }
+
+    private static PrincipalKind KindOf(string type) => type switch
+    {
+        LogCorrelation.Sync => PrincipalKind.Sync,
+        LogCorrelation.Connection => PrincipalKind.Connection,
+        LogCorrelation.BackupJob => PrincipalKind.BackupJob,
+        _ => PrincipalKind.BackupRepository
+    };
+
+    private Task ApplyAsync(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task ResetAsync() => ApplyAsync(Viewer.ResetPanelFilters);
+}

@@ -242,3 +242,15 @@ Every .NET process registers `AddDynamicLogLevel` (log level read live from the 
 `/data/kaimo-logs/<source>/` with size-based rotation and retention
 (`src/Kaimo_File_Server.Infrastructure/Logging/`). Samba forwards its logs into the same archive via
 `src/samba-vfs/kaimo-samba-log-forwarder.py`.
+
+The log viewer (`/settings`, `LogViewer`) derives two properties from each line when it reads the
+archive, so writing costs nothing extra and older lines are covered too (`LogClassifier`):
+
+- **Area** (files, permissions, accounts, sync, backup, search, SMB, system), from the logger category.
+- **Background**, hidden outside the viewer's debug mode: Information lines of the framework and of
+  Samba, and events marked `routine` in `tools/loggen/logmessages.tsv` (polling, heartbeats, internal
+  housekeeping). Warnings and errors are never background; the Samba forwarder archives failed SMB
+  sign-ins as warnings for that reason. Debug mode changes the view only.
+
+Lines can also be filtered by the sync, connection, backup job or repository they belong to, and by a
+single run of it, using the correlation context of each line.

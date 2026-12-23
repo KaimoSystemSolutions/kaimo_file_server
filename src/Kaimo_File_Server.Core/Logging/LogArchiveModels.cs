@@ -42,6 +42,9 @@ public sealed class LogArchiveEntry
 /// <paramref name="UtcDateTo"/> set = everything up to that day; neither = all days.
 /// <paramref name="Context"/> keeps only entries whose context holds every given key with that
 /// value (case-insensitive), e.g. one sync or one run (keys from <see cref="LogCorrelation"/>).
+/// <paramref name="Areas"/> keeps only those areas (null or empty = all), and
+/// <paramref name="IncludeBackground"/> = false leaves out background lines; both are derived by
+/// <see cref="LogClassifier"/>. <paramref name="EventIds"/> keeps only those events (null or empty = all).
 /// </remarks>
 public sealed record LogArchiveQuery(
     IReadOnlyCollection<string> Sources,
@@ -53,7 +56,10 @@ public sealed record LogArchiveQuery(
     IReadOnlyCollection<LogLevel>? Levels = null,
     string? DateZoneId = null,
     DateOnly? UtcDateTo = null,
-    IReadOnlyDictionary<string, string>? Context = null)
+    IReadOnlyDictionary<string, string>? Context = null,
+    IReadOnlyCollection<LogArea>? Areas = null,
+    bool IncludeBackground = true,
+    IReadOnlyCollection<int>? EventIds = null)
 {
     /// <summary>The selected first and last day (inclusive, either may be open); a
     /// reversed range is put in order.</summary>

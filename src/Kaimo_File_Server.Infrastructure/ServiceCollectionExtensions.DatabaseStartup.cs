@@ -303,14 +303,14 @@ public static partial class ServiceCollectionExtensions
                 }
 
                 logger.LogInformation(
-                    "Waiting for the database owner (Host): {Reason}.", waitReason);
+                    LogEvents.DatabaseOwnerAwaited, LogMessages.DatabaseOwnerAwaited, waitReason);
             }
             catch (Exception ex) when (ex is Npgsql.NpgsqlException
                                        || IsTransientDatabaseFailure(ex)
                                        || ex is InvalidOperationException and not SchemaVersionMismatchException)
             {
                 logger.LogInformation(
-                    "Waiting for the database to become reachable: {Message}", ex.Message);
+                    LogEvents.DatabaseReachableAwaited, LogMessages.DatabaseReachableAwaited, ex.Message);
             }
 
             if (DateTimeOffset.UtcNow > deadline)

@@ -3,7 +3,8 @@
 @inherits AppComponentBase
 
 @*
-    Reusable principal picker (users / groups / roles / departments / shares / pools).
+    Reusable principal picker (users / groups / roles / departments / shares / pools), also used
+    for the objects of the log viewer (syncs / connections / backup jobs / repositories).
 
     A compact trigger shows the current selection (chips for multi-select, a single
     row for single-select). Clicking it opens a modal with optional type tabs, a
@@ -395,7 +396,10 @@
         PrincipalKind.Role => "shield.svg",
         PrincipalKind.Department => "building.svg",
         PrincipalKind.Share => "folder.svg",
-        PrincipalKind.Pool => "pool.svg",
+        PrincipalKind.Pool or PrincipalKind.BackupRepository => "pool.svg",
+        PrincipalKind.Sync => "sync-twoway.svg",
+        PrincipalKind.Connection => "globe.svg",
+        PrincipalKind.BackupJob => "archive.svg",
         _ => "user.svg",
     };
 
@@ -406,6 +410,9 @@
         PrincipalKind.Department => ("var(--entity-department)", "var(--entity-department-soft)"),
         PrincipalKind.Share => ("var(--folder-stroke)", "var(--folder-fill)"),
         PrincipalKind.Pool => ("var(--entity-pool)", "var(--entity-pool-soft)"),
+        // Same colour as the tiles of cloud/sync and backup repositories (TileColor.Info).
+        PrincipalKind.Sync or PrincipalKind.Connection or PrincipalKind.BackupJob or PrincipalKind.BackupRepository
+            => ("var(--info)", "color-mix(in srgb, var(--info) 15%, transparent)"),
         _ => ("var(--entity-user)", "var(--entity-user-soft)"),
     };
 
@@ -427,6 +434,10 @@
         PrincipalKind.Department => Text("Web_Picker_Departments", "Departments"),
         PrincipalKind.Share => Text("Web_Picker_Shares", "Shares"),
         PrincipalKind.Pool => Text("Web_Picker_Pools", "Pools"),
+        PrincipalKind.Sync => Text("Web_Picker_Syncs", "Syncs"),
+        PrincipalKind.Connection => Text("Web_Picker_Connections", "Connections"),
+        PrincipalKind.BackupJob => Text("Web_Picker_BackupJobs", "Jobs"),
+        PrincipalKind.BackupRepository => Text("Web_Picker_BackupRepositories", "Repositories"),
         _ => Text("Web_Picker_Users", "Users"),
     };
 

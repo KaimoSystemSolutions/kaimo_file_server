@@ -231,10 +231,12 @@ public sealed class CloudSyncJobRunner(
         catch (Exception exception)
         {
             // The execution service already persisted the failure (LastErrorCode),
-            // which drives the health surfaces; this loop just logs and moves on.
-            logger.LogError(
-                exception, "Cloud sync job failed for {ShareId}/{LocalPath}.",
-                job.ShareId, job.LocalPath);
+            // which drives the health surfaces; this loop just logs what the run did not
+            // log itself and moves on.
+            if (!CloudSyncExecutionService.IsLoggedInRun(exception))
+                logger.LogError(
+                    exception, "Cloud sync job failed for {ShareId}/{LocalPath}.",
+                    job.ShareId, job.LocalPath);
         }
         finally
         {

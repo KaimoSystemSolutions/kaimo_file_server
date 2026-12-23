@@ -162,6 +162,24 @@
   <data name="SmbServerGuidLoadFailed" xml:space="preserve">
     <value>Could not load SMB server GUID, using a random one.</value>
   </data>
+  <data name="BridgeProtocolSettingsRead" xml:space="preserve">
+    <value>GetProtocolSettings -&gt; min={Min} max={Max} signing={Sign} encrypt={Enc} enabled={Enabled} wsdd={Wsdd} audit={Audit} log={LogLevel} lockout={Lockout}/{Attempts}/{Minutes} hostsAllow={HostsAllow} cacheReset={CacheReset}</value>
+  </data>
+  <data name="BridgeSharesListed" xml:space="preserve">
+    <value>ListShares -&gt; {Count} enabled shares.</value>
+  </data>
+  <data name="BridgeNtHashPageRequested" xml:space="preserve">
+    <value>NT-hash export page requested by control-plane client {ClientId}: offset {Offset}, page size {PageSize}.</value>
+  </data>
+  <data name="BridgeNtHashPageCompleted" xml:space="preserve">
+    <value>NT-hash export page completed for control-plane client {ClientId}: {Count} active users, {RejectedCount} rejected rows, has more {HasMore}.</value>
+  </data>
+  <data name="BridgeEventReceiptsPruned" xml:space="preserve">
+    <value>Removed {Count} expired Samba lifecycle event receipts.</value>
+  </data>
+  <data name="BridgeSnapshotCacheSwept" xml:space="preserve">
+    <value>Snapshot cache sweep: evicted {Ttl} by TTL (&gt; {Hours:0.#}h), {Size} by size cap ({Cap} B/share), {Legacy} legacy roots, {Orphan} orphan share roots.</value>
+  </data>
   <data name="FileVersionSnapshotFailed" xml:space="preserve">
     <value>Versioning failed while closing {Path}.</value>
   </data>
@@ -191,6 +209,12 @@
   </data>
   <data name="DatabaseNotReadyRetry" xml:space="preserve">
     <value>Database not ready, retrying in 3s ({RemainingAttempts} attempts left).</value>
+  </data>
+  <data name="DatabaseOwnerAwaited" xml:space="preserve">
+    <value>Waiting for the database owner (Host): {Reason}.</value>
+  </data>
+  <data name="DatabaseReachableAwaited" xml:space="preserve">
+    <value>Waiting for the database to become reachable: {Message}</value>
   </data>
   <data name="LogLevelApplied" xml:space="preserve">
     <value>Global log level set to {Level}.</value>
@@ -255,11 +279,26 @@
   <data name="SyncRunFinished" xml:space="preserve">
     <value>Sync {Sync} finished as {Status} after {DurationMs} ms: {Created} created, {Changed} changed, {Deleted} deleted, {Failures} failed, {BytesDownloaded} bytes downloaded, {BytesUploaded} bytes uploaded.</value>
   </data>
+  <data name="SyncRunFailed" xml:space="preserve">
+    <value>Sync {Sync} failed ({ErrorCode}).</value>
+  </data>
   <data name="BackupRunStarted" xml:space="preserve">
     <value>Backup run ({Operation}) started for {Target}.</value>
   </data>
   <data name="BackupRunFinished" xml:space="preserve">
     <value>Backup run ({Operation}) for {Target} finished as {Status} after {DurationMs} ms.</value>
+  </data>
+  <data name="ClientSyncRetentionPruned" xml:space="preserve">
+    <value>Client-sync retention pruned {ChangeLog} change-log entries, {Receipts} request receipts, {RefreshTokens} expired refresh tokens, {RevokedWebTokens} expired web-token revocations.</value>
+  </data>
+  <data name="SyncHistoryPruned" xml:space="preserve">
+    <value>Sync history cleanup removed {Items} change rows and {Runs} runs.</value>
+  </data>
+  <data name="KnownHostsPruned" xml:space="preserve">
+    <value>Removed {Count} unreferenced managed SSH known_hosts file(s)</value>
+  </data>
+  <data name="BackupRunHistoryPruned" xml:space="preserve">
+    <value>Removed {Count} backup runs older than {Days} days.</value>
   </data>
   <data name="ReconcilerStarted" xml:space="preserve">
     <value>Data service reconciler started ({Count} services).</value>

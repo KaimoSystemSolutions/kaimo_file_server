@@ -1,20 +1,23 @@
+using System.Diagnostics;
 using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Security.Management;
 using Kaimo_File_Server.Core.Services.Management;
+using Kaimo_File_Server.Infrastructure.Logging;
 using Kaimo_File_Server.Web.Services.Downloads;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 
 namespace Kaimo_File_Server.Web.Components.ViewModels;
 
-public sealed class LogViewerViewModel(
+public sealed partial class LogViewerViewModel(
     ILogArchiveReader reader,
     LogDownloadTokenService downloadTokens,
     AuthenticationStateProvider authenticationState,
     IUserContextFactory userContextFactory,
     IManagementAuthService managementAuth,
+    LogObjectCatalog objectCatalog,
     ILogger<LogViewerViewModel> logger)
 {
     public const int MaxExcludedMessagePrefixes = LogArchiveQueryLimits.MaxExcludedMessagePrefixes;
@@ -57,10 +60,9 @@ public sealed class LogViewerViewModel(
     private static readonly LogLevel[] SelectableLevels =
         [LogLevel.Information, LogLevel.Warning, LogLevel.Error, LogLevel.Critical];
     public IReadOnlyList<LogLevel> Levels => SelectableLevels;
-    // Information is the high-volume firehose and is off by default; the initial
-    // load shows only Warning and above. Users can enable it via the level filter.
-    public HashSet<LogLevel> SelectedLevels { get; } =
-        [LogLevel.Warning, LogLevel.Error, LogLevel.Critical];
+    // All on by default: what used to drown the list at Information is background
+    // noise, which stays hidden outside debug mode.
+    public HashSet<LogLevel> SelectedLevels { get; } = [.. SelectableLevels];
 
     public void SetLevelSelected(LogLevel level, bool selected)
     {
@@ -158,8 +160,19 @@ public sealed class LogViewerViewModel(
         return RefreshCoreAsync(waitForGate: true, cancellationToken);
     }
 
+    // A filter that matches few lines reads the whole selected period, which takes seconds on a
+    // full archive. After such a query live polling pauses for ten times its duration, so it
+    // never keeps the server busy for more than a tenth of the time.
+    private static readonly TimeSpan SlowQuery = TimeSpan.FromMilliseconds(300);
+    private const int SlowQueryPauseFactor = 10;
+    private TimeSpan _queryDuration;
+    private long _queryEndedAt;
+
     public Task LiveRefreshAsync(CancellationToken cancellationToken = default)
-        => RefreshCoreAsync(waitForGate: false, cancellationToken);
+        => _queryDuration > SlowQuery
+           && Stopwatch.GetElapsedTime(_queryEndedAt) < _queryDuration * SlowQueryPauseFactor
+            ? Task.CompletedTask
+            : RefreshCoreAsync(waitForGate: false, cancellationToken);
 
     public Task GoToPageAsync(int page, CancellationToken cancellationToken = default)
     {
@@ -189,7 +202,12 @@ public sealed class LogViewerViewModel(
         {
             IsLoading = true;
             ErrorMessage = null;
+            if (waitForGate)
+                await RefreshRunsAsync(cancellationToken);
+            var startedAt = Stopwatch.GetTimestamp();
             var result = await reader.QueryAsync(CreateQuery(), cancellationToken);
+            _queryEndedAt = Stopwatch.GetTimestamp();
+            _queryDuration = Stopwatch.GetElapsedTime(startedAt, _queryEndedAt);
             // The row key must be unique or the Blazor diff throws and kills the
             // circuit; drop exact duplicates so a repeated line can never do that.
             _fetched = result.Entries.DistinctBy(RowKey).ToList();
@@ -236,7 +254,12 @@ public sealed class LogViewerViewModel(
             ExcludedMessagePrefixes: _excludedMessagePrefixes.ToArray(),
             Levels: SelectedLevels.ToArray(),
             DateZoneId: DateZoneId,
-            UtcDateTo: FilterDateToUtc ?? (FilterDateUtc is null ? null : Today));
+            UtcDateTo: LastDay,
+            Context: CreateContext(),
+            Areas: SelectedAreas.ToArray(),
+            IncludeBackground: DebugMode);
+
+    private DateOnly? LastDay => FilterDateToUtc ?? (FilterDateUtc is null ? null : Today);
 
     private async Task<bool> AuthorizeAsync()
     {

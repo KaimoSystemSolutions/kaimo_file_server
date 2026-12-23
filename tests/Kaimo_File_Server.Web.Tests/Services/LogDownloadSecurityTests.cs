@@ -139,6 +139,23 @@ public sealed class LogDownloadSecurityTests
         Assert.Equal(DateOnly.FromDateTime(_time.Now.UtcDateTime), restored.UtcDate);
     }
 
+    // The download must contain what the filtered list shows, so every viewer filter survives the token.
+    [Fact]
+    public void Token_KeepsAreaBackgroundAndObjectFilters()
+    {
+        var context = new Dictionary<string, string> { [LogCorrelation.Sync] = Guid.NewGuid().ToString("D") };
+        var query = new LogArchiveQuery(["web"], Context: context, Areas: [LogArea.Sync, LogArea.Backup], IncludeBackground: false);
+
+        Assert.True(_tokens.TryConsume(_tokens.Protect(query, _admin.Id), out var restored, out _));
+        Assert.Equal(context, restored.Context);
+        Assert.Equal([LogArea.Sync, LogArea.Backup], restored.Areas);
+        Assert.False(restored.IncludeBackground);
+
+        Assert.True(_tokens.TryConsume(_tokens.Protect(Query, _admin.Id), out var plain, out _));
+        Assert.True(plain.IncludeBackground);
+        Assert.Null(plain.Context);
+    }
+
     [Fact]
     public void Token_KeepsTheSelectedDayRange()
     {
@@ -316,6 +333,6 @@ public sealed class LogDownloadSecurityTests
 
         return new LogViewerViewModel(
             _reader.Object, _tokens, authState.Object, _contexts.Object, _auth.Object,
-            NullLogger<LogViewerViewModel>.Instance);
+            new Mock<Kaimo_File_Server.Infrastructure.Logging.LogObjectCatalog>(null!).Object, NullLogger<LogViewerViewModel>.Instance);
     }
 }

@@ -1,3 +1,4 @@
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -28,7 +29,7 @@ public sealed class ManagedKnownHostsCleanupHostedService(
             int deleted = setupService.DeleteUnreferencedKnownHosts(
                 connections.Select(connection => connection.SettingsJson ?? string.Empty), MinimumAge);
             if (deleted > 0)
-                logger.LogInformation("Removed {Count} unreferenced managed SSH known_hosts file(s)", deleted);
+                logger.LogInformation(LogEvents.KnownHostsPruned, LogMessages.KnownHostsPruned, deleted);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

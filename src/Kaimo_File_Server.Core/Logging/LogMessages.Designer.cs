@@ -351,6 +351,60 @@ namespace Kaimo_File_Server.Core.Logging {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to GetProtocolSettings -&gt; min={Min} max={Max} signing={Sign} encrypt={Enc} enabled={Enabled} wsdd={Wsdd} audit={Audit} log={LogLevel} lockout={Lockout}/{Attempts}/{Minutes} hostsAllow={HostsAllow} cacheReset={CacheReset}.
+        /// </summary>
+        public static string BridgeProtocolSettingsRead {
+            get {
+                return ResourceManager.GetString("BridgeProtocolSettingsRead", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to ListShares -&gt; {Count} enabled shares..
+        /// </summary>
+        public static string BridgeSharesListed {
+            get {
+                return ResourceManager.GetString("BridgeSharesListed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to NT-hash export page requested by control-plane client {ClientId}: offset {Offset}, page size {PageSize}..
+        /// </summary>
+        public static string BridgeNtHashPageRequested {
+            get {
+                return ResourceManager.GetString("BridgeNtHashPageRequested", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to NT-hash export page completed for control-plane client {ClientId}: {Count} active users, {RejectedCount} rejected rows, has more {HasMore}..
+        /// </summary>
+        public static string BridgeNtHashPageCompleted {
+            get {
+                return ResourceManager.GetString("BridgeNtHashPageCompleted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Removed {Count} expired Samba lifecycle event receipts..
+        /// </summary>
+        public static string BridgeEventReceiptsPruned {
+            get {
+                return ResourceManager.GetString("BridgeEventReceiptsPruned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Snapshot cache sweep: evicted {Ttl} by TTL (&gt; {Hours:0.#}h), {Size} by size cap ({Cap} B/share), {Legacy} legacy roots, {Orphan} orphan share roots..
+        /// </summary>
+        public static string BridgeSnapshotCacheSwept {
+            get {
+                return ResourceManager.GetString("BridgeSnapshotCacheSwept", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Versioning failed while closing {Path}..
         /// </summary>
         public static string FileVersionSnapshotFailed {
@@ -437,6 +491,24 @@ namespace Kaimo_File_Server.Core.Logging {
         public static string DatabaseNotReadyRetry {
             get {
                 return ResourceManager.GetString("DatabaseNotReadyRetry", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting for the database owner (Host): {Reason}..
+        /// </summary>
+        public static string DatabaseOwnerAwaited {
+            get {
+                return ResourceManager.GetString("DatabaseOwnerAwaited", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting for the database to become reachable: {Message}.
+        /// </summary>
+        public static string DatabaseReachableAwaited {
+            get {
+                return ResourceManager.GetString("DatabaseReachableAwaited", resourceCulture);
             }
         }
 
@@ -630,6 +702,15 @@ namespace Kaimo_File_Server.Core.Logging {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Sync {Sync} failed ({ErrorCode})..
+        /// </summary>
+        public static string SyncRunFailed {
+            get {
+                return ResourceManager.GetString("SyncRunFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Backup run ({Operation}) started for {Target}..
         /// </summary>
         public static string BackupRunStarted {
@@ -644,6 +725,42 @@ namespace Kaimo_File_Server.Core.Logging {
         public static string BackupRunFinished {
             get {
                 return ResourceManager.GetString("BackupRunFinished", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Client-sync retention pruned {ChangeLog} change-log entries, {Receipts} request receipts, {RefreshTokens} expired refresh tokens, {RevokedWebTokens} expired web-token revocations..
+        /// </summary>
+        public static string ClientSyncRetentionPruned {
+            get {
+                return ResourceManager.GetString("ClientSyncRetentionPruned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sync history cleanup removed {Items} change rows and {Runs} runs..
+        /// </summary>
+        public static string SyncHistoryPruned {
+            get {
+                return ResourceManager.GetString("SyncHistoryPruned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Removed {Count} unreferenced managed SSH known_hosts file(s).
+        /// </summary>
+        public static string KnownHostsPruned {
+            get {
+                return ResourceManager.GetString("KnownHostsPruned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Removed {Count} backup runs older than {Days} days..
+        /// </summary>
+        public static string BackupRunHistoryPruned {
+            get {
+                return ResourceManager.GetString("BackupRunHistoryPruned", resourceCulture);
             }
         }
 

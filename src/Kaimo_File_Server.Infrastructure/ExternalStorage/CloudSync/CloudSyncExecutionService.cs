@@ -222,6 +222,7 @@ public sealed partial class CloudSyncExecutionService(
             catch (Exception exception)
             {
                 runLog.ErrorCode = ClassifyError(exception);
+                LogRunFailure(definition, exception);
                 await syncDefinitions.MarkFailedAsync(
                     definition.Id,
                     DateTime.UtcNow,
@@ -419,6 +420,7 @@ public sealed partial class CloudSyncExecutionService(
         catch (Exception exception)
         {
             runLog.ErrorCode = ClassifyError(exception);
+            LogRunFailure(definition, exception);
             await syncDefinitions.MarkFailedAsync(
                 definition.Id, DateTime.UtcNow, ClassifyError(exception), cancellationToken);
             await PublishFailedAsync(definition, exception);

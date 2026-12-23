@@ -54,6 +54,24 @@ public sealed partial class CloudSyncExecutionService
         return new RunLog(new SyncRunRecorder(syncRuns, run, previousManifest, logger), failures, cancellationToken, finish);
     }
 
+    private const string LoggedInRunKey = "Kaimo.LoggedInRun";
+
+    /// <summary>Whether a failed run already logged this exception under its own correlation.</summary>
+    internal static bool IsLoggedInRun(Exception exception) => exception.Data.Contains(LoggedInRunKey);
+
+    internal static void MarkLoggedInRun(Exception exception) => exception.Data[LoggedInRunKey] = true;
+
+    // Logged here and not by the job runner: only inside the run's correlation is the reason
+    // found together with the other lines of the sync.
+    private void LogRunFailure(SyncDefinition definition, Exception exception)
+    {
+        if (logger is null)
+            return;
+        logger.LogError(LogEvents.SyncRunFailed, exception, LogMessages.SyncRunFailed,
+            SyncName(definition), ClassifyError(exception));
+        MarkLoggedInRun(exception);
+    }
+
     /// <summary>
     /// The outcome of one run, completed on dispose whatever the exit path. Without an explicit
     /// status the run failed, or was cancelled when the caller's token fired.

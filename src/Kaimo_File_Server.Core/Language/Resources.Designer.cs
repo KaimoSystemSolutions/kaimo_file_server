@@ -16927,6 +16927,33 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Jobs.
+        /// </summary>
+        public static string Web_Picker_BackupJobs {
+            get {
+                return ResourceManager.GetString("Web_Picker_BackupJobs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repositories.
+        /// </summary>
+        public static string Web_Picker_BackupRepositories {
+            get {
+                return ResourceManager.GetString("Web_Picker_BackupRepositories", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connections.
+        /// </summary>
+        public static string Web_Picker_Connections {
+            get {
+                return ResourceManager.GetString("Web_Picker_Connections", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Departments.
         /// </summary>
         public static string Web_Picker_Departments {
@@ -17031,6 +17058,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Picker_Shares {
             get {
                 return ResourceManager.GetString("Web_Picker_Shares", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Syncs.
+        /// </summary>
+        public static string Web_Picker_Syncs {
+            get {
+                return ResourceManager.GetString("Web_Picker_Syncs", resourceCulture);
             }
         }
         
@@ -21157,6 +21193,105 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Area.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts and sign-in.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_Accounts {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_Accounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_Backup {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_Backup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Files.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_Files {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_Files", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ACLs and permissions.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_Permissions {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_Permissions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search and index.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_Search {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_Search", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMB.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_Smb {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_Smb", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync and connections.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_Sync {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_Sync", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Area_System {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Area_System", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Areas.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Areas {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Areas", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No selection shows all areas..
+        /// </summary>
+        public static string Web_Settings_LogViewer_AreasHint {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_AreasHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Category.
         /// </summary>
         public static string Web_Settings_LogViewer_Category {
@@ -21202,7 +21337,25 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The archive retains log entries from Information through Critical regardless of the output level above. Up to the newest 1,000 matching entries are displayed..
+        ///   Looks up a localized string similar to Debug mode.
+        /// </summary>
+        public static string Web_Settings_LogViewer_DebugMode {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DebugMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Also shows background entries: framework and Samba messages, regular polling and internal housekeeping. Only this view changes; warnings and errors are always visible..
+        /// </summary>
+        public static string Web_Settings_LogViewer_DebugModeTitle {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_DebugModeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The archive retains log entries from Information through Critical regardless of the output level above. Up to the newest 1,000 matching entries are displayed. Background entries appear only in debug mode..
         /// </summary>
         public static string Web_Settings_LogViewer_Description {
             get {
@@ -21328,6 +21481,42 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Filter.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Filter {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Filter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filter ({0}).
+        /// </summary>
+        public static string Web_Settings_LogViewer_FilterCount {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_FilterCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove filter.
+        /// </summary>
+        public static string Web_Settings_LogViewer_FilterRemove {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_FilterRemove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset filters.
+        /// </summary>
+        public static string Web_Settings_LogViewer_FilterReset {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_FilterReset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to More entries match; the display is limited to 1,000 entries..
         /// </summary>
         public static string Web_Settings_LogViewer_HasMore {
@@ -21409,7 +21598,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Automatically refresh every three seconds.
+        ///   Looks up a localized string similar to Refresh automatically every three seconds, less often when reading the logs takes long.
         /// </summary>
         public static string Web_Settings_LogViewer_LiveTitle {
             get {
@@ -21432,6 +21621,42 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Settings_LogViewer_NoSources {
             get {
                 return ResourceManager.GetString("Web_Settings_LogViewer_NoSources", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Object.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Object {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Object", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All objects.
+        /// </summary>
+        public static string Web_Settings_LogViewer_ObjectAll {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_ObjectAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select sync, connection or backup.
+        /// </summary>
+        public static string Web_Settings_LogViewer_ObjectSelect {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_ObjectSelect", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The list of objects could not be loaded..
+        /// </summary>
+        public static string Web_Settings_LogViewer_ObjectsFailed {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_ObjectsFailed", resourceCulture);
             }
         }
         
@@ -21486,6 +21711,42 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Settings_LogViewer_ResultCount {
             get {
                 return ResourceManager.GetString("Web_Settings_LogViewer_ResultCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run.
+        /// </summary>
+        public static string Web_Settings_LogViewer_Run {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_Run", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All runs.
+        /// </summary>
+        public static string Web_Settings_LogViewer_RunAll {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_RunAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select an object to choose one of its runs..
+        /// </summary>
+        public static string Web_Settings_LogViewer_RunNeedsObject {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_RunNeedsObject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No runs in the selected date range..
+        /// </summary>
+        public static string Web_Settings_LogViewer_RunNone {
+            get {
+                return ResourceManager.GetString("Web_Settings_LogViewer_RunNone", resourceCulture);
             }
         }
         

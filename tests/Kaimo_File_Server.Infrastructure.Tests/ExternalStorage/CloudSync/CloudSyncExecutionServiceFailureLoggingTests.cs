@@ -191,7 +191,7 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
         provider.Setup(p => p.OpenSessionAsync(It.IsAny<StorageConnection>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new IOException("Connection refused"));
 
-        await Assert.ThrowsAsync<IOException>(() => RunAsync(provider.Object));
+        var exception = await Assert.ThrowsAsync<IOException>(() => RunAsync(provider.Object));
 
         _definitions.Verify(r => r.MarkFailedAsync(
             _definition!.Id, It.IsAny<DateTime>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -201,6 +201,12 @@ public sealed class CloudSyncExecutionServiceFailureLoggingTests
         Assert.StartsWith("Sync Projects finished as Failed after ", information[1].Message);
         Assert.All(information, e => Assert.Equal(
             LogCorrelation.Format(_definition!.Id), e.Correlation!.Values[LogCorrelation.Sync]));
+
+        // The reason belongs to the run as well: filtering the log by a failed sync must show it.
+        var error = Assert.Single(_logger.Entries, e => e.Level == LogLevel.Error);
+        Assert.StartsWith("Sync Projects failed", error.Message);
+        Assert.Equal(information[0].Correlation!.Values[LogCorrelation.Run], error.Correlation!.Values[LogCorrelation.Run]);
+        Assert.True(CloudSyncExecutionService.IsLoggedInRun(exception));
         Assert.Null(_logger.CurrentCorrelation);
     }
 }

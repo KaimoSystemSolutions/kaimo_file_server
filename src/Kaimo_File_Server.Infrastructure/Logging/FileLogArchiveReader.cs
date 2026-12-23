@@ -332,6 +332,13 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
         else if (entry.Level < query.MinimumLevel)
             return false;
 
+        if (query.Areas is { Count: > 0 } areas && !areas.Contains(LogClassifier.AreaOf(entry.Category)))
+            return false;
+        if (!query.IncludeBackground && LogClassifier.IsBackground(entry.Level, entry.Category, entry.EventId))
+            return false;
+        if (query.EventIds is { Count: > 0 } eventIds && !eventIds.Contains(entry.EventId))
+            return false;
+
         if (query.ExcludedMessagePrefixes?
             .Any(prefix => entry.Message.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) == true)
             return false;
@@ -412,12 +419,17 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
         private readonly string[]? _levelTokens; // line must contain one of these
         private readonly string? _search;        // line must contain this (case-insensitive)
         private readonly string[]? _contextTokens; // line must contain all of these (case-insensitive)
+        private readonly string[]? _eventTokens;   // line must contain one of these
+        private readonly LineOriginFilter? _origin;
 
-        private LinePrefilter(string[]? levelTokens, string? search, string[]? contextTokens)
+        private LinePrefilter(
+            string[]? levelTokens, string? search, string[]? contextTokens, string[]? eventTokens, LineOriginFilter? origin)
         {
             _levelTokens = levelTokens;
             _search = search;
             _contextTokens = contextTokens;
+            _eventTokens = eventTokens;
+            _origin = origin;
         }
 
         public bool CanSkip(string line)
@@ -432,7 +444,9 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
                     if (!line.Contains(token, StringComparison.OrdinalIgnoreCase))
                         return true;
             }
-            return false;
+            if (_eventTokens is not null && !ContainsAny(line, _eventTokens))
+                return true;
+            return _origin?.CanSkip(line) == true;
         }
 
         private static bool ContainsAny(string line, string[] tokens)
@@ -469,7 +483,12 @@ public sealed class FileLogArchiveReader : ILogArchiveReader
             if (contextTokens is { Length: 0 })
                 contextTokens = null;
 
-            return new LinePrefilter(levelTokens, search, contextTokens);
+            // The event id is a bare number followed by the next property.
+            var eventTokens = query.EventIds is { Count: > 0 } eventIds
+                ? eventIds.Select(id => $"\"eventId\":{id},").ToArray()
+                : null;
+
+            return new LinePrefilter(levelTokens, search, contextTokens, eventTokens, LineOriginFilter.For(query));
         }
 
         private static bool IsPlainToken(string value)

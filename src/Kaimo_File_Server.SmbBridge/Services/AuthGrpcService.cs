@@ -2,6 +2,7 @@ using Google.Protobuf;
 using Grpc.Core;
 using System.Security.Cryptography;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Security.Authentication;
 using Kaimo_File_Server.SmbBridge.Grpc;
 using Kaimo_File_Server.SmbBridge.Security;
@@ -126,7 +127,7 @@ public sealed class AuthGrpcService : AuthService.AuthServiceBase
         }
 
         _logger.LogInformation(
-            "NT-hash export page requested by control-plane client {ClientId}: offset {Offset}, page size {PageSize}.",
+            LogEvents.BridgeNtHashPageRequested, LogMessages.BridgeNtHashPageRequested,
             clientId,
             offset,
             pageSize);
@@ -204,7 +205,7 @@ public sealed class AuthGrpcService : AuthService.AuthServiceBase
             }
 
             _logger.LogInformation(
-                "NT-hash export page completed for control-plane client {ClientId}: {Count} active users, {RejectedCount} rejected rows, has more {HasMore}.",
+                LogEvents.BridgeNtHashPageCompleted, LogMessages.BridgeNtHashPageCompleted,
                 clientId,
                 reply.Users.Count,
                 reply.RejectedUsers,

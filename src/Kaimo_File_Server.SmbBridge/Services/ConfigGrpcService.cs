@@ -95,7 +95,7 @@ public sealed class ConfigGrpcService : ConfigService.ConfigServiceBase
         await StoreSambaVersionAsync(request?.SambaVersion, cancellationToken);
 
         _logger.LogInformation(
-            "GetProtocolSettings -> min={Min} max={Max} signing={Sign} encrypt={Enc} enabled={Enabled} wsdd={Wsdd} audit={Audit} log={LogLevel} lockout={Lockout}/{Attempts}/{Minutes} hostsAllow={HostsAllow} cacheReset={CacheReset}",
+            LogEvents.BridgeProtocolSettingsRead, LogMessages.BridgeProtocolSettingsRead,
             reply.MinProtocol, reply.MaxProtocol, reply.RequireSigning, reply.RequireEncryption,
             reply.Enabled, reply.EnableWsDiscovery, reply.EnableAuditLog, reply.LogLevel,
             reply.LockoutEnabled, reply.LockoutAttempts, reply.LockoutMinutes, reply.HostsAllow.Count,

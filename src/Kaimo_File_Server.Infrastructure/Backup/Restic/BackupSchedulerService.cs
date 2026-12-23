@@ -1,6 +1,7 @@
 using System.Globalization;
 using Kaimo_File_Server.Core.Domain.Backup;
 using Kaimo_File_Server.Core.Language;
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Security.Demo;
 using Kaimo_File_Server.Core.Services.Notifications;
 using Kaimo_File_Server.Infrastructure.Persistence;
@@ -151,7 +152,7 @@ public sealed class BackupSchedulerService(
             await using var db = await dbFactory.CreateDbContextAsync(ct);
             var removed = await PruneRunsAsync(db, now, ct);
             if (removed > 0)
-                logger.LogInformation("Removed {Count} backup runs older than {Days} days.", removed, RunRetentionDays);
+                logger.LogInformation(LogEvents.BackupRunHistoryPruned, LogMessages.BackupRunHistoryPruned, removed, RunRetentionDays);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

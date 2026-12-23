@@ -1,5 +1,6 @@
 ﻿using Grpc.Core;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Management;
@@ -82,7 +83,7 @@ public sealed class ShareGrpcService : ShareService.ShareServiceBase
             reply.Shares.Add(entry);
         }
 
-        _logger.LogInformation("ListShares -> {Count} enabled shares.", reply.Shares.Count);
+        _logger.LogInformation(LogEvents.BridgeSharesListed, LogMessages.BridgeSharesListed, reply.Shares.Count);
         return reply;
     }
 }

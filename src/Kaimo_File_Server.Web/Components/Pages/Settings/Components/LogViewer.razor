@@ -1,6 +1,8 @@
 @using Kaimo_File_Server.Core.Logging
 @using Kaimo_File_Server.Core.Language
 @using Microsoft.Extensions.Logging
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
 @implements IAsyncDisposable
 @inject LogViewerViewModel Viewer
 @inject NavigationManager Navigation
@@ -13,6 +15,14 @@
             <p class="settings-description">@Resources.Web_Settings_LogViewer_Description</p>
         </div>
         <div class="log-viewer-actions">
+            <label class="log-live-toggle log-debug-toggle">
+                <span class="toggle-switch">
+                    <input type="checkbox" checked="@Viewer.DebugMode" @onchange="DebugModeChangedAsync" />
+                    <span class="toggle-slider"></span>
+                </span>
+                <span>@Resources.Web_Settings_LogViewer_DebugMode</span>
+                <InfoButton Text="@Resources.Web_Settings_LogViewer_DebugModeTitle" IconSize="16" />
+            </label>
             <label class="log-live-toggle" title="@Resources.Web_Settings_LogViewer_LiveTitle">
                 <span class="toggle-switch">
                     <input type="checkbox" checked="@(!Viewer.IsLivePaused)" @onchange="LiveChangedAsync" />
@@ -54,31 +64,6 @@
                 </div>
             </div>
 
-            <div class="log-filter-block log-level-filter">
-                <span class="log-filter-label">@Resources.Web_Settings_LogViewer_Levels</span>
-                <div class="multi-select @(_levelMenuOpen ? "open" : "")">
-                    <div class="multi-select-display" @onclick="ToggleLevelMenu">
-                        <span class="multi-select-text">@LevelSummary</span>
-                        <span class="multi-select-chevron" aria-hidden="true">▾</span>
-                    </div>
-                    @if (_levelMenuOpen)
-                    {
-                        <div class="multi-select-backdrop" @onclick="CloseLevelMenu"></div>
-                        <div class="multi-select-dropdown">
-                            @foreach (var level in Viewer.Levels)
-                            {
-                                <label class="multi-select-option">
-                                    <input type="checkbox"
-                                           checked="@Viewer.SelectedLevels.Contains(level)"
-                                           @onchange="args => LevelChangedAsync(level, args)" />
-                                    <span>@LevelLabel(level)</span>
-                                </label>
-                            }
-                        </div>
-                    }
-                </div>
-            </div>
-
             <div class="log-filter-block">
                 <span class="log-filter-label">@Resources.Web_Settings_LogViewer_DownloadDateUtc</span>
                 <div class="log-date-range">
@@ -100,171 +85,201 @@
                 </div>
             </div>
 
-            <div class="log-filter-block log-exclude-filter">
-                <span class="log-filter-label"><span class="log-exclude-icon" aria-hidden="true">−</span>@Resources.Web_Settings_LogViewer_ExcludePrefixes</span>
-                <div class="log-exclude-controls">
-                    <input class="edit-input log-exclude-input"
-                           value="@_excludedPrefixDraft"
-                           maxlength="@LogViewerViewModel.MaxExcludedMessagePrefixLength"
-                           placeholder="@Resources.Web_Settings_LogViewer_ExcludePlaceholder"
-                           @oninput="args => _excludedPrefixDraft = args.Value?.ToString() ?? string.Empty" />
-                    <button class="btn-secondary"
-                            type="button"
-                            disabled="@(Viewer.ExcludedMessagePrefixes.Count >= LogViewerViewModel.MaxExcludedMessagePrefixes || string.IsNullOrWhiteSpace(_excludedPrefixDraft))"
-                            @onclick="AddExcludedPrefixAsync">
-                        @Resources.Web_Settings_LogViewer_ExcludeAdd
-                    </button>
-                </div>
-                <span class="settings-hint">
-                    @string.Format(Resources.Web_Settings_LogViewer_ExcludeHint, LogViewerViewModel.MaxExcludedMessagePrefixes)
-                </span>
-                @if (Viewer.ExcludedMessagePrefixes.Count > 0)
-                {
-                    <div class="log-exclude-list">
-                        <span class="log-exclude-list-label">@Resources.Web_Settings_LogViewer_ExcludeActive</span>
-                        @foreach (var prefix in Viewer.ExcludedMessagePrefixes)
-                        {
-                            <span class="log-exclude-chip" title="@string.Format(Resources.Web_Settings_LogViewer_ExcludeChipTitle, prefix)">
-                                <span class="log-exclude-icon" aria-hidden="true">−</span>
-                                <span class="log-exclude-text">@prefix…</span>
-                                <button type="button"
-                                        title="@Resources.Web_Settings_LogViewer_ExcludeRemove"
-                                        @onclick="() => RemoveExcludedPrefixAsync(prefix)">×</button>
-                            </span>
-                        }
+            <div class="log-text-filters">
+                <div class="log-filter-block log-search-filter">
+                    <label class="log-filter-label" for="log-search">@Resources.Web_Settings_LogViewer_Search</label>
+                    <div class="log-search-controls">
+                        <input id="log-search"
+                               class="edit-input"
+                               type="search"
+                               value="@Viewer.SearchText"
+                               maxlength="200"
+                               placeholder="@Resources.Web_Settings_LogViewer_SearchPlaceholder"
+                               @oninput="SearchChangedAsync" />
+                        <button class="btn-secondary log-filter-toggle @(_panelOpen ? "log-filter-toggle--open" : null)"
+                                type="button"
+                                aria-expanded="@(_panelOpen ? "true" : "false")"
+                                @onclick="() => _panelOpen = !_panelOpen">
+                            @Assets.SVG("filter.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2f))
+                            <span>@(Viewer.ActiveFilterCount == 0
+                                ? Resources.Web_Settings_LogViewer_Filter
+                                : string.Format(Resources.Web_Settings_LogViewer_FilterCount, Viewer.ActiveFilterCount))</span>
+                        </button>
                     </div>
-                }
-            </div>
-            <label class="log-filter-block log-search-filter">
-                <span class="log-filter-label">@Resources.Web_Settings_LogViewer_Search</span>
-                <input class="edit-input"
-                       type="search"
-                       value="@Viewer.SearchText"
-                       maxlength="200"
-                       placeholder="@Resources.Web_Settings_LogViewer_SearchPlaceholder"
-                       @oninput="SearchChangedAsync" />
-            </label>
+                </div>
 
+                <div class="log-filter-block log-exclude-filter">
+                    <span class="log-filter-label"><span class="log-exclude-icon" aria-hidden="true">−</span>@Resources.Web_Settings_LogViewer_ExcludePrefixes</span>
+                    <div class="log-exclude-controls">
+                        <input class="edit-input log-exclude-input"
+                               value="@_excludedPrefixDraft"
+                               maxlength="@LogViewerViewModel.MaxExcludedMessagePrefixLength"
+                               placeholder="@Resources.Web_Settings_LogViewer_ExcludePlaceholder"
+                               @oninput="args => _excludedPrefixDraft = args.Value?.ToString() ?? string.Empty" />
+                        <button class="btn-secondary"
+                                type="button"
+                                disabled="@(Viewer.ExcludedMessagePrefixes.Count >= LogViewerViewModel.MaxExcludedMessagePrefixes || string.IsNullOrWhiteSpace(_excludedPrefixDraft))"
+                                @onclick="AddExcludedPrefixAsync">
+                            @Resources.Web_Settings_LogViewer_ExcludeAdd
+                        </button>
+                    </div>
+                    <span class="settings-hint">
+                        @string.Format(Resources.Web_Settings_LogViewer_ExcludeHint, LogViewerViewModel.MaxExcludedMessagePrefixes)
+                    </span>
+                    @if (Viewer.ExcludedMessagePrefixes.Count > 0)
+                    {
+                        <div class="log-exclude-list">
+                            <span class="log-exclude-list-label">@Resources.Web_Settings_LogViewer_ExcludeActive</span>
+                            @foreach (var prefix in Viewer.ExcludedMessagePrefixes)
+                            {
+                                <span class="log-exclude-chip" title="@string.Format(Resources.Web_Settings_LogViewer_ExcludeChipTitle, prefix)">
+                                    <span class="log-exclude-icon" aria-hidden="true">−</span>
+                                    <span class="log-exclude-text">@prefix…</span>
+                                    <button type="button"
+                                            title="@Resources.Web_Settings_LogViewer_ExcludeRemove"
+                                            @onclick="() => RemoveExcludedPrefixAsync(prefix)">×</button>
+                                </span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
+
+        @* The open panel shows the picked filters itself; a row appearing here at the first pick
+           would push the panel and the list down under the pointer. *@
+        @if (!_panelOpen)
+        {
+            <LogFilterChips Viewer="Viewer" OnChanged="FilterChangedAsync" />
+        }
 
         @if (Viewer.ErrorMessage is not null)
         {
             <div class="error-banner">@Viewer.ErrorMessage</div>
         }
 
-        <div class="log-result-summary">
-            <span class="log-result-counts">
-                <span>@string.Format(Resources.Web_Settings_LogViewer_ResultCount, Viewer.Entries.Count)</span>
-                @if (Viewer.ReachedPageCeiling)
-                {
-                    <span>@Resources.Web_Settings_LogViewer_HasMore</span>
-                }
-                @if (Viewer.IsLoading)
-                {
-                    <span>@Resources.Web_Settings_LogViewer_Updating</span>
-                }
-                else if (Viewer.IsLivePaused)
-                {
-                    <span>@Resources.Web_Settings_LogViewer_Paused</span>
-                }
-            </span>
-            <span class="log-pager">
-                <button class="btn-secondary btn-secondary--sm"
-                        type="button"
-                        @onclick="PreviousPageAsync"
-                        disabled="@(!Viewer.HasPreviousPage || Viewer.IsLoading)">
-                    @Resources.Web_Settings_LogViewer_Prev
-                </button>
-                <span class="log-pager-current">@string.Format(Resources.Web_Settings_LogViewer_Page, Viewer.CurrentPage)</span>
-                <button class="btn-secondary btn-secondary--sm"
-                        type="button"
-                        @onclick="NextPageAsync"
-                        disabled="@(!Viewer.HasNextPage || Viewer.IsLoading)">
-                    @Resources.Web_Settings_LogViewer_Next
-                </button>
-            </span>
-            <span class="log-download">
-                <button class="btn-primary"
-                        type="button"
-                        @onclick='() => Download("log")'
-                        disabled="@(Viewer.SelectedSources.Count == 0)">
-                    @Resources.Web_Settings_LogViewer_Download
-                </button>
-                <button class="btn-secondary"
-                        type="button"
-                        @onclick='() => Download("ndjson")'
-                        disabled="@(Viewer.SelectedSources.Count == 0)">
-                    @Resources.Web_Settings_LogViewer_DownloadNdjson
-                </button>
-            </span>
-        </div>
+        <div class="log-viewer-body @(_panelOpen ? "log-viewer-body--panel" : null)">
+            <div class="log-viewer-results">
+                <div class="log-result-summary">
+                    <span class="log-result-counts">
+                        <span>@string.Format(Resources.Web_Settings_LogViewer_ResultCount, Viewer.Entries.Count)</span>
+                        @if (Viewer.ReachedPageCeiling)
+                        {
+                            <span>@Resources.Web_Settings_LogViewer_HasMore</span>
+                        }
+                        @if (Viewer.IsLoading)
+                        {
+                            <span>@Resources.Web_Settings_LogViewer_Updating</span>
+                        }
+                        else if (Viewer.IsLivePaused)
+                        {
+                            <span>@Resources.Web_Settings_LogViewer_Paused</span>
+                        }
+                    </span>
+                    <span class="log-pager">
+                        <button class="btn-secondary btn-secondary--sm"
+                                type="button"
+                                @onclick="PreviousPageAsync"
+                                disabled="@(!Viewer.HasPreviousPage || Viewer.IsLoading)">
+                            @Resources.Web_Settings_LogViewer_Prev
+                        </button>
+                        <span class="log-pager-current">@string.Format(Resources.Web_Settings_LogViewer_Page, Viewer.CurrentPage)</span>
+                        <button class="btn-secondary btn-secondary--sm"
+                                type="button"
+                                @onclick="NextPageAsync"
+                                disabled="@(!Viewer.HasNextPage || Viewer.IsLoading)">
+                            @Resources.Web_Settings_LogViewer_Next
+                        </button>
+                    </span>
+                    <span class="log-download">
+                        <button class="btn-primary"
+                                type="button"
+                                @onclick='() => Download("log")'
+                                disabled="@(Viewer.SelectedSources.Count == 0)">
+                            @Resources.Web_Settings_LogViewer_Download
+                        </button>
+                        <button class="btn-secondary"
+                                type="button"
+                                @onclick='() => Download("ndjson")'
+                                disabled="@(Viewer.SelectedSources.Count == 0)">
+                            @Resources.Web_Settings_LogViewer_DownloadNdjson
+                        </button>
+                    </span>
+                </div>
 
-        <div class="log-table" role="table" aria-label="@Resources.Web_Settings_LogViewer_Title">
-            <div class="log-table-head" role="row">
-                <span role="columnheader">@Resources.Web_Settings_LogViewer_ColTime</span>
-                <span role="columnheader">@Resources.Web_Settings_LogViewer_ColLevel</span>
-                <span role="columnheader">@Resources.Web_Settings_LogViewer_ColSource</span>
-                <span role="columnheader">@Resources.Web_Settings_LogViewer_Category</span>
-                <span role="columnheader">@Resources.Web_Settings_LogViewer_ColMessage</span>
-                <span role="columnheader" class="log-col-caret"></span>
-            </div>
-            <div class="log-list" role="rowgroup" aria-live="polite">
-                @if (Viewer.Entries.Count == 0 && !Viewer.IsLoading)
-                {
-                    <div class="log-empty">@Resources.Web_Settings_LogViewer_Empty</div>
-                }
-                else
-                {
-                    @foreach (var entry in Viewer.Entries)
-                    {
-                        <details @key="LogViewerViewModel.RowKey(entry)" class="log-row log-row--expandable" role="row">
-                            <summary class="log-row-summary">
-                                <time title="@entry.TimestampUtc.ToString("O")">@DateFmt.ToLocal(entry.TimestampUtc.UtcDateTime).ToString("HH:mm:ss.fff")<span class="log-date">@DateFmt.ToLocal(entry.TimestampUtc.UtcDateTime).ToString("yyyy-MM-dd")</span></time>
-                                <span class="log-level log-level-@entry.Level.ToString().ToLowerInvariant()">@LevelLabel(entry.Level)</span>
-                                <span class="log-source" title="@entry.Instance">@entry.Service</span>
-                                <span class="log-category" title="@entry.Category">@ShortCategory(entry.Category)</span>
-                                <span class="log-message" title="@entry.Message">@entry.Message</span>
-                                <span class="log-caret" aria-hidden="true"></span>
-                            </summary>
-                            @* The row truncates the message, so every row expands to show it in full. *@
-                            <div class="log-row-detail">
-                                <pre class="log-detail-message">@entry.Message</pre>
-                                @if (!string.IsNullOrEmpty(entry.Exception))
-                                {
-                                    <pre>@entry.Exception</pre>
-                                }
-                                <dl>
-                                    <dt>UTC</dt><dd>@entry.TimestampUtc.ToString("O")</dd>
-                                    <dt>@Resources.Web_Settings_LogViewer_Instance</dt><dd>@entry.Instance</dd>
-                                    <dt>@Resources.Web_Settings_LogViewer_Category</dt><dd>@entry.Category</dd>
-                                    @if (entry.EventId != 0 || entry.EventName is not null)
-                                    {
-                                        <dt>@Resources.Web_Settings_LogViewer_Event</dt><dd>@entry.EventId @entry.EventName</dd>
-                                    }
-                                    @if (entry.TraceId is not null)
-                                    {
-                                        <dt>@Resources.Web_Settings_LogViewer_Trace</dt><dd>@entry.TraceId</dd>
-                                    }
-                                    @if (entry.Context is not null)
-                                    {
-                                        @foreach (var pair in entry.Context)
+                <div class="log-table" role="table" aria-label="@Resources.Web_Settings_LogViewer_Title">
+                    <div class="log-table-head" role="row">
+                        <span role="columnheader">@Resources.Web_Settings_LogViewer_ColTime</span>
+                        <span role="columnheader">@Resources.Web_Settings_LogViewer_ColLevel</span>
+                        <span role="columnheader">@Resources.Web_Settings_LogViewer_ColSource</span>
+                        <span role="columnheader">@Resources.Web_Settings_LogViewer_Category</span>
+                        <span role="columnheader">@Resources.Web_Settings_LogViewer_ColMessage</span>
+                        <span role="columnheader" class="log-col-caret"></span>
+                    </div>
+                    <div class="log-list" role="rowgroup" aria-live="polite">
+                        @if (Viewer.Entries.Count == 0 && !Viewer.IsLoading)
+                        {
+                            <div class="log-empty">@Resources.Web_Settings_LogViewer_Empty</div>
+                        }
+                        else
+                        {
+                            @foreach (var entry in Viewer.Entries)
+                            {
+                                <details @key="LogViewerViewModel.RowKey(entry)" class="log-row log-row--expandable" role="row">
+                                    <summary class="log-row-summary">
+                                        <time title="@entry.TimestampUtc.ToString("O")">@DateFmt.ToLocal(entry.TimestampUtc.UtcDateTime).ToString("HH:mm:ss.fff")<span class="log-date">@DateFmt.ToLocal(entry.TimestampUtc.UtcDateTime).ToString("yyyy-MM-dd")</span></time>
+                                        <span class="log-level log-level-@entry.Level.ToString().ToLowerInvariant()">@LogViewerText.Level(entry.Level)</span>
+                                        <span class="log-source" title="@entry.Instance">@entry.Service</span>
+                                        <span class="log-category" title="@entry.Category">@ShortCategory(entry.Category)</span>
+                                        <span class="log-message" title="@entry.Message">@entry.Message</span>
+                                        <span class="log-caret" aria-hidden="true"></span>
+                                    </summary>
+                                    @* The row truncates the message, so every row expands to show it in full. *@
+                                    <div class="log-row-detail">
+                                        <pre class="log-detail-message">@entry.Message</pre>
+                                        @if (!string.IsNullOrEmpty(entry.Exception))
                                         {
-                                            <dt>@pair.Key</dt><dd>@pair.Value</dd>
+                                            <pre>@entry.Exception</pre>
                                         }
-                                    }
-                                    @if (entry.Properties is not null)
-                                    {
-                                        @foreach (var property in entry.Properties)
-                                        {
-                                            <dt>@property.Key</dt><dd>@property.Value</dd>
-                                        }
-                                    }
-                                </dl>
-                            </div>
-                        </details>
-                    }
-                }
+                                        <dl>
+                                            <dt>UTC</dt><dd>@entry.TimestampUtc.ToString("O")</dd>
+                                            <dt>@Resources.Web_Settings_LogViewer_Instance</dt><dd>@entry.Instance</dd>
+                                            <dt>@Resources.Web_Settings_LogViewer_Category</dt><dd>@entry.Category</dd>
+                                            <dt>@Resources.Web_Settings_LogViewer_Area</dt><dd>@LogViewerText.Area(LogClassifier.AreaOf(entry.Category))</dd>
+                                            @if (entry.EventId != 0 || entry.EventName is not null)
+                                            {
+                                                <dt>@Resources.Web_Settings_LogViewer_Event</dt><dd>@entry.EventId @entry.EventName</dd>
+                                            }
+                                            @if (entry.TraceId is not null)
+                                            {
+                                                <dt>@Resources.Web_Settings_LogViewer_Trace</dt><dd>@entry.TraceId</dd>
+                                            }
+                                            @if (entry.Context is not null)
+                                            {
+                                                @foreach (var pair in entry.Context)
+                                                {
+                                                    <dt>@pair.Key</dt><dd>@pair.Value</dd>
+                                                }
+                                            }
+                                            @if (entry.Properties is not null)
+                                            {
+                                                @foreach (var property in entry.Properties)
+                                                {
+                                                    <dt>@property.Key</dt><dd>@property.Value</dd>
+                                                }
+                                            }
+                                        </dl>
+                                    </div>
+                                </details>
+                            }
+                        }
+                    </div>
+                </div>
             </div>
+            @if (_panelOpen)
+            {
+                <LogFilterPanel Viewer="Viewer" OnChanged="FilterChangedAsync" OnClose="() => _panelOpen = false" />
+            }
         </div>
     }
 </div>
@@ -284,10 +299,7 @@
     private Task? _refreshLoop;
     private string _excludedPrefixDraft = "";
     private bool _initialized;
-    private bool _levelMenuOpen;
-
-    private void ToggleLevelMenu() => _levelMenuOpen = !_levelMenuOpen;
-    private void CloseLevelMenu() => _levelMenuOpen = false;
+    private bool _panelOpen;
 
     // Load logs after the first render so selecting the Logging tab paints
     // immediately instead of blocking on the (possibly slow) initial query.
@@ -357,7 +369,7 @@
         }
     }
 
-    private Task RefreshNowAsync() => RunRefreshAsync(ct => Viewer.RefreshAsync(ct));
+    private Task RefreshNowAsync() => RunRefreshAsync(ct => Viewer.ReloadAsync(ct));
     private Task NextPageAsync() => RunRefreshAsync(ct => Viewer.GoToPageAsync(Viewer.CurrentPage + 1, ct));
     private Task PreviousPageAsync() => RunRefreshAsync(ct => Viewer.GoToPageAsync(Viewer.CurrentPage - 1, ct));
 
@@ -370,22 +382,13 @@
         await ScheduleRefreshAsync(FilterDebounceMs);
     }
 
-    private async Task LevelChangedAsync(LogLevel level, ChangeEventArgs args)
-    {
-        var selected = args.Value is bool value
-            ? value
-            : bool.TryParse(args.Value?.ToString(), out var parsed) && parsed;
-        Viewer.SetLevelSelected(level, selected);
-        await ScheduleRefreshAsync(FilterDebounceMs);
-    }
+    // Any change in the filter panel or a removed chip: one debounced query for a burst of clicks.
+    private Task FilterChangedAsync() => ScheduleRefreshAsync(FilterDebounceMs);
 
-    private string LevelSummary
+    private Task DebugModeChangedAsync(ChangeEventArgs args)
     {
-        get
-        {
-            var names = Viewer.Levels.Where(Viewer.SelectedLevels.Contains).Select(LevelLabel).ToList();
-            return names.Count > 0 ? string.Join(", ", names) : Resources.Web_Settings_LogViewer_LevelsNone;
-        }
+        Viewer.DebugMode = args.Value is true;
+        return FilterChangedAsync();
     }
 
     private async Task LiveChangedAsync(ChangeEventArgs args)
@@ -476,15 +479,6 @@
 
     private static string ShortCategory(string category)
         => category[(category.LastIndexOf('.') + 1)..];
-
-    private static string LevelLabel(LogLevel level) => level switch
-    {
-        LogLevel.Information => Resources.Web_Settings_LogViewer_LevelInformation,
-        LogLevel.Warning => Resources.Web_Settings_LogViewer_LevelWarning,
-        LogLevel.Error => Resources.Web_Settings_LogViewer_LevelError,
-        LogLevel.Critical => Resources.Web_Settings_LogViewer_LevelCritical,
-        _ => level.ToString()
-    };
 
     public async ValueTask DisposeAsync()
     {

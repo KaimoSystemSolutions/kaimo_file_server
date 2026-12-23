@@ -1,3 +1,4 @@
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.Samba;
 
 namespace Kaimo_File_Server.SmbBridge.Services;
@@ -24,7 +25,7 @@ public sealed class SambaEventReceiptCleanupService(
                     DateTime.UtcNow.AddDays(-retentionDays), stoppingToken);
                 if (deleted > 0)
                     logger.LogInformation(
-                        "Removed {Count} expired Samba lifecycle event receipts.",
+                        LogEvents.BridgeEventReceiptsPruned, LogMessages.BridgeEventReceiptsPruned,
                         deleted);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

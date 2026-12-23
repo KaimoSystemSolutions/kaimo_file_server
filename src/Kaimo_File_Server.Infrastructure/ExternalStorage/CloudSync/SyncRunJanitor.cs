@@ -1,3 +1,4 @@
+using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
@@ -46,7 +47,7 @@ public sealed class SyncRunJanitor(
             ? await DeleteAllAsync(cutoff => runs.DeleteRunsBeforeAsync(cutoff, batchSize, cancellationToken), now.AddDays(-runDays))
             : 0;
         if (items + expiredRuns > 0)
-            logger.LogInformation("Sync history cleanup removed {Items} change rows and {Runs} runs.", items, expiredRuns);
+            logger.LogInformation(LogEvents.SyncHistoryPruned, LogMessages.SyncHistoryPruned, items, expiredRuns);
     }
 
     private async Task<int> DeleteAllAsync(Func<DateTime, Task<int>> deleteBatch, DateTime cutoff)

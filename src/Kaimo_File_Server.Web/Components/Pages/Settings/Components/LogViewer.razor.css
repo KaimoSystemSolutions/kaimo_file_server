@@ -64,18 +64,28 @@
 /* Only the ↻ glyph turns white in dark mode; the button surface is unchanged. */
 :root[data-theme="dark"] .log-refresh { color: var(--text-primary); }
 
-/* Source chips, level dropdown, date and search share one control height. */
+/* Source chips, date, search and the filter button share one control height. */
 .log-source-chip,
-.log-viewer-filters .edit-input,
-.log-viewer-filters .multi-select-display {
+.log-filter-toggle,
+.log-viewer-filters .edit-input {
     box-sizing: border-box;
     height: 36px;
 }
 
-/* Level filter reuses the design-system .multi-select dropdown; just give it a
-   sensible closed width inside the filter row. */
-.log-level-filter .multi-select {
-    min-width: 200px;
+/* Opens the filter panel. Wide enough for "Filter (n)", so the first pick does not resize the search. */
+.log-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 108px;
+    flex-shrink: 0;
+    gap: var(--space-2);
+}
+
+.log-filter-toggle--open {
+    border-color: var(--accent-border);
+    background: var(--accent-subtle);
+    color: var(--accent-strong);
 }
 
 /* Filter blocks */
@@ -94,8 +104,21 @@
     min-width: 200px;
 }
 
+/* Search and exclude always share a row of their own; the search gets the larger part.
+   They stack only where both no longer fit. */
+.log-text-filters {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 16px 20px;
+}
+
 .log-search-filter {
-    flex: 1 1 240px;
+    flex: 2 1 320px;
+}
+
+.log-exclude-filter {
+    flex: 1 1 280px;
 }
 
 .log-filter-label {
@@ -110,7 +133,8 @@
     gap: 6px;
 }
 
-.log-exclude-controls {
+.log-exclude-controls,
+.log-search-controls {
     display: flex;
     gap: 8px;
 }
@@ -192,6 +216,25 @@
         background: var(--bg-hover);
         color: var(--text-primary);
     }
+
+/* The open filter panel sits right of the list. Where that would leave too little width it
+   wraps above the list (wrap-reverse): below a full-height list nobody would find it. */
+.log-viewer-body--panel {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: flex-end;
+    gap: var(--space-4);
+}
+
+    .log-viewer-body--panel ::deep .log-filter-panel {
+        flex: 1 0 280px;
+    }
+
+.log-viewer-results {
+    flex: 999 1 480px;
+    min-width: 0;
+    container-type: inline-size;
+}
 
 /* Result summary + list */
 
@@ -323,6 +366,8 @@
 
 .log-level {
     justify-self: start;
+    box-sizing: border-box;
+    max-width: 100%;
     padding: 1px 7px;
     border-radius: var(--radius-control);
     font-size: 10px;
@@ -390,11 +435,17 @@
         word-break: break-word;
     }
 
-@media (max-width: 720px) {
-    .log-table { --log-grid: 96px 58px minmax(0, 1fr) 22px; }
+/* A narrow list, on a phone or beside the panel, keeps its width for the message;
+   everything dropped here is in the expanded row. */
+@container (max-width: 700px) {
+    .log-table { --log-grid: 96px 84px minmax(0, 1fr) 22px; }
     .log-table-head span:nth-child(3),
     .log-row-summary .log-source,
     .log-table-head span:nth-child(4),
     .log-row-summary .log-category { display: none; }
     .log-date { display: none; }
+}
+
+@container (max-width: 480px) {
+    .log-table { --log-grid: 96px 58px minmax(0, 1fr) 22px; }
 }

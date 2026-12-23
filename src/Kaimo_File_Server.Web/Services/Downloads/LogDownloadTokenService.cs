@@ -59,7 +59,11 @@ public sealed class LogDownloadTokenService
             excludedPrefixes,
             query.Levels?.Distinct().ToArray(),
             query.DateZoneId is { Length: <= 64 } zone ? zone : null,
-            query.UtcDateTo);
+            query.UtcDateTo,
+            // Object type and run at most: the viewer sets nothing else.
+            query.Context?.Where(pair => pair.Key.Length <= 64 && pair.Value.Length <= 64).Take(4).ToDictionary(),
+            query.Areas?.Distinct().ToArray(),
+            query.IncludeBackground);
         var expiresAt = now + Lifetime;
         var payload = new Payload(
             safeQuery, userId, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)), expiresAt);

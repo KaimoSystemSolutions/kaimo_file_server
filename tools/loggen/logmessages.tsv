@@ -1,4 +1,4 @@
-# Name	EventId	Message (English, named {placeholders})
+# Name	EventId	Message (English, named {placeholders})	[routine = background noise, shown only in the viewer's debug mode]
 # ============================ Smb (4000-4999) ============================
 # -- server lifecycle 4000-4099 --
 SmbAlreadyRunning	4001	SMB server already running, start skipped.
@@ -41,6 +41,13 @@ SmbServiceStopFailed	4502	SMB service stop failed.
 SmbProtocolConfig	4601	SMB protocol {MinVersion}..{MaxVersion}, Signing={Signing}, Encryption={Encryption}, WsDiscovery={WsDiscovery}, Audit={Audit}, ServerGuid={ServerGuid}
 SmbProtocolLoadFailed	4602	Could not load SMB protocol settings, using defaults.
 SmbServerGuidLoadFailed	4603	Could not load SMB server GUID, using a random one.
+# -- bridge control plane 4700-4799 --
+BridgeProtocolSettingsRead	4701	GetProtocolSettings -> min={Min} max={Max} signing={Sign} encrypt={Enc} enabled={Enabled} wsdd={Wsdd} audit={Audit} log={LogLevel} lockout={Lockout}/{Attempts}/{Minutes} hostsAllow={HostsAllow} cacheReset={CacheReset}	routine
+BridgeSharesListed	4702	ListShares -> {Count} enabled shares.	routine
+BridgeNtHashPageRequested	4703	NT-hash export page requested by control-plane client {ClientId}: offset {Offset}, page size {PageSize}.	routine
+BridgeNtHashPageCompleted	4704	NT-hash export page completed for control-plane client {ClientId}: {Count} active users, {RejectedCount} rejected rows, has more {HasMore}.	routine
+BridgeEventReceiptsPruned	4705	Removed {Count} expired Samba lifecycle event receipts.	routine
+BridgeSnapshotCacheSwept	4706	Snapshot cache sweep: evicted {Ttl} by TTL (> {Hours:0.#}h), {Size} by size cap ({Cap} B/share), {Legacy} legacy roots, {Orphan} orphan share roots.	routine
 # ============================ Core (1000-1999) ============================
 # -- FileService 1000-1099 --
 FileVersionSnapshotFailed	1001	Versioning failed while closing {Path}.
@@ -57,6 +64,8 @@ StorageCreatedTimeNotStored	2002	Creation time of {Path} not stored: the file sy
 # -- database init 2200-2299 --
 DatabaseReady	2201	Database ready.
 DatabaseNotReadyRetry	2202	Database not ready, retrying in 3s ({RemainingAttempts} attempts left).
+DatabaseOwnerAwaited	2203	Waiting for the database owner (Host): {Reason}.	routine
+DatabaseReachableAwaited	2204	Waiting for the database to become reachable: {Message}	routine
 # -- dynamic log-level config 2300-2399 --
 LogLevelApplied	2301	Global log level set to {Level}.
 LogLevelReloadFailed	2302	Failed to reload the global log level from the config store.
@@ -82,8 +91,14 @@ CloudAccessMountRebased	2402	Virtual share mount(s) in share {ShareId} moved fro
 # -- run lifecycle 2500-2599 (one start + one finish line per run, inside its LogCorrelation) --
 SyncRunStarted	2501	Sync {Sync} started: {Mode} between {LocalPath} and {Connection}:{RemotePath}.
 SyncRunFinished	2502	Sync {Sync} finished as {Status} after {DurationMs} ms: {Created} created, {Changed} changed, {Deleted} deleted, {Failures} failed, {BytesDownloaded} bytes downloaded, {BytesUploaded} bytes uploaded.
+SyncRunFailed	2503	Sync {Sync} failed ({ErrorCode}).
 BackupRunStarted	2511	Backup run ({Operation}) started for {Target}.
 BackupRunFinished	2512	Backup run ({Operation}) for {Target} finished as {Status} after {DurationMs} ms.
+# -- housekeeping of internal records 2600-2699 (never of user data: that stays visible) --
+ClientSyncRetentionPruned	2601	Client-sync retention pruned {ChangeLog} change-log entries, {Receipts} request receipts, {RefreshTokens} expired refresh tokens, {RevokedWebTokens} expired web-token revocations.	routine
+SyncHistoryPruned	2602	Sync history cleanup removed {Items} change rows and {Runs} runs.	routine
+KnownHostsPruned	2603	Removed {Count} unreferenced managed SSH known_hosts file(s)	routine
+BackupRunHistoryPruned	2604	Removed {Count} backup runs older than {Days} days.	routine
 # ============================ Host (6000-6999) ============================
 # -- data service reconciler 6100-6199 --
 ReconcilerStarted	6101	Data service reconciler started ({Count} services).
