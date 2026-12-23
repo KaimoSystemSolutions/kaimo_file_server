@@ -116,6 +116,14 @@ erDiagram
 
 See [REST API v1](../external-access/rest-api.md).
 
+## Audit log
+
+| Entity | Table | Notes |
+|---|---|---|
+| `AuditEntry` | `audit_entries` | Who did what to which object; names are snapshots, no foreign keys |
+
+See [Audit log](storage-and-persistence.md#audit-log).
+
 ## Notifications
 
 | Entity | Table | Notes |

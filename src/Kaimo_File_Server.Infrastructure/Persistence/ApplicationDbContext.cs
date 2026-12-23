@@ -87,6 +87,7 @@ namespace Kaimo_File_Server.Infrastructure.Persistence
             ConfigureStorageConnections(modelBuilder);
             ConfigureSyncDefinitions(modelBuilder);
             ConfigureSyncRuns(modelBuilder);
+            ConfigureAudit(modelBuilder);
             ConfigureClientApi(modelBuilder);
             ConfigureMail(modelBuilder);
             ConfigureSearchIndex(modelBuilder);

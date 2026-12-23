@@ -300,6 +300,21 @@
   <data name="BackupRunHistoryPruned" xml:space="preserve">
     <value>Removed {Count} backup runs older than {Days} days.</value>
   </data>
+  <data name="AuditLogPruned" xml:space="preserve">
+    <value>Removed {Count} audit log entries older than {Days} days.</value>
+  </data>
+  <data name="AuditRetentionFailed" xml:space="preserve">
+    <value>Audit log retention failed; the next run tries again.</value>
+  </data>
+  <data name="AuditWriteFailed" xml:space="preserve">
+    <value>Writing the audit log failed, {Count} entries are kept in memory and retried.</value>
+  </data>
+  <data name="AuditEntriesDropped" xml:space="preserve">
+    <value>{Count} audit log entries were dropped because the queue was full.</value>
+  </data>
+  <data name="AuditEntriesLost" xml:space="preserve">
+    <value>{Count} audit log entries could not be written before the shutdown and are lost.</value>
+  </data>
   <data name="ReconcilerStarted" xml:space="preserve">
     <value>Data service reconciler started ({Count} services).</value>
   </data>

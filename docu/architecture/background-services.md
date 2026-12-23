@@ -29,6 +29,7 @@ mapping.
 | `NotificationDispatcherService` | **Single owner** of mail delivery. Leases `notification_events`, applies mail rules, renders and sends via SMTP, retries with backoff, prunes old rows |
 | `RecycleBinJanitorService` | **Single owner** of recycle-bin purges. Two minutes after start, then hourly, enforces the retention and maximum size of every recycle bin (see [Storage and persistence](storage-and-persistence.md#limits)). Does nothing in the read-only demo |
 | `ClientSyncRetentionService` | Every 6 h, prunes `file_change_log`, `client_request_receipts` and expired refresh tokens |
+| `AuditRetentionService` | **Single owner** of audit log deletion. Ten minutes after start and then daily at 03:00 server time, deletes entries older than `audit.retentionDays` (default 365, 0 = never) in batches. Does nothing in the read-only demo |
 | `CloudSyncSchedulerService` | Evaluates enabled sync schedules and enqueues due syncs; woken immediately when a sync definition changes |
 | `CloudSyncJobRunner` | Background job queue that executes manual and scheduled syncs off the request thread and reports progress |
 | `LegacyCloudSyncMigrationHostedService` | Once at startup, imports sync definitions stored in the legacy share-embedded format before scheduled sync work begins |
@@ -49,6 +50,7 @@ mapping.
 | Service | Purpose |
 |---|---|
 | `LoggingLevelReloader` (via `AddDynamicLogLevel`) | Polls the global log level from the database every 15 s and applies it live |
+| `AuditLog` (`IAuditLog`) | Stores recorded audit entries in batches; callers only enqueue. A failed batch is retried after 10 s, the queue is written once more on shutdown. See [Audit log](storage-and-persistence.md#audit-log) |
 | Log archive writer (via `AddLogArchive`) | Writes structured log entries to `/data/kaimo-logs/<source>/` with rotation and retention |
 
 ### Samba container

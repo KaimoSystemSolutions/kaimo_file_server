@@ -47,6 +47,7 @@ Tables by area:
 | Sharing | `share_links` |
 | SMB integration | `samba_lifecycle_event_receipts` |
 | Notifications | `notification_events`, `mail_rules`, `mail_templates`, `mail_deliveries` |
+| Audit log | `audit_entries` |
 | Configuration | `config_settings` |
 
 `config_settings` is a key/value store shared by all processes. It holds desired state (for example
@@ -218,6 +219,28 @@ Consumers:
 | `SearchIndexingService` | Web | Tails the log from a persisted per-engine cursor and writes the selected search index |
 | `SyncApiController` | Web | `GET /api/v1/sync/{shareId}/changes?since=N` and the long-poll wait endpoint |
 | `ClientSyncRetentionService` | Web | Prunes rows older than the retention window |
+
+## Audit log
+
+`audit_entries` (`AuditEntry`, `src/Kaimo_File_Server.Core/Domain/Auditing/AuditEntities.cs`) records who
+did what to which object: time, actor, channel, action, target, values before and after, and the run ID
+of a sync or backup run if one caused it.
+
+- Names of actor and target are stored as they were at the time of the event and there are no foreign
+  keys, so an entry stays readable after its user or object is deleted.
+- `AuditAction` and `AuditTargetType` are stored as numbers: values are only appended, never renumbered.
+  Each needs a `Web_Audit_Action_*` or `Web_Audit_Target_*` text in both language files.
+- `IAuditLog.Record` only puts the entry into a bounded in-memory queue (10,000 entries); it neither
+  waits nor throws. The writer of each process stores the queue in batches of up to 500. Entries are lost
+  if the process is killed before they are stored or if the queue overflows during a database outage; the
+  overflow is reported in the system log (event 2702).
+- If a COMMIT succeeds but its acknowledgement is lost, the retry stores the batch a second time.
+- The only index is on time and ID. Actor and target are matched by a part of their name, which reads the
+  selected period (about 0.3 s for one million entries).
+- Entries are never updated. They are deleted only by `AuditRetentionService` when they are older than the
+  configured number of days.
+
+At present only changes of the audit retention itself are recorded.
 
 ## Application data
 

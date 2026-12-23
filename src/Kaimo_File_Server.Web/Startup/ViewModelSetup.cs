@@ -23,6 +23,7 @@ internal static class ViewModelSetup
         builder.Services.AddScoped<SettingsViewModel>();
         builder.Services.AddSingleton<Kaimo_File_Server.Infrastructure.Logging.LogObjectCatalog>();
         builder.Services.AddScoped<LogViewerViewModel>();
+        builder.Services.AddScoped<AuditLogViewModel>();
         builder.Services.AddScoped<ClientConnectionInfo>();
         builder.Services.AddScoped<LoginViewModel>();
         builder.Services.AddScoped<ShareBrowserViewModel>();

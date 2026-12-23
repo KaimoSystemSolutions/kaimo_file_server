@@ -18,7 +18,8 @@ namespace Kaimo_File_Server.Web.Components.Search;
 /// visible; otherwise the user must hold ANY of the flagged management permissions
 /// (checked via <see cref="IManagementAuthService.HasAnyPermissionAsync"/>, which
 /// honors scoped assignments too; for <see cref="GlobalOnly"/> destinations against the
-/// global mask, because their page checks the bits at global scope only). It mirrors the per-page/per-tab gates so search never reveals a
+/// global mask, because their page checks the bits at global scope only). With
+/// <see cref="GlobalAdminOnly"/> the user must be a Global admin instead. It mirrors the per-page/per-tab gates so search never reveals a
 /// destination the user cannot open.</para>
 /// </summary>
 public sealed record SearchDestination(
@@ -27,7 +28,8 @@ public sealed record SearchDestination(
     string Url,
     string Icon,
     ManagementPermission? RequiredAny,
-    bool GlobalOnly = false)
+    bool GlobalOnly = false,
+    bool GlobalAdminOnly = false)
 {
     public string Title => Resources.ResourceManager.GetString(TitleKey) ?? TitleKey;
 
@@ -167,6 +169,9 @@ public static class SearchDestinations
         Global("Web_Settings_Tab_Logging",
             ["logging", "logs", "protokoll", "protokollierung", "log level"],
             "/settings?tab=logging", "gear.svg", LoggingGate),
+        Global("Web_Settings_Tab_AuditLog",
+            ["audit", "audit log", "audit-log", "audit trail", "who did what", "wer hat was", "nachverfolgung"],
+            "/settings?tab=auditlog", "eye.svg", ManagementPermission.FullAdmin) with { GlobalAdminOnly = true },
         Global("Web_Settings_Tab_Fileservices",
             ["file services", "dateidienste", "datendienste", "smb", "samba", "nfs", "ftp"],
             "/settings?tab=dataservices", "archive.svg", ManagementPermission.ManageDataServices),
@@ -220,6 +225,11 @@ public static class SearchDestinations
             ct.ThrowIfCancellationRequested();
             if (d.RequiredAny is not { } gate)
                 allowed.Add(d);
+            else if (d.GlobalAdminOnly)
+            {
+                if (await mgmt.HasGlobalPermissionAsync(user, ManagementPermission.FullAdmin))
+                    allowed.Add(d);
+            }
             else if (d.GlobalOnly)
             {
                 globalMask ??= await mgmt.GetEffectivePermissionsAtAsync(user, ScopeType.Global, Guid.Empty);

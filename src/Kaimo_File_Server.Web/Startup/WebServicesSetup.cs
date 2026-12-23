@@ -114,6 +114,7 @@ internal static class WebServicesSetup
         // Sync change history retention (same single owner as the recycle-bin janitor).
         builder.Services.AddScoped<Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync.SyncRunJanitor>();
         builder.Services.AddHostedService<Kaimo_File_Server.Infrastructure.ExternalStorage.CloudSync.SyncRunJanitorService>();
+        builder.Services.AddHostedService<Kaimo_File_Server.Infrastructure.Auditing.AuditRetentionService>();
         // Turns outbox notification events into mails and sends them. Single-owner like the indexer:
         // every process publishes, only the web host (which can decrypt the SMTP password) dispatches.
         builder.Services.AddSingleton<Kaimo_File_Server.Infrastructure.Notifications.ISmtpMailSender,
@@ -125,6 +126,7 @@ internal static class WebServicesSetup
         builder.Services.AddSingleton<CloudAccessDownloadTicketStore>();
         builder.Services.AddSingleton<FileDownloadTicketStore>();
         builder.Services.AddSingleton<ZipDownloadTicketStore>();
+        builder.Services.AddSingleton<AuditDownloadTicketStore>();
         builder.Services.AddSingleton<PublicDownloadTicketStore>();
         builder.Services.AddSingleton<LinkAccessNotificationGate>();
         builder.Services.AddScoped<PublicShareAccessPolicy>();

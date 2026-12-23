@@ -2851,6 +2851,222 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Audit log retention changed.
+        /// </summary>
+        public static string Web_Audit_Action_AuditRetentionChanged {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_AuditRetentionChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Server.
+        /// </summary>
+        public static string Web_Audit_Actor_System {
+            get {
+                return ResourceManager.GetString("Web_Audit_Actor_System", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Action.
+        /// </summary>
+        public static string Web_Audit_Col_Action {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_Action", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to User.
+        /// </summary>
+        public static string Web_Audit_Col_Actor {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_Actor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to After.
+        /// </summary>
+        public static string Web_Audit_Col_After {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_After", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Before.
+        /// </summary>
+        public static string Web_Audit_Col_Before {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_Before", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Channel.
+        /// </summary>
+        public static string Web_Audit_Col_Channel {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_Channel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Target.
+        /// </summary>
+        public static string Web_Audit_Col_Target {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_Target", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Time.
+        /// </summary>
+        public static string Web_Audit_Col_Time {
+            get {
+                return ResourceManager.GetString("Web_Audit_Col_Time", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Who changed what, when and through which channel. Entries cannot be edited or deleted; they disappear only when the retention period ends. Only global administrators see this page..
+        /// </summary>
+        public static string Web_Audit_Description {
+            get {
+                return ResourceManager.GetString("Web_Audit_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No entries for these filters..
+        /// </summary>
+        public static string Web_Audit_Empty {
+            get {
+                return ResourceManager.GetString("Web_Audit_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export CSV.
+        /// </summary>
+        public static string Web_Audit_Export_Csv {
+            get {
+                return ResourceManager.GetString("Web_Audit_Export_Csv", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export JSONL.
+        /// </summary>
+        public static string Web_Audit_Export_JsonLines {
+            get {
+                return ResourceManager.GetString("Web_Audit_Export_JsonLines", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exports all entries that match the filters.
+        /// </summary>
+        public static string Web_Audit_Export_Title {
+            get {
+                return ResourceManager.GetString("Web_Audit_Export_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All actions.
+        /// </summary>
+        public static string Web_Audit_Filter_AllActions {
+            get {
+                return ResourceManager.GetString("Web_Audit_Filter_AllActions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Part of the name.
+        /// </summary>
+        public static string Web_Audit_Filter_Placeholder {
+            get {
+                return ResourceManager.GetString("Web_Audit_Filter_Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The audit log could not be loaded..
+        /// </summary>
+        public static string Web_Audit_LoadFailed {
+            get {
+                return ResourceManager.GetString("Web_Audit_LoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep entries for (days).
+        /// </summary>
+        public static string Web_Audit_Retention_Days {
+            get {
+                return ResourceManager.GetString("Web_Audit_Retention_Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Older entries are deleted automatically every night. The audit log contains personal data such as user names and file paths, so keep it only as long as you need it..
+        /// </summary>
+        public static string Web_Audit_Retention_Description {
+            get {
+                return ResourceManager.GetString("Web_Audit_Retention_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 0 keeps all entries without a time limit..
+        /// </summary>
+        public static string Web_Audit_Retention_Hint {
+            get {
+                return ResourceManager.GetString("Web_Audit_Retention_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The retention must be between 0 and {0} days..
+        /// </summary>
+        public static string Web_Audit_Retention_Range {
+            get {
+                return ResourceManager.GetString("Web_Audit_Retention_Range", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Retention.
+        /// </summary>
+        public static string Web_Audit_Retention_Title {
+            get {
+                return ResourceManager.GetString("Web_Audit_Retention_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audit log entries older than {0} days are permanently deleted at the next nightly cleanup..
+        /// </summary>
+        public static string Web_Audit_Retention_Warning {
+            get {
+                return ResourceManager.GetString("Web_Audit_Retention_Warning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Setting.
+        /// </summary>
+        public static string Web_Audit_Target_Setting {
+            get {
+                return ResourceManager.GetString("Web_Audit_Target_Setting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Show {0} errors.
         /// </summary>
         public static string Web_Backup_Activity_CheckErrors {
@@ -23025,6 +23241,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Settings_Tab_AccessRestrictions {
             get {
                 return ResourceManager.GetString("Web_Settings_Tab_AccessRestrictions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audit log.
+        /// </summary>
+        public static string Web_Settings_Tab_AuditLog {
+            get {
+                return ResourceManager.GetString("Web_Settings_Tab_AuditLog", resourceCulture);
             }
         }
         

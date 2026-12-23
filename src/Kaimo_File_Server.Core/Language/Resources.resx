@@ -9129,4 +9129,79 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Perm_ManageSearchExclusions" xml:space="preserve">
     <value>Hide items from everyone’s search</value>
   </data>
+  <data name="Web_Settings_Tab_AuditLog" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
+  <data name="Web_Audit_Description" xml:space="preserve">
+    <value>Who changed what, when and through which channel. Entries cannot be edited or deleted; they disappear only when the retention period ends. Only global administrators see this page.</value>
+  </data>
+  <data name="Web_Audit_Export_Csv" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="Web_Audit_Export_JsonLines" xml:space="preserve">
+    <value>Export JSONL</value>
+  </data>
+  <data name="Web_Audit_Export_Title" xml:space="preserve">
+    <value>Exports all entries that match the filters</value>
+  </data>
+  <data name="Web_Audit_Filter_Placeholder" xml:space="preserve">
+    <value>Part of the name</value>
+  </data>
+  <data name="Web_Audit_Filter_AllActions" xml:space="preserve">
+    <value>All actions</value>
+  </data>
+  <data name="Web_Audit_Empty" xml:space="preserve">
+    <value>No entries for these filters.</value>
+  </data>
+  <data name="Web_Audit_LoadFailed" xml:space="preserve">
+    <value>The audit log could not be loaded.</value>
+  </data>
+  <data name="Web_Audit_Col_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Web_Audit_Col_Actor" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Web_Audit_Col_Channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Web_Audit_Col_Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Web_Audit_Col_Target" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="Web_Audit_Col_Before" xml:space="preserve">
+    <value>Before</value>
+  </data>
+  <data name="Web_Audit_Col_After" xml:space="preserve">
+    <value>After</value>
+  </data>
+  <data name="Web_Audit_Actor_System" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Web_Audit_Retention_Title" xml:space="preserve">
+    <value>Retention</value>
+  </data>
+  <data name="Web_Audit_Retention_Description" xml:space="preserve">
+    <value>Older entries are deleted automatically every night. The audit log contains personal data such as user names and file paths, so keep it only as long as you need it.</value>
+  </data>
+  <data name="Web_Audit_Retention_Days" xml:space="preserve">
+    <value>Keep entries for (days)</value>
+  </data>
+  <data name="Web_Audit_Retention_Hint" xml:space="preserve">
+    <value>0 keeps all entries without a time limit.</value>
+  </data>
+  <data name="Web_Audit_Retention_Range" xml:space="preserve">
+    <value>The retention must be between 0 and {0} days.</value>
+  </data>
+  <data name="Web_Audit_Retention_Warning" xml:space="preserve">
+    <value>Audit log entries older than {0} days are permanently deleted at the next nightly cleanup.</value>
+  </data>
+  <data name="Web_Audit_Action_AuditRetentionChanged" xml:space="preserve">
+    <value>Audit log retention changed</value>
+  </data>
+  <data name="Web_Audit_Target_Setting" xml:space="preserve">
+    <value>Setting</value>
+  </data>
 </root>

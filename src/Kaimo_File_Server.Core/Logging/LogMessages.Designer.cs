@@ -765,6 +765,51 @@ namespace Kaimo_File_Server.Core.Logging {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Removed {Count} audit log entries older than {Days} days..
+        /// </summary>
+        public static string AuditLogPruned {
+            get {
+                return ResourceManager.GetString("AuditLogPruned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Audit log retention failed; the next run tries again..
+        /// </summary>
+        public static string AuditRetentionFailed {
+            get {
+                return ResourceManager.GetString("AuditRetentionFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Writing the audit log failed, {Count} entries are kept in memory and retried..
+        /// </summary>
+        public static string AuditWriteFailed {
+            get {
+                return ResourceManager.GetString("AuditWriteFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {Count} audit log entries were dropped because the queue was full..
+        /// </summary>
+        public static string AuditEntriesDropped {
+            get {
+                return ResourceManager.GetString("AuditEntriesDropped", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {Count} audit log entries could not be written before the shutdown and are lost..
+        /// </summary>
+        public static string AuditEntriesLost {
+            get {
+                return ResourceManager.GetString("AuditEntriesLost", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Data service reconciler started ({Count} services)..
         /// </summary>
         public static string ReconcilerStarted {

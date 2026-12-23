@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217184248_SearchExclusionsUnique";
+    public override string LastMigrationId => "20261223184930_AuditLog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,60 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Kaimo_File_Server.Core.Domain.Auditing.AuditEntry", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("Action")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ActorName")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid?>("ActorUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("After")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<DateTime>("AtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Before")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<int?>("Channel")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("CorrelationId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TargetId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("TargetName")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<int>("TargetType")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AtUtc", "Id");
+
+                b.ToTable("audit_entries");
+            });
 
         modelBuilder.Entity("Kaimo_File_Server.Core.Domain.Backup.BackupJob", b =>
             {

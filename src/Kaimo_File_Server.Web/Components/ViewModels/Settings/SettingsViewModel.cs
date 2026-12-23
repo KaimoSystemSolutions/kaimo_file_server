@@ -130,6 +130,9 @@ public partial class SettingsViewModel
     /// <summary>May configure the SMTP gateway for notification mails.</summary>
     public bool CanManageMailServer { get; private set; }
 
+    /// <summary>Global admin: may read the audit log and set its retention.</summary>
+    public bool CanViewAuditLog { get; private set; }
+
     /// <summary>True if the user may access the settings page at all.</summary>
     public bool CanAccessPage => CanManageSettings || CanManageDataServices || CanManageCertificates || CanViewLogs || CanManageBackups || CanManageClientDevices || CanManageMailServer;
 
@@ -257,6 +260,7 @@ public partial class SettingsViewModel
             CanManageBackups = false;
             CanManageClientDevices = false;
             CanManageMailServer = false;
+            CanViewAuditLog = false;
             return;
         }
 
@@ -271,6 +275,9 @@ public partial class SettingsViewModel
         CanManageBackups = permissions.HasFlag(ManagementPermission.ManageBackups);
         CanManageClientDevices = permissions.HasFlag(ManagementPermission.ManageClientDevices);
         CanManageMailServer = permissions.HasFlag(ManagementPermission.ManageMailServer);
+        // The mask adds up several roles; a Global admin holds all of it through one.
+        CanViewAuditLog = permissions.HasFlag(ManagementPermission.FullAdmin)
+                          && await _mgmtAuth.HasGlobalPermissionAsync(actor, ManagementPermission.FullAdmin);
     }
 
     private async Task<UserContext?> BuildActorContextAsync()

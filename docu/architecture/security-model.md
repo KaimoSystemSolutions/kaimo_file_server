@@ -282,6 +282,21 @@ with the password alone (a deliberate decision, documented as residual risk in t
   assign the system-wide admin role (`RoleAssignmentService.CanAddGroupMembersAsync`). Removing members
   is not restricted by this rule.
 
+### Audit log access
+
+The audit log (Settings, *Audit log*) is reserved for Global admins, meaning users who hold the complete
+`FullAdmin` permission set through one global role. `ManageSystemSettings` or `ViewSystemLogs` is not
+enough, neither to read or export it nor to change its retention, so a delegated administrator cannot
+shorten how long their own actions are kept. The right is checked on every load and save, and again when
+an export link is used; export links work once and expire after five minutes. The user interface offers no
+way to edit or delete entries, and a change of the retention is recorded itself. This does not protect the
+log from anyone with direct access to the database, nor from holders of the global `ManageBackups` right:
+they can create and download a database backup, which contains `audit_entries` like every other table.
+Grant that right only to users who may read the audit log.
+
+The log contains personal data (user names, paths). The retention defaults to 365 days. The read-only demo
+records nothing and refuses the export.
+
 ## Secrets and key material
 
 | Secret | Source | Used by | Protection |

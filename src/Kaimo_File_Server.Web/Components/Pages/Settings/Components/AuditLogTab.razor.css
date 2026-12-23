@@ -1,0 +1,82 @@
+/* Locked until the stored retention is loaded. */
+#audit-retention:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.audit-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.audit-heading-text {
+    flex: 1 1 320px;
+}
+
+.audit-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.audit-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+    .audit-filters .form-group {
+        margin-bottom: 0;
+    }
+
+/* Native calendar picker icon follows color-scheme; without it the icon stays black on the dark surface. */
+:root[data-theme="dark"] .audit-date { color-scheme: dark; }
+
+.audit-nowrap {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Without a floor the table squeezes the text to a few letters per line on narrow panes. */
+.audit-text {
+    min-width: 160px;
+}
+
+.audit-actor {
+    display: block;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* Paths and values can be long: three lines, the full text is the tooltip. */
+.audit-value {
+    display: -webkit-box;
+    max-width: 320px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.audit-target-type {
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+}
+
+.audit-pager {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    font-size: 12px;
+    color: var(--text-tertiary);
+}

@@ -97,6 +97,7 @@ public partial class Settings
     private bool IsTabPermitted(SettingsTab tab) => tab switch
     {
         SettingsTab.Logging => VM.CanManageSettings || VM.CanViewLogs,
+        SettingsTab.AuditLog => VM.CanViewAuditLog,
         SettingsTab.DataServices or SettingsTab.ServiceAccess => VM.CanManageDataServices,
         SettingsTab.Certificate => VM.CanManageCertificates,
         SettingsTab.Backup => VM.CanManageBackups,
@@ -193,5 +194,6 @@ internal enum SettingsTab
     Versioning,
     LoginProtection,
     SecondFactor,
-    ServiceAccess
+    ServiceAccess,
+    AuditLog
 }

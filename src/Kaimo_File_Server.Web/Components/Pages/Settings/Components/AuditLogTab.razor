@@ -1,0 +1,168 @@
+@using Kaimo_File_Server.Core.Domain.Auditing
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Security
+@using Kaimo_File_Server.Infrastructure.Auditing
+@using Kaimo_File_Server.Web.DynamicHelpers
+@using Kaimo_File_Server.Web.Services.Downloads
+@inherits AppComponentBase
+@inject AuditLogViewModel VM
+@inject DateFormatService DateFmt
+@inject NavigationManager Nav
+
+@*
+    Settings tab of the audit log, for Global admins only: how long entries are kept, then the
+    entries with their filters and the export of everything the filters match. Entries cannot be
+    changed or deleted here; they leave the log only through the retention.
+*@
+
+@if (!_initialized)
+{
+    <p class="settings-description">@R("Web_Common_Loading")</p>
+}
+else if (!VM.IsAuthorized && VM.ErrorMessage is null)
+{
+    <div class="error-banner">@R("Web_Error_NoPermission")</div>
+}
+else
+{
+    @if (VM.ErrorMessage is not null) { <div class="error-banner" role="alert">@VM.ErrorMessage</div> }
+
+    <div class="detail-section">
+        <span class="detail-label">@R("Web_Audit_Retention_Title")</span>
+        <p class="settings-description">@R("Web_Audit_Retention_Description")</p>
+        <div class="settings-row">
+            <label class="settings-field-label" for="audit-retention">@R("Web_Audit_Retention_Days") <UnsavedMark Mark="@VM.RetentionBaseline.Mark(days => days)" /></label>
+            <input id="audit-retention" type="number" min="0" max="@AuditRetentionService.MaxDays" class="edit-input settings-number" disabled="@(!VM.RetentionLoaded)"
+                   aria-describedby="audit-retention-hint" @bind="VM.RetentionDays" @bind:event="oninput" />
+        </div>
+        <p id="audit-retention-hint" class="settings-hint">@R("Web_Audit_Retention_Hint")</p>
+    </div>
+
+    <div class="detail-section">
+        <div class="audit-heading">
+            <div class="audit-heading-text">
+                <span class="detail-label">@R("Web_Settings_Tab_AuditLog")</span>
+                <p class="settings-description">@R("Web_Audit_Description")</p>
+            </div>
+            <div class="audit-actions">
+                <button type="button" class="btn-secondary audit-export" disabled="@(VM.Entries.Count == 0)" title="@R("Web_Audit_Export_Title")"
+                        @onclick="() => Export(AuditExportFormat.Csv)">@R("Web_Audit_Export_Csv")</button>
+                <button type="button" class="btn-secondary audit-export" disabled="@(VM.Entries.Count == 0)" title="@R("Web_Audit_Export_Title")"
+                        @onclick="() => Export(AuditExportFormat.JsonLines)">@R("Web_Audit_Export_JsonLines")</button>
+                <button type="button" class="btn-icon" disabled="@VM.IsLoading" @onclick="VM.RefreshAsync"
+                        title="@Resources.Web_Settings_LogViewer_Refresh" aria-label="@Resources.Web_Settings_LogViewer_Refresh">
+                    @Assets.SVG("refresh.svg", new SvgOptions(Width: 16, Height: 16))
+                </button>
+            </div>
+        </div>
+
+        <div class="admin-compact audit-filters">
+            <div class="form-group">
+                <label for="audit-from">@Resources.Web_SearchResults_From</label>
+                <input id="audit-from" type="date" class="edit-input audit-date" @bind="VM.From" @bind:after="VM.RefreshAsync" />
+            </div>
+            <div class="form-group">
+                <label for="audit-to">@Resources.Web_SearchResults_To</label>
+                <input id="audit-to" type="date" class="edit-input audit-date" @bind="VM.To" @bind:after="VM.RefreshAsync" />
+            </div>
+            <div class="form-group">
+                <label for="audit-actor">@R("Web_Audit_Col_Actor")</label>
+                <input id="audit-actor" type="search" class="edit-input" maxlength="200" placeholder="@R("Web_Audit_Filter_Placeholder")"
+                       @bind="VM.Actor" @bind:after="VM.RefreshAsync" />
+            </div>
+            <div class="form-group">
+                <label for="audit-target">@R("Web_Audit_Col_Target")</label>
+                <input id="audit-target" type="search" class="edit-input" maxlength="200" placeholder="@R("Web_Audit_Filter_Placeholder")"
+                       @bind="VM.Target" @bind:after="VM.RefreshAsync" />
+            </div>
+            <div class="form-group">
+                <label id="audit-action-label">@R("Web_Audit_Col_Action")</label>
+                <select class="edit-input" aria-labelledby="audit-action-label" @bind="VM.Action" @bind:after="VM.RefreshAsync">
+                    <option value="">@R("Web_Audit_Filter_AllActions")</option>
+                    @foreach (var action in Enum.GetValues<AuditAction>())
+                    {
+                        <option value="@action">@R($"Web_Audit_Action_{action}")</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        @if (VM.Entries.Count == 0)
+        {
+            <div class="empty-state"><p>@R(VM.IsLoading ? "Web_Common_Loading" : "Web_Audit_Empty")</p></div>
+        }
+        else
+        {
+            <div class="data-table-wrap" aria-busy="@(VM.IsLoading ? "true" : "false")">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>@R("Web_Audit_Col_Time")</th>
+                            <th>@R("Web_Audit_Col_Actor")</th>
+                            <th>@R("Web_Audit_Col_Channel")</th>
+                            <th>@R("Web_Audit_Col_Action")</th>
+                            <th>@R("Web_Audit_Col_Target")</th>
+                            <th>@R("Web_Audit_Col_Before")</th>
+                            <th>@R("Web_Audit_Col_After")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in VM.Entries)
+                        {
+                            <tr @key="entry.Id">
+                                <td class="audit-nowrap">@DateFmt.FormatDateTime(entry.AtUtc)</td>
+                                <td><span class="audit-actor" title="@entry.ActorName">@(entry.ActorName ?? R("Web_Audit_Actor_System"))</span></td>
+                                <td class="audit-nowrap">@ChannelLabel(entry.Channel)</td>
+                                <td class="audit-text">@R($"Web_Audit_Action_{entry.Action}")</td>
+                                <td class="audit-text">
+                                    <span class="audit-value" title="@entry.TargetName">@entry.TargetName</span>
+                                    <span class="audit-target-type">@R($"Web_Audit_Target_{entry.TargetType}")</span>
+                                </td>
+                                <td><span class="audit-value" title="@entry.Before">@(entry.Before ?? "–")</span></td>
+                                <td><span class="audit-value" title="@entry.After">@(entry.After ?? "–")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="audit-pager">
+                <button type="button" class="btn-secondary btn-secondary--sm" disabled="@(!VM.HasPreviousPage || VM.IsLoading)"
+                        @onclick="VM.PreviousPageAsync">@Resources.Web_Settings_LogViewer_Prev</button>
+                <span aria-live="polite">@string.Format(Resources.Web_Settings_LogViewer_Page, VM.CurrentPage)</span>
+                <button type="button" class="btn-secondary btn-secondary--sm" disabled="@(!VM.HasNextPage || VM.IsLoading)"
+                        @onclick="VM.NextPageAsync">@Resources.Web_Settings_LogViewer_Next</button>
+            </div>
+        }
+    </div>
+
+    <SaveBanner Dirty="@VM.RetentionBaseline.IsDirty" InvalidText="@VM.RetentionError" Warnings="VM.RetentionWarnings"
+                OnSave="VM.SaveRetentionAsync" OnDiscard="VM.RetentionBaseline.Discard" />
+}
+
+@code {
+    private bool _initialized;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await VM.InitializeAsync(DateFmt.Zone);
+        _initialized = true;
+    }
+
+    private void Export(AuditExportFormat format)
+    {
+        var url = VM.CreateExportUrl(Nav.BaseUri, format);
+        if (url.Length > 0)
+            Nav.NavigateTo(url, forceLoad: true);
+    }
+
+    private static string ChannelLabel(SecurityChannel? channel) => channel switch
+    {
+        null => "–",
+        SecurityChannel.Api => "API",
+        SecurityChannel.WebDav => "WebDAV",
+        SecurityChannel.Smb => "SMB",
+        _ => "Web",
+    };
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

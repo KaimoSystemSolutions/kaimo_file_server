@@ -68,6 +68,11 @@ public static class LogEvents
     public static readonly EventId SyncHistoryPruned = new(2602, nameof(SyncHistoryPruned));
     public static readonly EventId KnownHostsPruned = new(2603, nameof(KnownHostsPruned));
     public static readonly EventId BackupRunHistoryPruned = new(2604, nameof(BackupRunHistoryPruned));
+    public static readonly EventId AuditLogPruned = new(2605, nameof(AuditLogPruned));
+    public static readonly EventId AuditRetentionFailed = new(2606, nameof(AuditRetentionFailed));
+    public static readonly EventId AuditWriteFailed = new(2701, nameof(AuditWriteFailed));
+    public static readonly EventId AuditEntriesDropped = new(2702, nameof(AuditEntriesDropped));
+    public static readonly EventId AuditEntriesLost = new(2703, nameof(AuditEntriesLost));
 
     #endregion
 
@@ -163,6 +168,7 @@ public static class LogEvents
         SyncHistoryPruned.Id,
         KnownHostsPruned.Id,
         BackupRunHistoryPruned.Id,
+        AuditLogPruned.Id,
         BridgeProtocolSettingsRead.Id,
         BridgeSharesListed.Id,
         BridgeNtHashPageRequested.Id,

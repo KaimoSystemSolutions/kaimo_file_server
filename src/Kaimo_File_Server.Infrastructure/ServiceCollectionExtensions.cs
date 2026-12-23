@@ -147,6 +147,11 @@ namespace Kaimo_File_Server.Infrastructure
             services.TryAddSingleton<Time.ServerTimeProvider>();
             services.TryAddSingleton<TimeProvider>(sp => sp.GetRequiredService<Time.ServerTimeProvider>());
             services.AddHostedService<Time.ServerTimeZoneReloader>();
+            // Audit log: every process records, each through its own queue and writer.
+            services.AddSingleton<Auditing.AuditLogStore>();
+            services.AddSingleton<Auditing.AuditLog>();
+            services.AddSingleton<Core.Services.Auditing.IAuditLog>(sp => sp.GetRequiredService<Auditing.AuditLog>());
+            services.AddHostedService(sp => sp.GetRequiredService<Auditing.AuditLog>());
             services.AddSingleton<ILoginThrottle, LoginThrottle>();
             services.AddScoped<AccessRestrictionService>();
             services.AddScoped<ILoginService, CredentialLoginService>();

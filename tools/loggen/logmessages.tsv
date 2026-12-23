@@ -99,6 +99,12 @@ ClientSyncRetentionPruned	2601	Client-sync retention pruned {ChangeLog} change-l
 SyncHistoryPruned	2602	Sync history cleanup removed {Items} change rows and {Runs} runs.	routine
 KnownHostsPruned	2603	Removed {Count} unreferenced managed SSH known_hosts file(s)	routine
 BackupRunHistoryPruned	2604	Removed {Count} backup runs older than {Days} days.	routine
+AuditLogPruned	2605	Removed {Count} audit log entries older than {Days} days.	routine
+AuditRetentionFailed	2606	Audit log retention failed; the next run tries again.
+# -- audit log 2700-2799 (writing the log itself; the audited events are rows in audit_entries, not log lines) --
+AuditWriteFailed	2701	Writing the audit log failed, {Count} entries are kept in memory and retried.
+AuditEntriesDropped	2702	{Count} audit log entries were dropped because the queue was full.
+AuditEntriesLost	2703	{Count} audit log entries could not be written before the shutdown and are lost.
 # ============================ Host (6000-6999) ============================
 # -- data service reconciler 6100-6199 --
 ReconcilerStarted	6101	Data service reconciler started ({Count} services).
