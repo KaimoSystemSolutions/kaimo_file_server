@@ -1,19 +1,22 @@
 {
-  // "Debug Full Stack" (F5) works like Visual Studio's fast mode: docker-compose.debug.yml
-  // keeps the .NET containers idle (Debug build), and the hidden "Launch ..." configurations
-  // start each app under vsdbg inside them, so breakpoints in Program.cs are hit. Ending the
-  // session runs `docker compose down` (postDebugTask of "Launch Host": with stopAll it always
-  // ends with the others, so down runs exactly once).
+  // "Debug Full Stack" (F5) works like Visual Studio's fast mode: the apps are compiled on the
+  // host (Debug, incremental), docker-compose.debug.yml mounts the project folders into idle
+  // runtime containers, and the hidden "Launch ..." configurations start each app from its
+  // publish output under vsdbg, so breakpoints in Program.cs are hit. When a session ends,
+  // its postDebugTask restarts only its own container: VS Code also runs that task when one
+  // app exits or is restarted on its own, and the other sessions must survive that. The
+  // containers stay up for the next F5. Run the task "Stack: down" to stop them.
   //
   // "Attach ..." connects to the app already running as PID 1 in a stack started without the
   // debugger (Ctrl+Shift+B / the CLI command). That stack is a Release build: justMyCode is
   // off so breakpoints bind, but some locals may be optimized away.
   //
-  // Notes: sources were built under /src/src (= the workspace's src/); map "/src" to the bare
-  // ${workspaceFolder}, appending "/src" there mixes separators on Windows. Keep the default
-  // quoteArgs (true): pipeArgs are joined into one command line, and without quotes the
-  // `sh -c` script falls apart (docker exits with code 0). `umask 0002` mirrors the
-  // regular entrypoint of Host and Web.
+  // Notes: "Launch ..." needs no sourceFileMap, the host build stores the host's own paths in
+  // the PDBs. For "Attach ..." the sources were built under /src/src (= the workspace's src/);
+  // map "/src" to the bare ${workspaceFolder}, appending "/src" there mixes separators on
+  // Windows. Keep the default quoteArgs (true): pipeArgs are joined into one command line, and
+  // without quotes the `sh -c` script falls apart (docker exits with code 0). `umask 0002`
+  // mirrors the regular entrypoint of Host and Web.
   "version": "0.2.0",
   "configurations": [
     {
@@ -22,15 +25,14 @@
       "request": "launch",
       "program": "dotnet",
       "args": ["Kaimo_File_Server.Host.dll"],
-      "cwd": "/app",
+      "cwd": "/project/bin/Debug/net11.0/publish",
+      "postDebugTask": "Host: stop (debug)",
       "pipeTransport": {
         "pipeProgram": "docker",
         "pipeArgs": ["exec", "-i", "kaimo_file_server", "sh", "-c", "umask 0002 && exec ${debuggerCommand}"],
         "debuggerPath": "/remote_debugger/vsdbg",
         "pipeCwd": "${workspaceFolder}"
       },
-      "sourceFileMap": { "/src": "${workspaceFolder}" },
-      "postDebugTask": "Stack: down",
       "presentation": { "hidden": true }
     },
     {
@@ -39,14 +41,14 @@
       "request": "launch",
       "program": "dotnet",
       "args": ["Kaimo_File_Server.Web.dll"],
-      "cwd": "/app",
+      "cwd": "/project/bin/Debug/net11.0/publish",
+      "postDebugTask": "Web: stop (debug)",
       "pipeTransport": {
         "pipeProgram": "docker",
         "pipeArgs": ["exec", "-i", "kaimo_file_server_web", "sh", "-c", "umask 0002 && exec ${debuggerCommand}"],
         "debuggerPath": "/remote_debugger/vsdbg",
         "pipeCwd": "${workspaceFolder}"
       },
-      "sourceFileMap": { "/src": "${workspaceFolder}" },
       "presentation": { "hidden": true }
     },
     {
@@ -55,14 +57,14 @@
       "request": "launch",
       "program": "dotnet",
       "args": ["Kaimo_File_Server.SmbBridge.dll"],
-      "cwd": "/app",
+      "cwd": "/project/bin/Debug/net11.0/publish",
+      "postDebugTask": "SMB Bridge: stop (debug)",
       "pipeTransport": {
         "pipeProgram": "docker",
         "pipeArgs": ["exec", "-i", "kaimo_smb_bridge", "sh", "-c", "exec ${debuggerCommand}"],
         "debuggerPath": "/remote_debugger/vsdbg",
         "pipeCwd": "${workspaceFolder}"
       },
-      "sourceFileMap": { "/src": "${workspaceFolder}" },
       "presentation": { "hidden": true }
     },
     {
@@ -116,8 +118,7 @@
   ],
   "compounds": [
     {
-      // F5: build + start the debug stack, launch all three services under the debugger;
-      // stopping it shuts the stack down.
+      // F5: build + start the debug stack, launch all three services under the debugger.
       "name": "Debug Full Stack",
       "configurations": ["Launch Host", "Launch Web", "Launch SMB Bridge"],
       "preLaunchTask": "Stack: up (debug)",

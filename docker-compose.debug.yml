@@ -1,13 +1,23 @@
 # VS CODE DEBUGGING ONLY (see .vscode/launch.json). Layered on top of
 # docker-compose.yml + docker-compose.dev.yml:
+#   dotnet publish .vscode/debug.slnf -c Debug
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.debug.yml up -d --build
 # Visual Studio (docker-compose.dcproj) and Rider never load this file.
 #
-# Works like Visual Studio's fast mode: the .NET containers only idle, and the
-# VS Code debugger starts `dotnet <app>.dll` inside them through `docker exec`,
-# so breakpoints in Program.cs are hit. The apps therefore run only while a
-# debug session is active. Also builds in Debug configuration and mounts the
-# Linux build of vsdbg at /remote_debugger. The VS Code task
+# Works like Visual Studio's fast mode, on Windows and Linux hosts alike:
+# - The apps are compiled on the host (incremental, needs the .NET SDK) and the
+#   project folder is mounted at /project; launch.json starts the app from its publish
+#   output. Do not mount the publish folder itself: on Linux a running container keeps
+#   the deleted folder after `git clean` or `rm -rf bin`, and Docker creates a missing
+#   one as root. Docker builds only the "base" stage (runtime and OS tools), which
+#   practically always comes from the cache.
+# - The .NET containers only idle, and the VS Code debugger starts
+#   `dotnet <app>.dll` inside them through `docker exec`, so breakpoints in
+#   Program.cs are hit. The apps therefore run only while a debug session is active.
+# The images get their own ":debug" tag: they contain no app and must never replace
+# the images of the normal stack.
+#
+# The Linux build of vsdbg is mounted at /remote_debugger. The VS Code task
 # "vsdbg: update (Linux x64)" (.vscode/update-vsdbg.ps1 on Windows,
 # .vscode/update-vsdbg.sh on Linux) installs the release
 # matching the C# extension into its own folder (Visual Studio's copy in
@@ -16,15 +26,32 @@
 
 x-debug: &debug
   build:
-    args:
-      BUILD_CONFIGURATION: Debug
+    target: base
   # Placeholder instead of the app; init forwards SIGTERM so `down` stops it at once.
   entrypoint: ["sleep", "infinity"]
   init: true
-  volumes:
-    - ${VSDBG_PATH:-${USERPROFILE:-${HOME}}/vsdbg/vscode}:/remote_debugger:ro
+
+x-vsdbg: &vsdbg
+  ${VSDBG_PATH:-${USERPROFILE:-${HOME}}/vsdbg/vscode}:/remote_debugger:ro
 
 services:
-  kaimo_file_server.host: *debug
-  kaimo_smb_bridge: *debug
-  kaimo_file_server.web: *debug
+  kaimo_file_server.host:
+    <<: *debug
+    image: kaimofileserver:debug
+    volumes:
+      - *vsdbg
+      - ./src/Kaimo_File_Server.Host:/project:ro
+
+  kaimo_smb_bridge:
+    <<: *debug
+    image: kaimosmbbridge:debug
+    volumes:
+      - *vsdbg
+      - ./src/Kaimo_File_Server.SmbBridge:/project:ro
+
+  kaimo_file_server.web:
+    <<: *debug
+    image: kaimofileserverweb:debug
+    volumes:
+      - *vsdbg
+      - ./src/Kaimo_File_Server.Web:/project:ro

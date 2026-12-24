@@ -11,17 +11,55 @@
       "problemMatcher": []
     },
     {
-      // Used by F5: Debug build of the .NET services with vsdbg mounted.
+      // Incremental Debug build of Host, Web and SMB Bridge on the host (needs the .NET SDK);
+      // docker-compose.debug.yml makes the publish output available in the containers.
+      "label": "Apps: publish (debug)",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["publish", "${workspaceFolder}/.vscode/debug.slnf", "-c", "Debug"],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      // Used by F5: idle runtime containers with the project folders and vsdbg mounted.
       "label": "Stack: up (debug)",
       "type": "process",
       "command": "docker",
       "args": ["compose", "-f", "docker-compose.yml", "-f", "docker-compose.dev.yml", "-f", "docker-compose.debug.yml", "up", "-d", "--build"],
-      "dependsOn": "vsdbg: update (Linux x64)",
+      "dependsOn": ["vsdbg: update (Linux x64)", "Apps: publish (debug)"],
       "group": "build",
       "problemMatcher": []
     },
     {
-      // Also runs automatically when "Debug Full Stack" ends (postDebugTask in launch.json).
+      // The three "...: stop (debug)" tasks run when the matching debug session ends
+      // (postDebugTask in launch.json): each ends whatever is left of its app, so the next
+      // start finds free ports and unlocked files. Database, Elasticsearch and Samba keep
+      // running, which makes the next F5 fast.
+      "label": "Host: stop (debug)",
+      "type": "process",
+      "command": "docker",
+      "args": ["restart", "-t", "1", "kaimo_file_server"],
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Web: stop (debug)",
+      "type": "process",
+      "command": "docker",
+      "args": ["restart", "-t", "1", "kaimo_file_server_web"],
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
+      "label": "SMB Bridge: stop (debug)",
+      "type": "process",
+      "command": "docker",
+      "args": ["restart", "-t", "1", "kaimo_smb_bridge"],
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
+      // Not run automatically: the stack stays up after debugging. Frees its memory.
       "label": "Stack: down",
       "type": "process",
       "command": "docker",
