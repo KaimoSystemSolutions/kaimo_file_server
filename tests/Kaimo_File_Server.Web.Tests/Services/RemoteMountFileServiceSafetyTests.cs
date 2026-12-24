@@ -74,6 +74,7 @@ public sealed class RemoteMountFileServiceSafetyTests : IDisposable
     {
         await WriteAsync("Team/Cloud/a.txt", Stored.AddDays(-1));
         Assert.Empty(_h.Remote.Stamped);
+        Assert.Null(Assert.Single(_h.Remote.WrittenTimes));
     }
 
     [Fact]
@@ -81,6 +82,8 @@ public sealed class RemoteMountFileServiceSafetyTests : IDisposable
     {
         await WriteAsync("Team/Cloud/a.txt", Stored.AddDays(1));
         Assert.Equal(Stored.AddDays(1), Assert.Single(_h.Remote.Stamped).Modified);
+        // Some WebDAV servers only take the time together with the content.
+        Assert.Equal(Stored.AddDays(1), Assert.Single(_h.Remote.WrittenTimes));
     }
 
     [Fact]

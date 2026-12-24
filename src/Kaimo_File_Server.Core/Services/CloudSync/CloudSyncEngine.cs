@@ -33,6 +33,9 @@ internal sealed partial class CloudSyncEngine
     // Push only: the previous run's index; folders that match it are not listed remotely.
     private readonly SyncManifest? _pushIndex;
 
+    // The previous run's server times of uploaded files (independent of deletions and push index).
+    private readonly SyncManifest? _uploadTimes;
+
     // Accumulator for every path that remains present after this run.
     private readonly SyncManifest _newManifest = new();
 
@@ -89,6 +92,7 @@ internal sealed partial class CloudSyncEngine
         bool applyDeletions = _options.SyncDeletions && mode == SyncMode.TwoWay;
         _previousManifest = applyDeletions ? previousManifest : null;
         _pushIndex = mode == SyncMode.Push ? previousManifest : null;
+        _uploadTimes = _options.UploadTimes ?? previousManifest;
     }
 
     /// <summary>Runs the synchronization and returns the manifest of the converged state.</summary>
@@ -113,9 +117,17 @@ internal sealed partial class CloudSyncEngine
 
         _progress.Update(SyncProgress.Text("Web_Jobs_CloudSync_Comparing", "Comparing files…"));
 
-        await SyncDirectoryAsync(remotePath.TrimEnd('/'), localPath.TrimEnd('/'), isRoot: true);
-        // Push mirror: remote-only items go only after every upload of this run.
-        await ApplyRemoteDeletesAsync(localPath.TrimEnd('/'));
+        try
+        {
+            await SyncDirectoryAsync(remotePath.TrimEnd('/'), localPath.TrimEnd('/'), isRoot: true);
+            // Push mirror: remote-only items go only after every upload of this run.
+            await ApplyRemoteDeletesAsync(localPath.TrimEnd('/'));
+        }
+        catch
+        {
+            _options.Interrupted?.Invoke(_newManifest);
+            throw;
+        }
 
         return _newManifest;
     }
@@ -598,7 +610,8 @@ internal sealed partial class CloudSyncEngine
         // the file still exists on both endpoints either way.
         _newManifest.Paths.Add(localChild);
 
-        int newer = CompareModifiedTime(local.ModifiedAt, local.Size, remote.ModifiedAt, remote.Size);
+        int newer = CompareModifiedTime(
+            local.ModifiedAt, local.Size, RemoteContentTime(localChild, remote), remote.Size);
 
         // An overwrite carries the source creation time only when it is earlier than the target's.
         if (newer > 0 && _mode != SyncMode.Pull)
@@ -620,8 +633,11 @@ internal sealed partial class CloudSyncEngine
             bool pulled = await PullFileAsync(localChild, remoteChild,
                 remote.Name, remote.ModifiedAt, EarlierCreatedAt(remote.CreatedAt, KnownCreatedAt(local)), remote.Size, local);
             if (pulled)
+            {
+                _newManifest.ForgetUploadTime(localChild);
                 _recorder?.Changed(localChild, SyncRunDirection.ToLocal,
                     local.Size, local.ModifiedAt, remote.Size, remote.ModifiedAt);
+            }
             return (pulled, false);
         }
 

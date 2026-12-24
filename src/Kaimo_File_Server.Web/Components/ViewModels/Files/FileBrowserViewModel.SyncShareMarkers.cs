@@ -91,14 +91,14 @@ public partial class FileBrowserViewModel
 
     // Normalizes a persisted sync manifest into a share-relative, case-insensitive set.
     // Returns null when no manifest has been recorded yet (a pull that has not run under
-    // manifest tracking) so the caller falls back to the timestamp heuristic instead of
+    // manifest tracking, or only runs that were interrupted) so the caller falls back to the timestamp heuristic instead of
     // flagging every item as local-only. The manifest is written with the engine's raw
     // "{dir}/{name}" paths (which can carry a leading slash at a root sync), so each entry
     // is renormalized to the canonical form the browser compares against.
     private static HashSet<string>? RemoteBackedPaths(string? manifestJson)
     {
         var manifest = SyncManifest.Deserialize(manifestJson);
-        if (manifest is null)
+        if (manifest is null || manifest.HasNoCompletedRun)
             return null;
 
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

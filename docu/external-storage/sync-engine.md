@@ -82,6 +82,9 @@ paths that existed after the last converged run (`SyncDefinitionRuntime.LastSync
   | Yes | Deleted on the other side | Delete on this side too |
   | No | Newly created | Copy across |
 
+- The manifest also holds the server times of uploaded files, see
+  [Change detection](#change-detection-and-modification-times). They are used with and without
+  `SyncDeletions`.
 - Without a stored manifest every one-sided item counts as new, so a first run can only copy, never
   mass-delete.
 - A deletion that fails (no delete permission, a file held open) keeps the path in the new
@@ -148,9 +151,27 @@ only ever transfer in their own direction).
   sides within 2 s that keeps the size is not detected until the next edit.
 - **Pull** stamps the remote mtime on the local file. **Push** hands the local mtime to the
   provider: OneDrive, Google Drive and Dropbox (`client_modified`) store it; SFTP sets it after
-  the upload; WebDAV sends a best-effort `PROPPATCH Win32LastModifiedTime` (honored by IIS and
-  Kaimo, ignored by e.g. Nextcloud). Where the provider keeps the upload time instead (SMB,
-  Nextcloud, legacy), a two-way run downloads a pushed file once more on the next run.
+  the upload; SMB uses smbclient's `utimes`; WebDAV sends it twice, both
+  best-effort: as `X-OC-Mtime` header with the upload (ownCloud convention, honored by rclone and
+  Nextcloud) and as `PROPPATCH Win32LastModifiedTime` after it (honored by IIS and Kaimo).
+- **Servers that keep the upload time** although they were sent the source time. After an upload, a two-way or push run asks the server for the
+  file's size and time (`ICloudConnection.TryGetFileAsync`, implemented for WebDAV). If the server
+  did not keep the local time, the manifest records size, local time and server time
+  (`SyncManifest.UploadTimes`). As long as the remote file still has exactly this size and server
+  time, it counts as old as the uploaded content: a two-way run does not download it again, and a
+  local edit saved while the upload was running is pushed instead of being overwritten (two-way) or
+  skipped (push). The same holds for a file saved while it waited for its upload: the record holds the
+  size that was sent and the older time it was listed with, so the next run uploads it once more. A
+  push keeps the records when it skips a folder by its index and reads them even
+  when the index is not trusted. A pull uploads nothing itself but honors and keeps the records, so
+  changing the mode to pull does not download earlier uploads. Any other size or time is a
+  remote change and is compared as usual. Once a server is seen to keep the time of a file older than
+  10 minutes, the rest of the run does not ask again; a younger file proves nothing, because the
+  upload time is about the same as its own. A cancelled or failed run stores the records it got to
+  (`SyncManifest.KeepUploadTimes`) but changes neither the paths nor the push index, so it is never a
+  baseline for deletions; a killed process stores nothing. Files uploaded by another sync or program
+  have no record. Without an answer (request failed) the next run compares the times as listed
+  and downloads the file once more.
 - **Dropbox lists `client_modified`** (the mtime the uploader set) instead of `server_modified`.
   Release note: files that came from the Dropbox desktop client and were pulled before this change
   still carry the newer `server_modified` locally, so a TwoWay/Push run re-uploads them once (no

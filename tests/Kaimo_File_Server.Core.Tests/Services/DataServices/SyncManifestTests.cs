@@ -185,9 +185,74 @@ public sealed class SyncManifestTests
         Assert.True(allocated < json.Length / 10, $"allocated {allocated} bytes for a {json.Length}-char manifest");
     }
 
+    [Fact]
+    public void UploadTimes_SurviveSerialization_AndMatchOnlyTheUnchangedRemoteFile()
+    {
+        var manifest = new SyncManifest(["/dir", "/dir/a.txt"]);
+        manifest.RecordUploadTime("/dir/a.txt", 7, Scanned, Scanned.AddHours(1));
+
+        var restored = SyncManifest.Deserialize(manifest.Serialize())!;
+
+        Assert.Equal(["/dir", "/dir/a.txt"], restored.Paths.Order());
+        Assert.Equal(Scanned, restored.UploadedLocalTime("/DIR/a.txt", 7, Scanned.AddHours(1)));
+        Assert.Equal(DateTimeKind.Utc, restored.UploadedLocalTime("/dir/a.txt", 7, Scanned.AddHours(1))!.Value.Kind);
+        Assert.Null(restored.UploadedLocalTime("/dir/a.txt", 8, Scanned.AddHours(1)));
+        Assert.Null(restored.UploadedLocalTime("/dir/a.txt", 7, Scanned.AddHours(1).AddSeconds(1)));
+        Assert.Null(restored.UploadedLocalTime("/dir/b.txt", 7, Scanned.AddHours(1)));
+        // Not a push index: nothing here may look like one.
+        Assert.Empty(restored.Files);
+        Assert.Equal(new PushManifestHeader(null, null, null), SyncManifest.ReadPushHeader(manifest.Serialize()));
+    }
+
+    [Fact]
+    public void Serialize_WithoutUploadTimes_KeepsTheFormatsOfOlderVersions()
+    {
+        var push = new SyncManifest { Target = "t" };
+
+        Assert.Equal("[\"/a.txt\"]", new SyncManifest(["/a.txt"]).Serialize());
+        Assert.DoesNotContain("uploadTimes", push.Serialize());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("{not json")]
     public void RequestFullScan_WithoutAManifest_IsNull(string? json)
         => Assert.Null(SyncManifest.RequestFullScan(json));
+
+    [Fact]
+    public void KeepUploadTimes_ChangesOnlyTheUploadTimes()
+    {
+        DateTime local = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), server = local.AddHours(1);
+        var stored = new SyncManifest(["/folder"]) { Target = "target", FullScanAtUtc = local };
+        stored.RecordFile("/pulled.txt", 5, local);
+        stored.RecordUploadTime("/pulled.txt", 5, local, server);
+        stored.RecordFile("/untouched.txt", 6, local);
+        stored.RecordUploadTime("/untouched.txt", 6, local, server);
+        var interrupted = new SyncManifest(["/pulled.txt", "/uploaded.txt", "/other"]);
+        interrupted.RecordUploadTime("/uploaded.txt", 7, local, server);
+
+        var kept = SyncManifest.Deserialize(SyncManifest.KeepUploadTimes(stored.Serialize(), interrupted))!;
+
+        Assert.Equal(["/untouched.txt", "/uploaded.txt"], kept.UploadTimes.Keys.Order());
+        Assert.Equal(["/folder", "/pulled.txt", "/untouched.txt"], kept.Paths.Order());
+        Assert.Equal(["/pulled.txt", "/untouched.txt"], kept.Files.Keys.Order());
+        Assert.Equal("target", kept.Target);
+        Assert.Equal(local, kept.FullScanAtUtc);
+        Assert.False(kept.HasNoCompletedRun);
+    }
+
+    [Fact]
+    public void KeepUploadTimes_WithoutAStoredManifest_IsMarkedAsNoCompletedRun()
+    {
+        var interrupted = new SyncManifest();
+        Assert.Null(SyncManifest.KeepUploadTimes(null, interrupted));
+
+        interrupted.RecordUploadTime("/a.txt", 7, DateTime.UnixEpoch, DateTime.UnixEpoch.AddHours(1));
+        var kept = SyncManifest.Deserialize(SyncManifest.KeepUploadTimes(null, interrupted))!;
+
+        Assert.Empty(kept.Paths);
+        Assert.Single(kept.UploadTimes);
+        Assert.True(kept.HasNoCompletedRun);
+        Assert.False(new SyncManifest().HasNoCompletedRun);
+    }
 }

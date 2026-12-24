@@ -20,7 +20,7 @@ public sealed class RemoteFileStoreSyncAdapterTests
 
         await adapter.UploadAsync("/Team/a.txt", new MemoryStream([1]), Modified, Created);
 
-        store.Verify(s => s.WriteAsync("/Team/a.txt", It.IsAny<Stream>(), true, It.IsAny<CancellationToken>()));
+        store.Verify(s => s.WriteAsync("/Team/a.txt", It.IsAny<Stream>(), true, Modified, It.IsAny<CancellationToken>()));
         store.Verify(s => s.TrySetTimesAsync("/Team/a.txt", Modified, Created, It.IsAny<CancellationToken>()));
     }
 
@@ -56,6 +56,21 @@ public sealed class RemoteFileStoreSyncAdapterTests
         await adapter.TrySetDirectoryTimesAsync("/Team/dir", Modified, Created);
 
         store.Verify(s => s.TrySetDirectoryTimesAsync("/Team/dir", Modified, Created, It.IsAny<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task TryGetFileAsync_ReportsTheFileLikeAListing_AndNullWhenThereIsNone()
+    {
+        var store = new Mock<IRemoteFileStore>();
+        store.Setup(s => s.TryGetFileAsync("/Team/a.txt", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RemoteStorageItem("a.txt", "/Team/a.txt", false, 3, Modified));
+        ICloudConnection adapter = new RemoteFileStoreSyncAdapter("webdav", store.Object);
+
+        var item = await adapter.TryGetFileAsync("/Team/a.txt");
+
+        Assert.Equal(3, item!.Size);
+        Assert.Equal(Modified, item.ModifiedAt);
+        Assert.Null(await adapter.TryGetFileAsync("/Team/missing.txt"));
     }
 
     [Fact]

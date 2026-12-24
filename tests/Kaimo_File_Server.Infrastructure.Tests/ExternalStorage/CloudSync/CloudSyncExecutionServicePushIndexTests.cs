@@ -83,7 +83,7 @@ public sealed class CloudSyncExecutionServicePushIndexTests
 
         _connection.Setup(cloud => cloud.SyncAsync(
                 It.IsAny<IFileService>(), It.IsAny<UserContext>(), It.IsAny<string>(), "projects",
-                SyncMode.Push, It.IsAny<CloudSyncTransferOptions?>(), It.IsAny<SyncManifest?>(),
+                It.IsAny<SyncMode>(), It.IsAny<CloudSyncTransferOptions?>(), It.IsAny<SyncManifest?>(),
                 It.IsAny<Action<string?, int>?>(), It.IsAny<ICollection<SyncFailure>?>(),
                 It.IsAny<CancellationToken>()))
             .Returns((IFileService _, UserContext _, string _, string _, SyncMode _,
@@ -115,9 +115,10 @@ public sealed class CloudSyncExecutionServicePushIndexTests
             new InMemoryCloudSyncOperationCoordinator(TimeProvider.System));
     }
 
-    private Task<CloudSyncExecutionResult> RunAsync()
+    private Task<CloudSyncExecutionResult> RunAsync(CancellationToken cancellationToken = default)
         => _sut.RunAsync(_share.Id, "projects",
-            new UserContext(new User(Guid.NewGuid(), "Scheduler", "scheduler", "hash", "nt"), [], [], []));
+            new UserContext(new User(Guid.NewGuid(), "Scheduler", "scheduler", "hash", "nt"), [], [], []),
+            cancellationToken: cancellationToken);
 
     [Fact]
     public async Task Push_SecondRun_GetsTheIndexOfTheFirst()
@@ -128,6 +129,60 @@ public sealed class CloudSyncExecutionServicePushIndexTests
         Assert.Null(_received[0]);
         Assert.NotNull(_received[1]);
         Assert.True(_received[1]!.IsUnchangedFile("/a.txt", 3, new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TwoWay_GetsTheManifestOfTheLastRun_WithAndWithoutDeletions(bool syncDeletions)
+    {
+        // Without deletions it still carries the server times of uploaded files.
+        _definition.Mode = SyncMode.TwoWay;
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings { SyncDeletions = syncDeletions };
+
+        await RunAsync();
+        await RunAsync();
+
+        Assert.True(_received[1]!.Contains("/a.txt"));
+    }
+
+    [Fact]
+    public async Task Pull_GetsTheServerTimesOfFilesUploadedBeforeTheModeChanged()
+    {
+        await RunAsync();
+        _definition.Mode = SyncMode.Pull;
+
+        await RunAsync();
+
+        Assert.True(_receivedOptions[1]!.UploadTimes!.Contains("/a.txt"));
+    }
+
+    [Theory]
+    [InlineData(SyncMode.TwoWay, true)]
+    [InlineData(SyncMode.TwoWay, false)]
+    [InlineData(SyncMode.Push, true)]
+    [InlineData(SyncMode.Push, false)]
+    public async Task InterruptedRun_StoresTheServerTimesOfItsUploads(SyncMode mode, bool cancelled)
+    {
+        _definition.Mode = mode;
+        await RunAsync();
+        string before = _savedManifest!;
+        var reached = new SyncManifest();
+        reached.RecordUploadTime("/b.txt", 7, DateTime.UnixEpoch, DateTime.UnixEpoch.AddHours(1));
+        using var cancellation = new CancellationTokenSource();
+        DuringRun = () =>
+        {
+            _receivedOptions[^1]!.Interrupted!(reached);
+            if (cancelled)
+                cancellation.Cancel();
+            cancellation.Token.ThrowIfCancellationRequested();
+            throw new IOException("connection lost");
+        };
+
+        await Assert.ThrowsAnyAsync<Exception>(() => RunAsync(cancellation.Token));
+
+        Assert.Equal(SyncManifest.KeepUploadTimes(before, reached), _savedManifest);
+        Assert.NotEqual(before, _savedManifest);
     }
 
     [Fact]
@@ -170,6 +225,18 @@ public sealed class CloudSyncExecutionServicePushIndexTests
         Assert.Null(_received[0]);
         Assert.Null(_received[1]);
         Assert.NotNull(_received[2]);
+    }
+
+    [Fact]
+    public async Task Push_WithoutAUsableIndex_StillGetsTheServerTimesOfUploadedFiles()
+    {
+        _definition.AdvancedSettings = new CloudSyncAdvancedSettings { PushComparison = PushComparisonMode.Full };
+
+        await RunAsync();
+        await RunAsync();
+
+        Assert.Null(_received[1]);
+        Assert.True(_receivedOptions[1]!.UploadTimes!.Contains("/a.txt"));
     }
 
     [Fact]

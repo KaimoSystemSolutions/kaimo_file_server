@@ -31,7 +31,7 @@ public sealed partial class RemoteMountFileService
         await using var spool = await SpoolAsync(data, cancellationToken);
         await MutateAsync(async () =>
         {
-            await files.WriteAsync(target, spool ?? data, overwrite: true, cancellationToken);
+            await files.WriteAsync(target, spool ?? data, overwrite: true, times?.Modified, cancellationToken);
             if (times is { } stamp)
                 await TryStampAsync(() => files.TrySetTimesAsync(target, stamp.Modified, stamp.Created, cancellationToken));
         });

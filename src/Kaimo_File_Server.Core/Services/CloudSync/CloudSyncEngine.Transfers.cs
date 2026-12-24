@@ -27,6 +27,7 @@ internal sealed partial class CloudSyncEngine
         string action = string.Format(SyncProgress.Text("Web_Jobs_CloudSync_Uploading", "Uploading {0}"), displayName);
         _progress.Update(action);
         bool vanished = false;
+        long sentSize = size;
         bool ok = await TryTransferAsync(localChild, SyncFailureOperation.Upload, async () =>
         {
             Stream source;
@@ -43,8 +44,13 @@ internal sealed partial class CloudSyncEngine
                 return;
             }
             await using var stream = _options.LimitUpload(source);
+            // Saved while it waited for its upload: no longer the size that was listed.
+            if (stream.CanSeek)
+                sentSize = stream.Length;
             await _remote.UploadAsync(remoteChild, stream, modifiedAt, createdAt, _cancellationToken);
         }) && !vanished;
+        if (ok)
+            await RememberUploadTimeAsync(localChild, remoteChild, modifiedAt, sentSize);
 
         _progress.FileDone(size);
         _progress.Update(action);

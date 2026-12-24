@@ -150,8 +150,10 @@ public sealed partial class CloudSyncExecutionService(
             var fileService = fileServices.CreateForSyncRun(share);
 
             // Two-way runs always refresh the converged-state manifest so enabling
-            // delete propagation later takes effect on the next run. The baseline
-            // is only loaded (to detect deletions) when the option is on.
+            // delete propagation later takes effect on the next run. The previous one is
+            // loaded in every mode: it also holds the server times of uploaded files, which a
+            // pull needs after a change of the mode. The engine consults it for deletions only
+            // when the option is on.
             bool isTwoWay = definition.Mode == SyncMode.TwoWay;
             bool applyDeletions = isTwoWay && definition.AdvancedSettings.SyncDeletions;
             // Push trusts the previous run's index for the same local/remote pair until the
@@ -162,10 +164,10 @@ public sealed partial class CloudSyncExecutionService(
                 ? PushTarget(storageConnection.Id, folder.RemotePath, share.Id, normalizedPath)
                 : null;
             DateTime runStartedUtc = DateTime.UtcNow;
-            string? storedManifest = applyDeletions || pushTarget is not null
-                ? await syncDefinitions.GetManifestAsync(definition.Id, cancellationToken)
-                : null;
+            string? storedManifest = await syncDefinitions.GetManifestAsync(definition.Id, cancellationToken);
             SyncManifest? previousManifest = SyncManifest.Deserialize(storedManifest);
+            // Server times of uploaded files stay valid even when the push index is not trusted.
+            SyncManifest? uploadTimes = previousManifest;
             // The mirror's mass-deletion guard measures against everything the last run to this
             // target left on the remote, also when the index is not trusted for this run.
             SyncManifest? lastPush = previousManifest is { Target: { } indexed } && indexed == pushTarget
@@ -178,6 +180,7 @@ public sealed partial class CloudSyncExecutionService(
                     : SyncManifest.UsablePushIndex(previousManifest, pushTarget, runStartedUtc,
                         definition.AdvancedSettings.ResolvePushVerifyInterval());
             SyncManifest? newManifest;
+            SyncManifest? interruptedManifest = null;
             var failures = new List<SyncFailure>();
             using var runLog = StartRunLog(definition, share, storageConnection, actor,
                 applyDeletions ? previousManifest : lastPush, failures, cancellationToken);
@@ -207,7 +210,9 @@ public sealed partial class CloudSyncExecutionService(
                     new CloudSyncTransferOptions(folder.AdvancedSettings, share.IsRecycleEnabled)
                     {
                         Recorder = runLog.Recorder,
-                        PushMirrorKnownFiles = pushKnownFiles
+                        PushMirrorKnownFiles = pushKnownFiles,
+                        UploadTimes = uploadTimes,
+                        Interrupted = manifest => interruptedManifest = manifest
                     },
                     previousManifest,
                     reportProgress,
@@ -246,6 +251,8 @@ public sealed partial class CloudSyncExecutionService(
             }
             finally
             {
+                if (interruptedManifest is not null)
+                    await KeepUploadTimesAsync(definition, interruptedManifest);
                 if (providerSession is not null)
                     await providerSession.DisposeAsync();
             }

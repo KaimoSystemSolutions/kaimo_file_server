@@ -30,7 +30,7 @@ internal sealed class RemoteFileStoreSyncAdapter(
         DateTime? createdTime,
         CancellationToken cancellationToken = default)
     {
-        await remoteFiles.WriteAsync(path, data, overwrite: true, cancellationToken);
+        await remoteFiles.WriteAsync(path, data, overwrite: true, modifiedTime, cancellationToken);
         try
         {
             // Keep the source mtime so the next two-way run does not see the pushed copy
@@ -40,7 +40,8 @@ internal sealed class RemoteFileStoreSyncAdapter(
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            // ponytail: swallowed silently; the cost is one re-download on the next run.
+            // Swallowed: the sync then remembers the time the server gave the file
+            // (TryGetFileAsync); without that lookup the cost is one re-download on the next run.
         }
     }
 
@@ -86,6 +87,9 @@ internal sealed class RemoteFileStoreSyncAdapter(
         CancellationToken cancellationToken = default)
         => ToMeta(await remoteFiles.ListAsync(path, cancellationToken));
 
+    public async Task<CloudItemMeta?> TryGetFileAsync(string path, CancellationToken cancellationToken = default)
+        => await remoteFiles.TryGetFileAsync(path, cancellationToken) is { } item ? ToMeta(item) : null;
+
     public int ListConcurrency => remoteFiles.ListConcurrency;
 
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<CloudItemMeta>>?> TryListTreeAsync(
@@ -96,13 +100,14 @@ internal sealed class RemoteFileStoreSyncAdapter(
             : null;
 
     private static IReadOnlyList<CloudItemMeta> ToMeta(IEnumerable<RemoteStorageItem> items)
-        => items
-            .Select(item => new CloudItemMeta(
-                item.IsDirectory,
-                item.Name,
-                item.Path,
-                item.Size ?? 0,
-                item.ModifiedAtUtc ?? DateTime.UnixEpoch,
-                item.CreatedAtUtc))
-            .ToArray();
+        => items.Select(ToMeta).ToArray();
+
+    private static CloudItemMeta ToMeta(RemoteStorageItem item)
+        => new(
+            item.IsDirectory,
+            item.Name,
+            item.Path,
+            item.Size ?? 0,
+            item.ModifiedAtUtc ?? DateTime.UnixEpoch,
+            item.CreatedAtUtc);
 }

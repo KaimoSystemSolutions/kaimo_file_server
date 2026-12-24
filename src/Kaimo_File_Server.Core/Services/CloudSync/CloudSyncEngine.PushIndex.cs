@@ -62,6 +62,7 @@ internal sealed partial class CloudSyncEngine
             if (!item.IsDirectory)
             {
                 RecordPushIndex(localChild, item);
+                KeepUploadTime(localChild);
                 _progress.FileDone(item.Size);
                 continue;
             }

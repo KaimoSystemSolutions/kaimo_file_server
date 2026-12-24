@@ -91,9 +91,25 @@ public sealed partial class CloudSyncReconciliationTests
             }
             using var ms = new MemoryStream();
             data.CopyTo(ms);
-            _files[key] = (ms.ToArray(), modifiedTime);
+            _files[key] = (ms.ToArray(), ServerTime ?? modifiedTime);
             Writes.Add($"upload:{key}");
             return Task.CompletedTask;
+        }
+
+        /// <summary>When set, the server ignores the time sent with an upload and uses this one.</summary>
+        public DateTime? ServerTime { get; set; }
+
+        /// <summary>Runs before a single-file lookup answers: a concurrent remote change or a failure.</summary>
+        public Action? BeforeFileLookup { get; set; }
+
+        public int FileLookups { get; private set; }
+
+        public Task<CloudItemMeta?> TryGetFileAsync(string path, CancellationToken ct = default)
+        {
+            FileLookups++;
+            BeforeFileLookup?.Invoke();
+            string key = Normalize(path);
+            return Task.FromResult(Children(Parent(key)).FirstOrDefault(item => item.Name == NameOf(key)));
         }
 
         // Downloads of a path listed here deliver half of the file, then fail with a transient

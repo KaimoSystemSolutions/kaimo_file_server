@@ -27,6 +27,14 @@ public interface IRemoteFileStore
         string path,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Optional: one file, with the same size and time <see cref="ListAsync"/> reports for it. Only
+    /// needed where the server may ignore <see cref="TrySetTimesAsync"/>. <c>null</c> = not supported
+    /// (the default) or no such file.
+    /// </summary>
+    Task<RemoteStorageItem?> TryGetFileAsync(string path, CancellationToken cancellationToken = default)
+        => Task.FromResult<RemoteStorageItem?>(null);
+
     /// <summary>How many <see cref="ListAsync"/> calls a sync may run at once (default: one).</summary>
     int ListConcurrency => 1;
 
@@ -58,6 +66,19 @@ public interface IRemoteFileStore
         Stream content,
         bool overwrite,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Same, with the source modification time (if known) for servers that only take it together
+    /// with the content. Best-effort: other providers ignore it, so callers still use
+    /// <see cref="TrySetTimesAsync"/> afterwards.
+    /// </summary>
+    Task WriteAsync(
+        string path,
+        Stream content,
+        bool overwrite,
+        DateTime? modifiedUtc,
+        CancellationToken cancellationToken = default)
+        => WriteAsync(path, content, overwrite, cancellationToken);
 
     Task CreateDirectoryAsync(string path, CancellationToken cancellationToken = default);
     Task DeleteAsync(string path, bool recursive, CancellationToken cancellationToken = default);

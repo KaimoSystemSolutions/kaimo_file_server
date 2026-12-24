@@ -11,6 +11,7 @@ namespace Kaimo_File_Server.Core.Services.CloudSync;
 /// Push runs additionally record the push index: the local size and modification time of
 /// every file known to be on the remote, plus the <see cref="Target"/> it describes. The next
 /// push run skips the remote listing of every folder whose local entries all still match it.
+/// Two-way and push runs additionally record <see cref="UploadTimes"/>; pull runs keep them.
 /// </summary>
 public sealed partial class SyncManifest
 {
@@ -102,12 +103,12 @@ public sealed partial class SyncManifest
     }
 
     /// <summary>
-    /// A plain path array without a push index (the format older versions read), else an
-    /// object with the index.
+    /// A plain path array without a push index or upload times (the format older versions read),
+    /// else an object with them.
     /// </summary>
     public string Serialize()
     {
-        if (_files.Count == 0 && Target is null)
+        if (_files.Count == 0 && _uploadTimes.Count == 0 && Target is null)
             return JsonSerializer.Serialize(Paths);
 
         return JsonSerializer.Serialize(new Document
@@ -116,7 +117,11 @@ public sealed partial class SyncManifest
             FullScanAtUtc = FullScanAtUtc,
             FullScanRequestedAtUtc = FullScanRequestedAtUtc,
             Paths = Paths.Where(path => !_files.ContainsKey(path)).ToList(),
-            Files = _files.ToDictionary(file => file.Key, file => new[] { file.Value.Size, file.Value.ModifiedTicks })
+            Files = _files.ToDictionary(file => file.Key, file => new[] { file.Value.Size, file.Value.ModifiedTicks }),
+            UploadTimes = _uploadTimes.Count == 0
+                ? null
+                : _uploadTimes.ToDictionary(file => file.Key,
+                    file => new[] { file.Value.Size, file.Value.LocalTicks, file.Value.RemoteTicks })
         });
     }
 
@@ -152,6 +157,12 @@ public sealed partial class SyncManifest
                 if (stats is [var size, var ticks])
                     manifest.RecordFile(path, size, new DateTime(ticks, DateTimeKind.Utc));
             }
+            foreach (var (path, stats) in document.UploadTimes ?? [])
+            {
+                if (stats is [var size, var local, var remote])
+                    manifest.RecordUploadTime(path, size,
+                        new DateTime(local, DateTimeKind.Utc), new DateTime(remote, DateTimeKind.Utc));
+            }
             return manifest;
         }
         catch (Exception exception) when (exception is JsonException or ArgumentOutOfRangeException)
@@ -171,5 +182,9 @@ public sealed partial class SyncManifest
         public DateTime? FullScanRequestedAtUtc { get; init; }
         [JsonPropertyName("paths")] public List<string>? Paths { get; init; }
         [JsonPropertyName("files")] public Dictionary<string, long[]>? Files { get; init; }
+
+        [JsonPropertyName("uploadTimes")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, long[]>? UploadTimes { get; init; }
     }
 }

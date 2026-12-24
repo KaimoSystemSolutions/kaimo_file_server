@@ -45,6 +45,19 @@ public sealed class CloudSyncTransferOptions
     /// </summary>
     public int PushMirrorKnownFiles { get; init; }
 
+    /// <summary>
+    /// The previous run's manifest as the source of <see cref="SyncManifest.UploadTimes"/>, also when
+    /// a push does not trust it as an index. <c>null</c> = use the manifest passed to the run.
+    /// </summary>
+    public SyncManifest? UploadTimes { get; init; }
+
+    /// <summary>
+    /// Receives what a cancelled or failed run had recorded so far, before its exception leaves the
+    /// engine. Only good for <see cref="SyncManifest.KeepUploadTimes"/>: it does not describe the
+    /// whole tree, so it is neither a deletion baseline nor a push index.
+    /// </summary>
+    public Action<SyncManifest>? Interrupted { get; init; }
+
     public bool ShouldSkip(string name, long size)
     {
         if (_settings.MaxFileSizeBytes is > 0 and var maximum && size > maximum)

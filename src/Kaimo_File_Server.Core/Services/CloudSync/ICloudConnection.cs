@@ -100,6 +100,14 @@ public interface ICloudConnection
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Optional: one remote file as <see cref="ListAsync"/> reports it. The sync uses it right
+    /// after an upload to learn the time the server gave the file. <c>null</c> = not supported (the
+    /// default) or no such file. Providers that reliably keep the source time need not implement it.
+    /// </summary>
+    Task<CloudItemMeta?> TryGetFileAsync(string path, CancellationToken cancellationToken = default)
+        => Task.FromResult<CloudItemMeta?>(null);
+
+    /// <summary>
     /// How many <see cref="ListAsync"/> calls the sync pre-scan may run at once. Providers whose
     /// client is safe for concurrent requests raise it; the default lists one folder at a time.
     /// </summary>
@@ -122,9 +130,10 @@ public interface ICloudConnection
     /// operation so long-running uploads and downloads can stop immediately.
     /// </summary>
     /// <param name="previousManifest">
-    /// The set of share-relative paths that existed after the previous successful
-    /// run, used to distinguish a new item from one deleted on the other endpoint.
-    /// Pass <c>null</c> when delete propagation is off or no baseline exists yet.
+    /// The manifest of the previous successful run. Two-way uses its paths to distinguish a new
+    /// item from one deleted on the other endpoint (only with delete propagation on) and its
+    /// <see cref="SyncManifest.UploadTimes"/>; push uses it as its index. Pass <c>null</c> when
+    /// no baseline exists yet.
     /// </param>
     /// <returns>
     /// The manifest of paths present on both endpoints after this run. Persist it:

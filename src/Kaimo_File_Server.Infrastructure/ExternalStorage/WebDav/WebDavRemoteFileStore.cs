@@ -29,8 +29,32 @@ internal sealed class WebDavRemoteFileStore(
         string path, CancellationToken cancellationToken = default)
     {
         string normalizedPath = WebDavPaths.NormalizeStorePath(path);
-        Uri requestUri = ResolveUri(normalizedPath, trailingSlash: true);
+        string xml = await PropfindAsync(ResolveUri(normalizedPath, trailingSlash: true), depth: 1, cancellationToken);
+        return ParseMultiStatusResponse(xml, normalizedPath);
+    }
 
+    /// <summary>
+    /// Needed because some servers ignore the time sent with and after an upload: a sync asks which
+    /// time the file got instead.
+    /// </summary>
+    public async Task<RemoteStorageItem?> TryGetFileAsync(string path, CancellationToken cancellationToken = default)
+    {
+        string normalizedPath = WebDavPaths.NormalizeStorePath(path);
+        int nameStart = normalizedPath.LastIndexOf('/') + 1;
+        string parent = nameStart <= 1 ? "/" : normalizedPath[..(nameStart - 1)];
+        try
+        {
+            string xml = await PropfindAsync(ResolveFileUri(path), depth: 0, cancellationToken);
+            return ParseMultiStatusResponse(xml, parent).FirstOrDefault(item => !item.IsDirectory);
+        }
+        catch (FileNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<string> PropfindAsync(Uri requestUri, int depth, CancellationToken cancellationToken)
+    {
         const string propfindBody = """
             <?xml version="1.0" encoding="utf-8"?>
             <d:propfind xmlns:d="DAV:" xmlns:z="urn:schemas-microsoft-com:">
@@ -49,13 +73,12 @@ internal sealed class WebDavRemoteFileStore(
         {
             Content = new StringContent(propfindBody, Encoding.UTF8, "application/xml")
         };
-        request.Headers.Add("Depth", "1");
+        request.Headers.Add("Depth", depth.ToString(CultureInfo.InvariantCulture));
 
         using HttpResponseMessage response = await SendAsync(request, cancellationToken);
         await EnsureSuccessOrThrowAsync(response, cancellationToken);
 
-        string xml = await response.Content.ReadAsStringAsync(cancellationToken);
-        return ParseMultiStatusResponse(xml, normalizedPath);
+        return await response.Content.ReadAsStringAsync(cancellationToken);
     }
 
     public async Task<Stream> OpenReadAsync(string path, CancellationToken cancellationToken = default)
@@ -76,8 +99,17 @@ internal sealed class WebDavRemoteFileStore(
         }
     }
 
-    public async Task WriteAsync(
+    public Task WriteAsync(
         string path, Stream content, bool overwrite, CancellationToken cancellationToken = default)
+        => WriteAsync(path, content, overwrite, modifiedUtc: null, cancellationToken);
+
+    /// <summary>
+    /// <c>X-OC-Mtime</c> (Unix seconds) is the ownCloud convention for keeping the source time, also
+    /// honored by Nextcloud and rclone, which both ignore <see cref="TrySetTimesAsync"/>. Other
+    /// servers ignore the header.
+    /// </summary>
+    public async Task WriteAsync(
+        string path, Stream content, bool overwrite, DateTime? modifiedUtc, CancellationToken cancellationToken = default)
     {
         Uri requestUri = ResolveFileUri(path);
         using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -88,6 +120,10 @@ internal sealed class WebDavRemoteFileStore(
         };
         if (!overwrite)
             request.Headers.Add("If-None-Match", "*");
+        // Nextcloud fails the whole upload for a time within the first day of 1970.
+        if (modifiedUtc is { } modified && modified > DateTime.UnixEpoch.AddDays(1))
+            request.Headers.Add("X-OC-Mtime",
+                ((modified - DateTime.UnixEpoch).Ticks / TimeSpan.TicksPerSecond).ToString(CultureInfo.InvariantCulture));
         using HttpResponseMessage response = await SendAsync(request, cancellationToken, idle: idle);
         await EnsureSuccessOrThrowAsync(response, cancellationToken);
     }
@@ -95,7 +131,7 @@ internal sealed class WebDavRemoteFileStore(
     /// <summary>
     /// Sets the mtime the way the Windows WebDAV redirector does (PROPPATCH
     /// <c>Win32LastModifiedTime</c>), honored by IIS and Kaimo itself. Servers that store it
-    /// only as a dead property (e.g. Nextcloud) keep the upload time.
+    /// only as a dead property (e.g. Nextcloud) take the time only with the upload, see <see cref="WriteAsync(string, Stream, bool, DateTime?, CancellationToken)"/>.
     /// </summary>
     public Task TrySetModifiedTimeAsync(
         string path, DateTime modifiedUtc, CancellationToken cancellationToken = default)

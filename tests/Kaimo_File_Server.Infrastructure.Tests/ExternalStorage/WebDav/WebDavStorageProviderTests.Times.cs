@@ -224,6 +224,79 @@ public sealed partial class WebDavStorageProviderTests
         </d:multistatus>
         """;
 
+    public static TheoryData<DateTime?, string?> UploadTimes => new()
+    {
+        { PushModified, "1785758400" },
+        { PushModified.AddMilliseconds(900), "1785758400" },
+        { DateTime.SpecifyKind(PushModified, DateTimeKind.Unspecified), "1785758400" }, // Always UTC.
+        { null, null },
+        // Nextcloud answers such a time with an error, which would fail the whole upload.
+        { DateTime.UnixEpoch, null },
+        { DateTime.UnixEpoch.AddDays(1), null },
+        { DateTime.MinValue, null }
+    };
+
+    [Theory]
+    [MemberData(nameof(UploadTimes))]
+    public async Task WriteAsync_SendsTheModifiedTimeWithTheContent(DateTime? modified, string? expected)
+    {
+        string? sent = null, body = null;
+        IRemoteFileStore store = new WebDavRemoteFileStore(new HttpClient(new RecordingHandler(async request =>
+        {
+            Assert.Equal(HttpMethod.Put, request.Method);
+            sent = request.Headers.TryGetValues("X-OC-Mtime", out var values) ? Assert.Single(values) : null;
+            body = await request.Content!.ReadAsStringAsync();
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        })), "https://cloud.example.com/dav");
+
+        await store.WriteAsync("/a.txt", new MemoryStream("content"u8.ToArray()), overwrite: true, modified);
+
+        Assert.Equal(expected, sent);
+        Assert.Equal("content", body);
+    }
+
+    [Fact]
+    public async Task TryGetFileAsync_AsksForTheFileItself_AndReadsSizeAndTime()
+    {
+        string? uri = null, depth = null;
+        IRemoteFileStore store = new WebDavRemoteFileStore(new HttpClient(new RecordingHandler(request =>
+        {
+            uri = request.RequestUri!.AbsoluteUri;
+            depth = Assert.Single(request.Headers.GetValues("Depth"));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.MultiStatus)
+            {
+                Content = new StringContent(MultiStatus("""
+                    <d:getcontentlength>7</d:getcontentlength>
+                    <d:getlastmodified>Mon, 03 Aug 2026 12:00:00 GMT</d:getlastmodified>
+                    """).Replace("/dav/a.txt", "/dav/My%20Docs/a%23b.txt"))
+            });
+        })), "https://cloud.example.com/dav");
+
+        var item = await store.TryGetFileAsync("/My Docs/a#b.txt");
+
+        Assert.Equal("https://cloud.example.com/dav/My%20Docs/a%23b.txt", uri);
+        Assert.Equal("0", depth);
+        Assert.Equal("a#b.txt", item!.Name);
+        Assert.Equal(7, item.Size);
+        Assert.Equal(PushModified, item.ModifiedAtUtc);
+    }
+
+    [Theory]
+    [InlineData("<d:resourcetype><d:collection/></d:resourcetype>")]
+    [InlineData(null)]
+    public async Task TryGetFileAsync_FolderOrMissingFile_IsNull(string? resourceType)
+    {
+        IRemoteFileStore store = new WebDavRemoteFileStore(new HttpClient(new RecordingHandler(_ => Task.FromResult(
+            resourceType is null
+                ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                : new HttpResponseMessage(HttpStatusCode.MultiStatus)
+                {
+                    Content = new StringContent(MultiStatus("").Replace("<d:resourcetype/>", resourceType))
+                }))), "https://cloud.example.com/dav");
+
+        Assert.Null(await store.TryGetFileAsync("/a.txt"));
+    }
+
     private static IRemoteFileStore ProppatchRecordingStore(
         List<(string Uri, string Body)> bodies,
         RefusalKind refuseCreation = RefusalKind.None,

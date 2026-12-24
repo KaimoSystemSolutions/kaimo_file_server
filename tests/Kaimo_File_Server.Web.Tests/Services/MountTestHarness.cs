@@ -62,6 +62,16 @@ internal sealed class FakeRemoteFileStore : IRemoteFileStore
         return Task.FromResult(SeekableReads ? stream : new NonSeekableStream(stream));
     }
 
+    /// <summary>The time sent with each upload.</summary>
+    public List<DateTime?> WrittenTimes { get; } = [];
+
+    public Task WriteAsync(
+        string path, Stream content, bool overwrite, DateTime? modifiedUtc, CancellationToken cancellationToken = default)
+    {
+        WrittenTimes.Add(modifiedUtc);
+        return WriteAsync(path, content, overwrite, cancellationToken);
+    }
+
     public async Task WriteAsync(string path, Stream content, bool overwrite, CancellationToken cancellationToken = default)
     {
         if (WriteFailure is not null) throw WriteFailure;
