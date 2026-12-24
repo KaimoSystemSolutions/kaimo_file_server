@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
@@ -11,9 +12,12 @@ using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Core.Services.Management;
 using Kaimo_File_Server.Infrastructure.Storage;
+using Kaimo_File_Server.Tests.Common;
 using Kaimo_File_Server.Web.Services.CloudAccess;
+using Kaimo_File_Server.Web.Services.Files;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Kaimo_File_Server.Web.Tests.Services;
@@ -31,6 +35,7 @@ internal sealed class FakeRemoteFileStore : IRemoteFileStore
     public DateTime ModifiedAt { get; set; } = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
     public Func<string, Exception?> ListFailure { get; set; } = _ => null;
     public Exception? WriteFailure { get; set; }
+    public Exception? DeleteFailure { get; set; }
     public Exception? StampFailure { get; set; }
     public bool SeekableReads { get; set; } = true;
     public int ReadCalls { get; private set; }
@@ -75,6 +80,7 @@ internal sealed class FakeRemoteFileStore : IRemoteFileStore
 
     public Task DeleteAsync(string path, bool recursive, CancellationToken cancellationToken = default)
     {
+        if (DeleteFailure is not null) throw DeleteFailure;
         foreach (var file in Files.Keys.Where(f => f == path || f.StartsWith(path + "/", StringComparison.Ordinal)).ToList())
             Files.Remove(file);
         Directories.RemoveWhere(d => d == path || d.StartsWith(path + "/", StringComparison.Ordinal));
@@ -149,6 +155,7 @@ internal sealed class MountTestHarness : IDisposable
     public int SessionsOpened { get; private set; }
     public int SessionsDisposed { get; private set; }
     public StorageConnection Connection => _connection;
+    public CapturingAuditLog Audit { get; } = new();
 
     public MountTestHarness()
     {
@@ -195,6 +202,9 @@ internal sealed class MountTestHarness : IDisposable
     }
 
     public CloudAccessRemoteSessionOpener NewOpener()
+        => new(Repository.Object, Connections.Object, NewProviders());
+
+    private IStorageConnectionProviderCatalog NewProviders()
     {
         var provider = new Mock<IStorageConnectionProvider>();
         provider.Setup(x => x.OpenSessionAsync(_connection, It.IsAny<CancellationToken>()))
@@ -213,7 +223,7 @@ internal sealed class MountTestHarness : IDisposable
             });
         var providers = new Mock<IStorageConnectionProviderCatalog>();
         providers.Setup(x => x.GetRequired("test")).Returns(provider.Object);
-        return new CloudAccessRemoteSessionOpener(Repository.Object, Connections.Object, providers.Object);
+        return providers.Object;
     }
 
     private Mock<IShareRepository> NewShares()
@@ -240,14 +250,26 @@ internal sealed class MountTestHarness : IDisposable
 
     public MountAwareFileServiceRouter NewRouter()
         => new(NewResolver(), Factory.Object, NewOpener(), Cache,
-            Repository.Object, NewAuthorization(NewShares().Object), Connections.Object);
+            Repository.Object, NewAuthorization(NewShares().Object), Connections.Object, Audit);
 
     public RemoteMountFileService NewAdapter(
         CloudAccessPermission permission = CloudAccessPermission.Write, bool freshListings = false)
-        => new(new MountedFolder(Share.Id, Host.Name, "Team/Cloud") { Permission = permission }, NewOpener(), Cache, freshListings);
+        => new(new MountedFolder(Share.Id, Host.Name, "Team/Cloud") { Permission = permission }, NewOpener(), Cache, freshListings, Audit);
 
     public RemoteMountFileService NewStandaloneAdapter(CloudAccessPermission permission = CloudAccessPermission.Write)
-        => new(new MountedFolder(Standalone.Id, Standalone.Name, string.Empty) { Permission = permission }, NewOpener(), Cache);
+        => new(new MountedFolder(Standalone.Id, Standalone.Name, string.Empty) { Permission = permission }, NewOpener(), Cache, auditLog: Audit);
+
+    public CrossShareTransferService NewTransferService()
+    {
+        var shares = NewShares().Object;
+        var users = new Mock<IUserContextFactory>();
+        users.Setup(u => u.CreateByUsernameAsync(User.User.Username)).ReturnsAsync(User);
+        var authentication = new Mock<AuthenticationStateProvider>();
+        authentication.Setup(a => a.GetAuthenticationStateAsync()).ReturnsAsync(new AuthenticationState(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, User.User.Username)], "test"))));
+        return new CrossShareTransferService(Repository.Object, Connections.Object, NewAuthorization(shares), shares, Factory.Object,
+            users.Object, authentication.Object, NewProviders(), NullLogger<CrossShareTransferService>.Instance, Audit);
+    }
 
     public void Dispose()
     {

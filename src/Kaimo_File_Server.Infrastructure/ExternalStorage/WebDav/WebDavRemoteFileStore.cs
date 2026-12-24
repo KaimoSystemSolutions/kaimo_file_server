@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Xml.Linq;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
+using Kaimo_File_Server.Core.Storage;
 using Kaimo_File_Server.Infrastructure.ExternalStorage.Protocols;
 
 namespace Kaimo_File_Server.Infrastructure.ExternalStorage.WebDav;
@@ -193,9 +194,7 @@ internal sealed class WebDavRemoteFileStore(
         var statuses = document.Descendants(DavNamespace + "propstat")
             .Select(propstat => propstat.Element(DavNamespace + "status")?.Value)
             .ToList();
-        return statuses.Count > 0 && statuses.All(status =>
-            status?.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var code, ..]
-            && code.Length == 3 && code[0] == '2');
+        return statuses.Count > 0 && statuses.All(IsSuccess);
     }
 
     public async Task CreateDirectoryAsync(string path, CancellationToken cancellationToken = default)
@@ -214,7 +213,31 @@ internal sealed class WebDavRemoteFileStore(
             request.Headers.Add("Depth", "0");
         using HttpResponseMessage response = await SendAsync(request, cancellationToken);
         await EnsureSuccessOrThrowAsync(response, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.MultiStatus
+            && HasFailedMember(await response.Content.ReadAsStringAsync(cancellationToken)))
+        {
+            var incomplete = new IOException("The WebDAV server could not delete everything in the folder.");
+            PartialChange.Mark(incomplete);
+            throw incomplete;
+        }
     }
+
+    /// <summary>Whether a DELETE multistatus names a member with an error (RFC 4918, section 9.6.1).</summary>
+    private static bool HasFailedMember(string multiStatusXml)
+    {
+        try
+        {
+            return XDocument.Parse(multiStatusXml).Descendants(DavNamespace + "status").Any(status => !IsSuccess(status.Value));
+        }
+        catch (System.Xml.XmlException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsSuccess(string? statusLine)
+        => statusLine?.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var code, ..]
+           && code.Length == 3 && code[0] == '2';
 
     public async Task MoveAsync(
         string sourcePath, string destinationPath, CancellationToken cancellationToken = default)

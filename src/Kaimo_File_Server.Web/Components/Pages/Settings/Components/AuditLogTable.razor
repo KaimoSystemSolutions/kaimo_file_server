@@ -1,0 +1,121 @@
+@using Kaimo_File_Server.Core.Domain.Auditing
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Core.Security
+@using Kaimo_File_Server.Infrastructure.Auditing
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+@inject DateFormatService DateFmt
+
+@* Rows of the audit log. A row that stands for several entries opens to show them. *@
+
+<div class="data-table-wrap" aria-busy="@(IsLoading ? "true" : "false")">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th class="audit-toggle-cell"></th>
+                <th>@R("Web_Audit_Col_Time")</th>
+                <th>@R("Web_Audit_Col_Actor")</th>
+                <th>@R("Web_Audit_Col_Channel")</th>
+                <th>@R("Web_Audit_Col_Action")</th>
+                <th>@R("Web_Audit_Col_Target")</th>
+                <th>@R("Web_Audit_Col_Before")</th>
+                <th>@R("Web_Audit_Col_After")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var group in Groups)
+            {
+                var newest = group.Newest;
+                var isOpen = group.IsSeries && _open.Contains(newest.Id);
+                <tr @key="newest.Id">
+                    <td class="audit-toggle-cell">
+                        @if (group.IsSeries)
+                        {
+                            var label = R(isOpen ? "Web_SearchResults_Collapse" : "Web_SearchResults_Expand");
+                            <button type="button" class="audit-toggle @(isOpen ? "audit-toggle--open" : null)" aria-expanded="@(isOpen ? "true" : "false")"
+                                    title="@label" aria-label="@label" @onclick="() => Toggle(newest.Id)">
+                                @Assets.SVG("chevron_right.svg", new SvgOptions(Width: 14, Height: 14, StrokeWidth: 2f))
+                            </button>
+                        }
+                    </td>
+                    <td class="audit-nowrap">
+                        @DateFmt.FormatDateTime(newest.AtUtc)
+                        @if (newest.AtUtc - group.Entries[^1].AtUtc >= TimeSpan.FromMinutes(1))
+                        {
+                            <span class="audit-detail">@string.Format(R("Web_Audit_Group_Since"), DateFmt.FormatDateTime(group.Entries[^1].AtUtc))</span>
+                        }
+                    </td>
+                    <td><span class="audit-actor" title="@newest.ActorName">@(newest.ActorName ?? R("Web_Audit_Actor_System"))</span></td>
+                    <td class="audit-nowrap">@ChannelLabel(newest)</td>
+                    <td class="audit-action">@R($"Web_Audit_Action_{group.Action}")</td>
+                    <td>
+                        <span class="audit-value" title="@group.TargetName">@group.TargetName</span>
+                        <span class="audit-detail">@Describe(group)</span>
+                    </td>
+                    <td>@Value(group.IsSeries ? null : newest.Before)</td>
+                    <td>@Value(group.NewName)</td>
+                </tr>
+                @if (isOpen)
+                {
+                    @foreach (var entry in group.Entries.Take(MaxSteps))
+                    {
+                        <tr @key="(newest.Id, entry.Id)" class="audit-step">
+                            <td></td>
+                            <td class="audit-nowrap" colspan="3">@DateFmt.FormatDateTime(entry.AtUtc)</td>
+                            <td class="audit-action">@R($"Web_Audit_Action_{entry.Action}")</td>
+                            <td colspan="2">@Value(entry.TargetName)</td>
+                            <td>@Value(entry.After)</td>
+                        </tr>
+                    }
+                    @if (group.Entries.Count > MaxSteps)
+                    {
+                        <tr @key="(newest.Id, 0L)" class="audit-step">
+                            <td></td>
+                            <td colspan="7">@string.Format(R("Web_Audit_Group_More"), (group.Entries.Count - MaxSteps).ToString("N0"))</td>
+                        </tr>
+                    }
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    /// <summary>Entries shown in an open row.</summary>
+    public const int MaxSteps = 100;
+
+    [Parameter, EditorRequired] public IReadOnlyList<AuditGroup> Groups { get; set; } = [];
+    [Parameter] public bool IsLoading { get; set; }
+
+    // Rows are told apart by their newest entry, so an open one stays open after a refresh.
+    private readonly HashSet<long> _open = [];
+
+    private void Toggle(long id)
+    {
+        if (!_open.Remove(id))
+            _open.Add(id);
+    }
+
+    private RenderFragment Value(string? value) => @<span class="@(value is null ? null : "audit-value")" title="@value">@(value ?? "–")</span>;
+
+    /// <summary>What the row stands for: the kind of object, or how much of it.</summary>
+    private static string Describe(AuditGroup group) => group switch
+    {
+        { Objects: > 1, HasFolders: true } => string.Format(R("Web_Audit_Group_Mixed"), group.Objects.ToString("N0")),
+        { Objects: > 1 } => string.Format(R("Web_Audit_Group_Files"), group.Objects.ToString("N0")),
+        { Entries.Count: > 1 } => string.Format(R("Web_Audit_Group_Entries"), group.Entries.Count.ToString("N0")),
+        _ => R($"Web_Audit_Target_{group.Newest.TargetType}"),
+    };
+
+    private static string ChannelLabel(AuditEntry entry) => entry.Channel switch
+    {
+        null when entry.CorrelationId is not null => R("Web_Audit_Target_Sync"),
+        null => "–",
+        SecurityChannel.Api => "API",
+        SecurityChannel.WebDav => "WebDAV",
+        SecurityChannel.Smb => "SMB",
+        _ => "Web",
+    };
+
+    private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
+}

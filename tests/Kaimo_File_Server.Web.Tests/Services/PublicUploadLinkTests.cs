@@ -3,9 +3,11 @@ using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Repositories.Shares;
+using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Authentication;
 using Kaimo_File_Server.Core.Security.Credentials;
 using Kaimo_File_Server.Core.Security.Management;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Core.Services.Management;
 using Kaimo_File_Server.Infrastructure.Configuration;
@@ -380,6 +382,23 @@ public sealed class PublicUploadLinkTests
 
         legacy.AllowDownloadLinks = false;
         Assert.False(legacy.Allows(ShareLinkKind.Download));
+    }
+
+    // The upload runs with the creator's rights, but it was not the creator who uploaded.
+    [Fact]
+    public async Task Upload_IsRecordedUnderTheLink_UnlessTheVisitorIsSignedIn()
+    {
+        _link.DisplayName = "Inbox";
+        var actors = new List<AuditActor?>();
+        _fs.Setup(f => f.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), _creator, It.IsAny<CancellationToken>()))
+            .Callback(() => actors.Add(AuditActor.Current)).Returns(Task.CompletedTask);
+        var visitor = new AuditActor(Guid.NewGuid(), "bert", SecurityChannel.Web);
+
+        await Uploader().UploadAsync(_link, "a.txt", 1, _ => new MemoryStream([1]));
+        using (AuditActor.Use(visitor))
+            await Uploader().UploadAsync(_link, "b.txt", 1, _ => new MemoryStream([1]));
+
+        Assert.Equal([new AuditActor(null, "Link: Inbox", SecurityChannel.Web), visitor], actors);
     }
 
     private CreateShareLinkRequest Request(bool isDirectory) => new(

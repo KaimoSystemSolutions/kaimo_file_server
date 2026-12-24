@@ -1,6 +1,7 @@
 ﻿using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Security.Acl;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.CloudSync;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Infrastructure.Storage;
@@ -54,7 +55,8 @@ namespace Kaimo_File_Server.Infrastructure.Services.Files
                 changeLog,
                 share.RecycleRootDepth,
                 _serviceProvider.GetService<ICloudAccessMountGuard>(),
-                _serviceProvider.GetService<ISearchExclusionRepository>());
+                _serviceProvider.GetService<ISearchExclusionRepository>(),
+                _serviceProvider.GetService<IAuditLog>() is { } auditLog ? new FileAudit(auditLog, share) : null);
         }
     }
 }

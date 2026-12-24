@@ -37,6 +37,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
     private readonly Dictionary<Guid, DeletedUserRecord> _deleted = [];
     private readonly List<ShareLink> _links = [];
     private readonly List<FileChangeLogEntry> _changes = [];
+    private readonly CapturingAuditLog _audit = new();
     private readonly List<string> _deletedVersionPaths = [];
     private readonly List<RecycleLimits> _updatedShares = [];
     private readonly Department _dept;
@@ -147,7 +148,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
             NullLogger<HomeDirectoryService>.Instance,
             new SharePoolMoveService(shares.Object, new ShareLockManager(), NullLogger<SharePoolMoveService>.Instance)
             { DisableGracePeriod = TimeSpan.Zero },
-            _exclusions.Object)
+            _exclusions.Object, _audit)
         {
             // The temp folder lies on the root filesystem on Linux CI runners, which the real
             // check would report as "pool volume missing". Tests opt in to that case explicitly.
@@ -330,6 +331,7 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
         Assert.Contains(aliceHome, _deletedVersionPaths);
         _exclusions.Verify(e => e.DeletePathAsync(_shares.Single().Id, aliceHome), Times.Once);
         Assert.Contains(_changes, c => c.Path == aliceHome && c.ChangeType == FileChangeType.Deleted);
+        Assert.Equal([$"Deleted {HomeDirectoryService.ShareName}/{aliceHome}/"], _audit.Lines);
         // Alice still has an enabled home, so she gets a fresh empty one with her access restored.
         Assert.True(Directory.Exists(aliceDir));
         Assert.Empty(Directory.EnumerateFileSystemEntries(aliceDir));
@@ -431,5 +433,23 @@ public sealed partial class HomeDirectoryServiceTests : IDisposable
         Assert.True(await Can(alice, bin, true, FilePermission.ListReadData));
         Assert.True(await Can(alice, $"{bin}/a.txt", false, FilePermission.Delete));
         Assert.False(await Can(bob, bin, true, FilePermission.ListReadData));
+    }
+
+    [Fact]
+    public async Task Deleting_a_home_that_stops_half_way_is_recorded_as_partial()
+    {
+        var alice = AddUser("alice");
+        await _sut.ConfigureAsync(_root, alice.Id);
+        var home = HomeDirectoryService.HomePathOf(alice.Id);
+        var dir = Path.Combine(_root, HomeDirectoryService.ShareName, home);
+        Directory.CreateDirectory(Path.Combine(dir, "locked"));
+        await File.WriteAllTextAsync(Path.Combine(dir, "a.txt"), "data");
+        await File.WriteAllTextAsync(Path.Combine(dir, "locked", "b.txt"), "data");
+
+        using (Undeletable.File(Path.Combine(dir, "locked", "b.txt")))
+            await Assert.ThrowsAnyAsync<Exception>(() => _sut.DeleteHomeAsync(alice.Id));
+
+        Assert.False(File.Exists(Path.Combine(dir, "a.txt")));
+        Assert.Equal([$"DeletedPartly {HomeDirectoryService.ShareName}/{home}/"], _audit.Lines);
     }
 }

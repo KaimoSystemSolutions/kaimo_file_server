@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Repositories.Shares;
+using Kaimo_File_Server.Core.Security;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Web.Helpers;
 using Microsoft.Extensions.Logging;
@@ -105,6 +107,10 @@ public sealed class PublicUploadService(
                 ? PublicUploadStatus.QuotaExceeded
                 : PublicUploadStatus.Unavailable);
         }
+
+        // The rights are the creator's, but the audit log must not say that they uploaded it.
+        using var auditActor = AuditActor.Use(
+            AuditActor.Current ?? new AuditActor(null, $"Link: {link.DisplayName}", SecurityChannel.Web));
 
         var fs = fileServices.CreateForShare(share);
         var linkFolder = ShareRelativePath.Normalize(link.RootRelativePath);

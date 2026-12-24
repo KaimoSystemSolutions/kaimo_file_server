@@ -1,9 +1,12 @@
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Auditing;
+using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Repositories.Shares;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Web.Helpers;
 using Kaimo_File_Server.Web.Services.CloudAccess;
@@ -34,7 +37,9 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
     private readonly ILogger<RemoteCloudAccessFileBrowserViewModel> _logger;
     private readonly CloudAccessDownloadTicketStore _downloadTickets;
     private readonly CloudAccessDirectoryCache _directoryCache;
+    private readonly IAuditLog? _auditLog;
     private CloudAccessShare? _share;
+    private UserContext? _actor;
     private bool _shareWritable;
     private bool _canManage;
     private StorageConnection? _connectionRecord;
@@ -56,7 +61,8 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
         IStorageConnectionProviderCatalog providers,
         CloudAccessDownloadTicketStore downloadTickets,
         CloudAccessDirectoryCache directoryCache,
-        ILogger<RemoteCloudAccessFileBrowserViewModel> logger)
+        ILogger<RemoteCloudAccessFileBrowserViewModel> logger,
+        IAuditLog? auditLog = null)
         : base(WritableCapabilities)
     {
         _repository = repository;
@@ -68,6 +74,7 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
         _downloadTickets = downloadTickets;
         _directoryCache = directoryCache;
         _logger = logger;
+        _auditLog = auditLog;
     }
 
     public override async Task LoadShareAsync(string shareKey, string subPath = "")
@@ -108,12 +115,14 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
 
             await ReplaceConnectionAsync(connectionRecord);
             _share = share;
+            _actor = actor;
             _shareWritable = permission == CloudAccessPermission.Write;
             _canManage = await _authorization.CanManageAsync(actor, share);
             Capabilities = BuildCapabilities(_session!.Capabilities, readOnly: !_shareWritable);
-            var shown = new RemoteTarget(_remoteFiles!, share, _shareWritable);
+            var shown = new RemoteTarget(_remoteFiles!, share, _shareWritable, actor);
             var items = await ListCoreAsync(shown, relativePath);
             _shownTarget = shown;
+            _knownItems.Clear();
             CompleteLoad(
                 new BrowserShareInfo(share.Id, share.Name, BrowserShareKind.Remote, connectionRecord.ProviderId),
                 relativePath,
@@ -148,8 +157,8 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
     }
 
     public override async Task<OperationResult> CreateFolderAsync(string folderName)
-        => await RunWriteAsync(target =>
-            target.Files.CreateDirectoryAsync(RemotePath(target.Share, ShareRelativePath.Combine(CurrentPath, folderName))),
+        => await RunWriteAsync(
+            target => CreateDirectoryAsync(target, ShareRelativePath.Combine(CurrentPath, folderName)),
             R("Web_CloudAccess_Error_CreateFolder"));
 
     public override Task CreateFolderAtAsync(string path) => CreateFolderAtAsync(path, CaptureOperationTarget());
@@ -157,9 +166,8 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
     public override Task<OperationResult> DeleteAsync(FileMetadata item) => DeleteAsync(item, CaptureOperationTarget());
 
     public override Task<OperationResult> RenameAsync(FileMetadata item, string newName)
-        => RunWriteAsync(CaptureOperationTarget(), target => target.Files.MoveAsync(
-                RemotePath(target.Share, ShareRelativeOf(item)),
-                RemotePath(target.Share, ShareRelativePath.Combine(ShareRelativePath.GetParent(ShareRelativeOf(item)), newName))),
+        => RunWriteAsync(CaptureOperationTarget(), target => MoveItemAsync(target, item,
+                ShareRelativePath.Combine(ShareRelativePath.GetParent(ShareRelativeOf(item)), newName)),
             R("Web_CloudAccess_Error_Rename"));
 
     public override Task<OperationResult> MoveAsync(FileMetadata item, string destinationPath)
@@ -209,12 +217,9 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
     public override async Task<OperationResult> UploadFileAsync(
         string fileName, Stream fileStream, CancellationToken cancellationToken = default,
         string? relativeDir = null)
-        => await RunWriteAsync(target => target.Files.WriteAsync(
-                RemotePath(target.Share, ShareRelativePath.Combine(
-                    ShareRelativePath.Combine(CurrentPath, relativeDir), fileName)),
-                fileStream,
-                overwrite: true,
-                cancellationToken),
+        => await RunWriteAsync(target => UploadAsync(
+                target, ShareRelativePath.Combine(ShareRelativePath.Combine(CurrentPath, relativeDir), fileName),
+                fileStream, cancellationToken),
             R("Web_CloudAccess_Error_Upload"));
 
     // Providers differ on whether creating an existing folder fails, so look before creating.
@@ -229,8 +234,7 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
                     var siblings = await target.Files.ListAsync(RemotePath(target.Share, parent), cancellationToken);
                     if (siblings.Any(s => s.IsDirectory && string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
                         continue;
-                    await target.Files.CreateDirectoryAsync(
-                        RemotePath(target.Share, ShareRelativePath.Combine(CurrentPath, prefix)), cancellationToken);
+                    await CreateDirectoryAsync(target, ShareRelativePath.Combine(CurrentPath, prefix), cancellationToken);
                 }
             },
             R("Web_CloudAccess_Error_CreateFolder"));
@@ -274,7 +278,7 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
     // Writes into the folder the browser holds right now (create folder, upload).
     private Task<OperationResult> RunWriteAsync(Func<RemoteTarget, Task> action, string userError)
         => RunWriteAsync(
-            _remoteFiles is null || _share is null ? null : new RemoteTarget(_remoteFiles, _share, _shareWritable),
+            _remoteFiles is null || _share is null || _actor is null ? null : new RemoteTarget(_remoteFiles, _share, _shareWritable, _actor),
             action, userError);
 
     private async Task<OperationResult> RunWriteAsync(
@@ -342,8 +346,10 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
         };
     }
 
-    private static async Task CopyRemoteItemAsync(
-        IRemoteFileStore files,
+    /// <param name="sourcePath">Provider path, as listings return it.</param>
+    /// <param name="destinationPath">Path in the virtual share.</param>
+    private async Task CopyRemoteItemAsync(
+        RemoteTarget target,
         string sourcePath,
         string destinationPath,
         bool isDirectory,
@@ -351,17 +357,18 @@ public sealed partial class RemoteCloudAccessFileBrowserViewModel : RemoteFileBr
     {
         if (!isDirectory)
         {
-            await using var content = await files.OpenReadAsync(sourcePath, cancellationToken);
-            await files.WriteAsync(destinationPath, content, overwrite: false, cancellationToken);
+            await using var content = await target.Files.OpenReadAsync(sourcePath, cancellationToken);
+            await target.Files.WriteAsync(RemotePath(target.Share, destinationPath), content, overwrite: false, cancellationToken);
+            AuditOf(target)?.Record(AuditAction.Created, destinationPath, isDirectory: false, target.Actor);
             return;
         }
-        await files.CreateDirectoryAsync(destinationPath, cancellationToken);
-        foreach (var child in await files.ListAsync(sourcePath, cancellationToken))
-            await CopyRemoteItemAsync(files, child.Path,
+        await CreateDirectoryAsync(target, destinationPath, cancellationToken);
+        foreach (var child in await target.Files.ListAsync(sourcePath, cancellationToken))
+            await CopyRemoteItemAsync(target, child.Path,
                 ShareRelativePath.Combine(destinationPath, child.Name), child.IsDirectory, cancellationToken);
     }
 
-    private async Task<Kaimo_File_Server.Core.Domain.Identity.UserContext?> GetActorAsync()
+    private async Task<UserContext?> GetActorAsync()
     {
         var state = await _authenticationState.GetAuthenticationStateAsync();
         var username = state.User.Identity?.Name;

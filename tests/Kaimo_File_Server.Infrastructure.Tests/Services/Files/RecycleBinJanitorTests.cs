@@ -31,6 +31,7 @@ public sealed class RecycleBinJanitorTests : IDisposable
     private readonly Mock<IFileVersionService> _versions = new();
     private readonly Mock<ISearchExclusionRepository> _exclusions = new();
     private readonly List<FileChangeLogEntry> _changes = [];
+    private readonly CapturingAuditLog _audit = new();
     private long _globalMax;
     private readonly RecycleBinJanitor _sut;
 
@@ -51,7 +52,7 @@ public sealed class RecycleBinJanitorTests : IDisposable
 
         _sut = new RecycleBinJanitor(
             _dbFactory, config.Object, _acls.Object, _versions.Object, changeLog.Object,
-            NullLogger<RecycleBinJanitor>.Instance, _time, _exclusions.Object);
+            NullLogger<RecycleBinJanitor>.Instance, _time, _exclusions.Object, _audit);
     }
 
     public void Dispose()
@@ -352,6 +353,9 @@ public sealed class RecycleBinJanitorTests : IDisposable
         Assert.Equal(share.Id, change.ShareId);
         Assert.Equal($"{Bin}/old.txt", change.Path);
         Assert.False(change.IsDirectory);
+        // Nobody deleted it by hand: the entry stands under the server's own name.
+        Assert.Equal([$"Deleted docs/{Bin}/old.txt"], _audit.Lines);
+        Assert.Null(_audit.Entries[0].ActorName);
     }
 
     [Fact]

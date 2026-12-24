@@ -61,7 +61,7 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
         await vm.RefreshAsync();
 
         Assert.False(vm.IsAuthorized);
-        Assert.Empty(vm.Entries);
+        Assert.Empty(vm.Groups);
         Assert.Equal("", vm.CreateExportUrl("https://files.example.test/", AuditExportFormat.Csv));
         Assert.Equal(-1, await _config.GetFreshAsync(AuditRetentionService.ConfigKey, -1));
     }
@@ -123,10 +123,10 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
 
         await vm.InitializeAsync(TimeZoneInfo.Utc);
 
-        Assert.Equal(["t0"], vm.Entries.Select(e => e.TargetName));
+        Assert.Equal(["t0"], vm.Groups.Select(e => e.TargetName));
         vm.From = null;
         await vm.RefreshAsync();
-        Assert.Equal(["t0", "t1"], vm.Entries.Select(e => e.TargetName));
+        Assert.Equal(["t0", "t1"], vm.Groups.Select(e => e.TargetName));
     }
 
     [Fact]
@@ -138,10 +138,10 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
 
         vm.TargetType = AuditTargetType.User;
         await vm.RefreshAsync();
-        Assert.Empty(vm.Entries);
+        Assert.Empty(vm.Groups);
 
         await vm.InitializeAsync(TimeZoneInfo.Utc);
-        Assert.Single(vm.Entries);
+        Assert.Single(vm.Groups);
     }
 
     // Days are days of the viewer, and the end day is included completely.
@@ -163,7 +163,7 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
         vm.From = vm.To = new DateOnly(2026, 12, 10);
         await vm.RefreshAsync();
 
-        Assert.Equal(["t2", "t1"], vm.Entries.Select(e => e.TargetName));
+        Assert.Equal(["t2", "t1"], vm.Groups.Select(e => e.TargetName));
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
         (vm.From, vm.To) = (new DateOnly(2026, 12, 12), new DateOnly(2026, 12, 8));
         await vm.RefreshAsync();
 
-        Assert.Single(vm.Entries);
+        Assert.Single(vm.Groups);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
         await vm.RefreshAsync();
 
         Assert.Equal(1, vm.CurrentPage);
-        Assert.All(vm.Entries, e => Assert.Equal("anna", e.ActorName));
+        Assert.All(vm.Groups, g => Assert.Equal("anna", g.Newest.ActorName));
         Assert.False(vm.HasNextPage);
     }
 
@@ -203,19 +203,37 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
         await SeedAsync(size * 2 + 1, i => DateTime.UtcNow.AddMinutes(-i));
         var vm = ViewModel();
         await vm.InitializeAsync(TimeZoneInfo.Utc);
-        Assert.Equal((size, "t0", true, false), (vm.Entries.Count, vm.Entries[0].TargetName, vm.HasNextPage, vm.HasPreviousPage));
+        Assert.Equal((size, "t0", true, false), (vm.Groups.Count, vm.Groups[0].TargetName, vm.HasNextPage, vm.HasPreviousPage));
 
         // Entries that arrive meanwhile must not shift the next page.
         await SeedAsync(3, _ => DateTime.UtcNow.AddMinutes(1));
         await vm.NextPageAsync();
-        Assert.Equal($"t{size}", vm.Entries[0].TargetName);
+        Assert.Equal($"t{size}", vm.Groups[0].TargetName);
         await vm.NextPageAsync();
-        Assert.Equal((1, false), (vm.Entries.Count, vm.HasNextPage));
+        Assert.Equal((1, false), (vm.Groups.Count, vm.HasNextPage));
 
         await vm.PreviousPageAsync();
-        Assert.Equal((2, $"t{size}"), (vm.CurrentPage, vm.Entries[0].TargetName));
+        Assert.Equal((2, $"t{size}"), (vm.CurrentPage, vm.Groups[0].TargetName));
         await vm.PreviousPageAsync();
         Assert.Equal((1, false), (vm.CurrentPage, vm.HasPreviousPage));
+    }
+
+    // Hundreds of uploads must not push everything else off the page.
+    [Fact]
+    public async Task SimilarFileOperations_TakeOneRow()
+    {
+        await SeedAsync(3, i => DateTime.UtcNow.AddHours(-1 - i));
+        await Store.SaveAsync([.. Enumerable.Range(0, 340).Select(i => new AuditEntry
+        {
+            AtUtc = DateTime.UtcNow.AddSeconds(-i), ActorName = "anna", Action = AuditAction.Created,
+            TargetType = AuditTargetType.FileOrFolder, TargetId = "docs", TargetName = $"docs/Projekte/{i}.txt",
+        })]);
+        var vm = ViewModel();
+
+        await vm.InitializeAsync(TimeZoneInfo.Utc);
+
+        Assert.Equal([("docs/Projekte/", 340), ("t0", 1), ("t1", 1), ("t2", 1)], vm.Groups.Select(g => (g.TargetName, g.Objects)));
+        Assert.False(vm.HasNextPage);
     }
 
     [Fact]
@@ -230,7 +248,7 @@ public sealed class AuditLogViewModelTests : DatabaseTestBase
 
         Assert.Equal(90, await _config.GetFreshAsync(AuditRetentionService.ConfigKey, -1));
         Assert.False(vm.RetentionBaseline.IsDirty);
-        var entry = Assert.Single(vm.Entries);
+        var entry = Assert.Single(vm.Groups).Newest;
         Assert.Equal((AuditAction.AuditRetentionChanged, AuditTargetType.Setting, AuditRetentionService.ConfigKey), (entry.Action, entry.TargetType, entry.TargetId));
         Assert.Equal(((Guid?)_admin.Id, "admin", (SecurityChannel?)SecurityChannel.Web, "365", "90"),
             (entry.ActorUserId, entry.ActorName, entry.Channel, entry.Before, entry.After));

@@ -20,9 +20,10 @@ namespace Kaimo_File_Server.Infrastructure.Tests.Backup;
 public sealed partial class ResticRestoreDatabaseTests
 {
     private const string MountedFolder = "Team/Cloud";
+    private readonly CapturingAuditLog _audit = new();
 
     /// <summary>Stages Team/new.txt and Team/Cloud/remote.txt on restore and serves the manifest on dump.</summary>
-    private sealed class StagingRunner(string manifest) : IProcessRunner
+    private sealed class StagingRunner(string manifest, int manyFiles = 0) : IProcessRunner
     {
         public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments,
             IReadOnlyDictionary<string, string>? environment = null, CancellationToken cancellationToken = default)
@@ -38,6 +39,8 @@ public sealed partial class ResticRestoreDatabaseTests
                 Directory.CreateDirectory(Path.Combine(target, "Team", "Cloud"));
                 File.WriteAllText(Path.Combine(target, "Team", "new.txt"), "backup");
                 File.WriteAllText(Path.Combine(target, "Team", "Cloud", "remote.txt"), "backup");
+                for (var i = 0; i < manyFiles; i++)
+                    File.WriteAllText(Path.Combine(target, "Team", $"many{i}.txt"), "");
             }
             return Task.FromResult(new ProcessResult(0, "", ""));
         }
@@ -55,7 +58,7 @@ public sealed partial class ResticRestoreDatabaseTests
         BackupRestoreExecutor Executor, ShareLockManager Locks, Mock<ICloudAccessMountGuard> Guard,
         ShareDefinition Share, Guid RunId, string ShareRoot);
 
-    private async Task<MountRestoreFixture> MountRestoreFixtureAsync()
+    private async Task<MountRestoreFixture> MountRestoreFixtureAsync(IFileVersionService? versions = null, int manyFiles = 0)
     {
         var shareRoot = Path.Combine(_root, "share");
         var repoPath = Path.Combine(_root, "repo");
@@ -115,8 +118,8 @@ public sealed partial class ResticRestoreDatabaseTests
         var locks = new ShareLockManager();
         var guard = new Mock<ICloudAccessMountGuard>();
         var executor = new BackupRestoreExecutor(DbFactory, new ResticTargetResolver(DbFactory, vault.Object, config),
-            new ResticClient(new StagingRunner(manifest), config), Mock.Of<IFileVersionService>(), Mock.Of<IFileChangeLog>(),
-            locks, config, TimeProvider.System, NullLogger<BackupRestoreExecutor>.Instance, guard.Object);
+            new ResticClient(new StagingRunner(manifest, manyFiles), config), versions ?? Mock.Of<IFileVersionService>(), Mock.Of<IFileChangeLog>(),
+            locks, config, TimeProvider.System, NullLogger<BackupRestoreExecutor>.Instance, guard.Object, _audit);
         return new MountRestoreFixture(executor, locks, guard, share, run.Id, shareRoot);
     }
 
@@ -143,6 +146,9 @@ public sealed partial class ResticRestoreDatabaseTests
             Assert.False(Path.Exists(Path.Combine(fixture.ShareRoot, "Team", "Cloud")));
             Assert.Equal("backup", await File.ReadAllTextAsync(Path.Combine(fixture.ShareRoot, "Team", "new.txt")));
             Assert.Equal([MountedFolder], result!.SkippedItems);
+            // What was put back, not the folder it went into, under the user who started the run.
+            Assert.Equal(["BackupRestored projects/Team/new.txt"], _audit.Lines);
+            Assert.Equal((_user.Id, fixture.RunId), (_audit.Entries[0].ActorUserId!.Value, _audit.Entries[0].CorrelationId!.Value));
             // The mount point gets no metadata row, so its host ACL stays as it is.
             await using var db = NewContext();
             Assert.Equal(["Team/new.txt"], await db.FileMetadata.AsNoTracking().Select(m => m.Path).ToListAsync());
@@ -191,6 +197,85 @@ public sealed partial class ResticRestoreDatabaseTests
             Assert.Equal("unexpected_error", run.ErrorCode);
             Assert.False(Path.Exists(Path.Combine(fixture.ShareRoot, "Team", "new.txt")));
             Assert.Equal(1, fixture.Locks.GetLock(fixture.Share.Name).CurrentCount);
+        }
+        finally
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    // Both files are in the way, so each needs its content preserved first; the second attempt fails.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task RestoreRun_ThatStopsHalfWay_IsRecorded_WhenItChangedSomething(int failingCapture)
+    {
+        var captures = 0;
+        var versions = new Mock<IFileVersionService>();
+        versions.Setup(v => v.CaptureVersionAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<string?>()))
+            .ReturnsAsync(() => ++captures < failingCapture
+                ? new VersionCaptureResult(VersionCaptureOutcome.NoPool)
+                : throw new IOException("in use"));
+        var fixture = await MountRestoreFixtureAsync(versions.Object);
+        try
+        {
+            IReadOnlyList<string> mounts = [];
+            fixture.Guard.Setup(g => g.GetMountPathsAsync(fixture.Share.Id, It.IsAny<CancellationToken>())).ReturnsAsync(mounts);
+            Directory.CreateDirectory(Path.Combine(fixture.ShareRoot, "Team", "Cloud"));
+            string[] files = [Path.Combine(fixture.ShareRoot, "Team", "new.txt"), Path.Combine(fixture.ShareRoot, "Team", "Cloud", "remote.txt")];
+            foreach (var file in files)
+                await File.WriteAllTextAsync(file, "live");
+
+            var (run, _) = await ExecuteAsync(fixture);
+
+            Assert.Equal(BackupRunStatus.Failed, run.Status);
+            Assert.Equal(failingCapture - 1, files.Count(f => File.ReadAllText(f) == "backup"));
+            var restored = files.Where(f => File.ReadAllText(f) == "backup")
+                .Select(f => $"BackupRestored projects/{Path.GetRelativePath(fixture.ShareRoot, f).Replace('\\', '/')}").ToArray();
+            Assert.Equal(restored.Length == 0 ? [] : [.. restored, "BackupRestoredPartly projects/"], _audit.Lines);
+        }
+        finally
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RestoreRun_ThatFindsEverythingUnchanged_IsNotRecorded()
+    {
+        var fixture = await MountRestoreFixtureAsync();
+        try
+        {
+            IReadOnlyList<string> mounts = [];
+            fixture.Guard.Setup(g => g.GetMountPathsAsync(fixture.Share.Id, It.IsAny<CancellationToken>())).ReturnsAsync(mounts);
+            Directory.CreateDirectory(Path.Combine(fixture.ShareRoot, "Team", "Cloud"));
+            await File.WriteAllTextAsync(Path.Combine(fixture.ShareRoot, "Team", "new.txt"), "backup");
+            await File.WriteAllTextAsync(Path.Combine(fixture.ShareRoot, "Team", "Cloud", "remote.txt"), "backup");
+
+            var (run, _) = await ExecuteAsync(fixture);
+
+            Assert.Equal(BackupRunStatus.Succeeded, run.Status);
+            Assert.Empty(_audit.Lines);
+        }
+        finally
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    // One entry per item would fill the queue of the audit log and push out the entries of others.
+    [Fact]
+    public async Task RestoreRun_OfVeryManyItems_IsRecordedAsItsFolder()
+    {
+        var fixture = await MountRestoreFixtureAsync(manyFiles: BackupRestoreExecutor.MaxAuditedItems);
+        try
+        {
+            IReadOnlyList<string> mounts = [];
+            fixture.Guard.Setup(g => g.GetMountPathsAsync(fixture.Share.Id, It.IsAny<CancellationToken>())).ReturnsAsync(mounts);
+
+            await ExecuteAsync(fixture);
+
+            Assert.Equal(["BackupRestored projects/"], _audit.Lines);
         }
         finally
         {

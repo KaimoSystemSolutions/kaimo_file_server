@@ -3,6 +3,7 @@ using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Credentials;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.CloudSync;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Core.Services.File;
@@ -167,6 +168,23 @@ public sealed class CloudSyncExecutionServiceRunLogTests : DatabaseTestBase
         Assert.Equal((SyncMode.TwoWay, _share.Id, _actor.User.Id), (run.Mode, run.LocalShareId, run.ActorUserId!.Value));
         Assert.Equal((1, 7L), (run.CreatedToLocal, run.BytesDownloaded));
         Assert.Single(await new SyncRunRepository(DbFactory).GetItemsAsync(run.Id));
+    }
+
+    // The transfer is what the audit log attributes to the user and the run; the bookkeeping around it is not.
+    [Fact]
+    public async Task Transfer_RunsUnderTheUserAndTheRunId()
+    {
+        AuditActor? during = null;
+
+        await RunAsync((_, _, _) =>
+        {
+            during = AuditActor.Current;
+            return Task.FromResult<SyncManifest?>(null);
+        });
+
+        var run = await FinishedRunAsync();
+        Assert.Equal(new AuditActor(_actor.User.Id, "admin", null, run.Id), during);
+        Assert.Null(AuditActor.Current);
     }
 
     /// <summary>

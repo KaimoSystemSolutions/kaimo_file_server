@@ -106,7 +106,17 @@ public partial class FileSystemStorage
             using var zip = ZipFile.OpenRead(fullZipPath);
             // The declared uncompressed sizes: a small archive can unpack to far more.
             _diskSpace?.EnsureRoomFor(_rootPath, zip.Entries.Sum(e => e.Length));
-            zip.ExtractToDirectory(fullTargetPath);
+            try
+            {
+                zip.ExtractToDirectory(fullTargetPath);
+            }
+            catch (Exception exception)
+            {
+                // The target did not exist before, so whatever is in it came from the archive.
+                if (Directory.Exists(fullTargetPath) && Directory.EnumerateFileSystemEntries(fullTargetPath).Any())
+                    PartialChange.Mark(exception);
+                throw;
+            }
         });
     }
 }

@@ -9133,7 +9133,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>Audit log</value>
   </data>
   <data name="Web_Audit_Description" xml:space="preserve">
-    <value>Who changed what, when and through which channel. Entries cannot be edited or deleted; they disappear only when the retention period ends. Only global administrators see this page.</value>
+    <value>Who changed what, when and through which channel. Entries cannot be edited or deleted; they disappear only when the retention period ends. Similar file operations share one row that can be expanded. Only global administrators see this page.</value>
   </data>
   <data name="Web_Audit_Export_Csv" xml:space="preserve">
     <value>Export CSV</value>
@@ -9142,7 +9142,7 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
     <value>Export JSONL</value>
   </data>
   <data name="Web_Audit_Export_Title" xml:space="preserve">
-    <value>Exports all entries that match the filters</value>
+    <value>Exports all entries that match the filters, one line for each operation</value>
   </data>
   <data name="Web_Audit_Filter_Placeholder" xml:space="preserve">
     <value>Part of the name</value>
@@ -9302,5 +9302,50 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   </data>
   <data name="Web_Audit_Target_SearchExclusion" xml:space="preserve">
     <value>Search exclusion</value>
+  </data>
+  <data name="Web_Audit_Action_Renamed" xml:space="preserve">
+    <value>Renamed</value>
+  </data>
+  <data name="Web_Audit_Action_Moved" xml:space="preserve">
+    <value>Moved</value>
+  </data>
+  <data name="Web_Audit_Action_Recycled" xml:space="preserve">
+    <value>Moved to recycle bin</value>
+  </data>
+  <data name="Web_Audit_Action_RestoredFromRecycleBin" xml:space="preserve">
+    <value>Restored from recycle bin</value>
+  </data>
+  <data name="Web_Audit_Action_VersionRestored" xml:space="preserve">
+    <value>Version restored</value>
+  </data>
+  <data name="Web_Audit_Action_ArchiveExtracted" xml:space="preserve">
+    <value>Archive extracted</value>
+  </data>
+  <data name="Web_Audit_Action_BackupRestored" xml:space="preserve">
+    <value>Restored from backup</value>
+  </data>
+  <data name="Web_Audit_Action_DeletedPartly" xml:space="preserve">
+    <value>Partly deleted</value>
+  </data>
+  <data name="Web_Audit_Action_ArchiveExtractedPartly" xml:space="preserve">
+    <value>Archive partly extracted</value>
+  </data>
+  <data name="Web_Audit_Action_BackupRestoredPartly" xml:space="preserve">
+    <value>Partly restored from backup</value>
+  </data>
+  <data name="Web_Audit_Group_Files" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="Web_Audit_Group_Mixed" xml:space="preserve">
+    <value>{0} files and folders</value>
+  </data>
+  <data name="Web_Audit_Group_Entries" xml:space="preserve">
+    <value>{0} entries</value>
+  </data>
+  <data name="Web_Audit_Group_Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="Web_Audit_Group_More" xml:space="preserve">
+    <value>{0} older entries are not shown here. The export contains all of them.</value>
   </data>
 </root>

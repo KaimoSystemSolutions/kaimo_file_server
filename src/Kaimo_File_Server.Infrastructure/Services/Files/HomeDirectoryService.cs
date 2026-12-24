@@ -1,4 +1,5 @@
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Auditing;
 using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
@@ -8,9 +9,12 @@ using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Acl;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.Versioning;
+using Kaimo_File_Server.Core.Storage;
 using Microsoft.Extensions.Logging;
 using Kaimo_File_Server.Infrastructure.Services.Pools;
+using Kaimo_File_Server.Infrastructure.Storage;
 
 namespace Kaimo_File_Server.Infrastructure.Services.Files;
 
@@ -51,7 +55,8 @@ public sealed class HomeDirectoryService(
     IFileChangeLogRepository changeLog,
     ILogger<HomeDirectoryService> logger,
     SharePoolMoveService? poolMove = null,
-    ISearchExclusionRepository? searchExclusions = null)
+    ISearchExclusionRepository? searchExclusions = null,
+    IAuditLog? auditLog = null)
 {
     /// <summary>Name of the home-folder share, identical on every transport.</summary>
     public const string ShareName = "users";
@@ -281,7 +286,19 @@ public sealed class HomeDirectoryService(
 
         var dir = Path.Combine(share.Path, home);
         if (Directory.Exists(dir))
-            Directory.Delete(dir, recursive: true);
+        {
+            var audit = auditLog is null ? null : new FileAudit(auditLog, share);
+            try
+            {
+                FolderDeletion.Delete(dir);
+            }
+            catch (Exception exception) when (PartialChange.IsMarked(exception))
+            {
+                audit?.Record(AuditAction.DeletedPartly, home, isDirectory: true);
+                throw;
+            }
+            audit?.Record(AuditAction.Deleted, home, isDirectory: true);
+        }
 
         // Removes the home's metadata subtree; its ACL rows go with it (database cascade).
         await acls.DeleteFileMetadataPathsAsync(share.Id, home);

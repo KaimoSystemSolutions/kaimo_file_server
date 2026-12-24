@@ -1,11 +1,13 @@
 ﻿using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.ClientSync;
+using Kaimo_File_Server.Core.Domain.Auditing;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Logging;
 using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Acl;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.Search;
 using Kaimo_File_Server.Core.Storage;
 using Microsoft.Extensions.Logging;
@@ -30,6 +32,7 @@ public partial class FileService : IFileService
     private readonly IFileChangeLog? _changeLog;
     private readonly ICloudAccessMountGuard? _mountGuard;
     private readonly ISearchExclusionRepository? _searchExclusions;
+    private readonly FileAudit? _audit;
     private readonly ILogger<FileService> _logger;
     private readonly Guid _shareId;
     // ShareDefinition.RecycleRootDepth: where reserved namespaces and the recycle bin live.
@@ -49,8 +52,10 @@ public partial class FileService : IFileService
     IFileChangeLog? changeLog = null,
     int recycleRootDepth = 0,
     ICloudAccessMountGuard? mountGuard = null,
-    ISearchExclusionRepository? searchExclusions = null)
+    ISearchExclusionRepository? searchExclusions = null,
+    FileAudit? audit = null)
     {
+        _audit = audit;
         _mountGuard = mountGuard;
         _searchExclusions = searchExclusions;
         _recycleRootDepth = recycleRootDepth;
@@ -247,6 +252,7 @@ public partial class FileService : IFileService
         DateTime? previousModifiedAt = previous?.ModifiedAt.ToUniversalTime();
 
         await writeContent(normalized);
+        _audit?.Record(existedBefore ? AuditAction.Changed : AuditAction.Created, normalized, isDirectory: false, user: user);
 
         // Stamp the source mtime before the change-log append, so the feed entry (which stats
         // the file) carries the preserved time instead of the write time.
@@ -344,6 +350,7 @@ public partial class FileService : IFileService
             sourcePaths.Select(ShareRelativePath.Normalize).ToList(),
             normalizedTarget,
             format);
+        _audit?.Record(AuditAction.Created, normalizedTarget, isDirectory: false, user: user);
 
         // Archiving produces a single new archive file at the target.
         await AppendFileUpsertAsync(FileChangeType.Created, normalizedTarget);
@@ -362,7 +369,16 @@ public partial class FileService : IFileService
         var parentDir = ShareRelativePath.GetParent(normalizedTarget);
         await EnsureAccessAsync(user, parentDir, true, FilePermission.CreateWriteData);
 
-        await _storage.UnzipAsync(normalizedZip, normalizedTarget);
+        try
+        {
+            await _storage.UnzipAsync(normalizedZip, normalizedTarget);
+        }
+        catch (Exception exception) when (PartialChange.IsMarked(exception))
+        {
+            _audit?.RecordExtraction(normalizedZip, normalizedTarget, user, isPartial: true);
+            throw;
+        }
+        _audit?.RecordExtraction(normalizedZip, normalizedTarget, user);
 
         // Extraction can create an unbounded number of items under the target — record it as one
         // coarse subtree change; the client reconciles that subtree with a scoped delta.
@@ -379,6 +395,7 @@ public partial class FileService : IFileService
         await EnsureAccessAsync(user, parentPath, true, FilePermission.CreateWriteData);
 
         await _storage.WriteAsync(normalized, Stream.Null);
+        _audit?.Record(AuditAction.Created, normalized, isDirectory: false, user: user);
         await RecordOwnerAsync(normalized, isDirectory: false, user);
         await AppendChangeAsync(
             FileChangeType.Created, normalized, isDirectory: false,
@@ -393,7 +410,11 @@ public partial class FileService : IFileService
 
         await EnsureAccessAsync(user, parentPath, true, FilePermission.CreateWriteData);
 
+        // A folder that is already there is accepted (pasting over an existing tree), but nobody created it.
+        var existed = await _storage.ExistsAsync(normalized);
         await _storage.CreateDirectory(normalized);
+        if (!existed)
+            _audit?.Record(AuditAction.Created, normalized, isDirectory: true, user: user);
         await RecordOwnerAsync(normalized, isDirectory: true, user);
         await AppendChangeAsync(FileChangeType.Created, normalized, isDirectory: true);
         var absolutePath = ToAbsolutePath(normalized);
@@ -417,7 +438,9 @@ public partial class FileService : IFileService
             ShareEntryPolicy.IsRecycleBinPath(normalized, _recycleRootDepth);
 
         var absolutePath = ToAbsolutePath(normalized);
-        
+        // An item somebody else deleted meanwhile is no error, but this user did not delete it.
+        var existed = await _storage.ExistsAsync(normalized);
+
         if (isRecycleEnabled && !isAlreadyInRecycleBin)
         {
             var recyclePath = ShareEntryPolicy.GetRecyclePath(
@@ -425,6 +448,8 @@ public partial class FileService : IFileService
             // MoveAsync may append a timestamp suffix on a name collision in the
             // recycle bin — align the ACL with the path that actually landed on disk.
             var actualRecyclePath = await _storage.MoveAsync(normalized, recyclePath);
+            if (existed)
+                _audit?.RecordMove(normalized, actualRecyclePath, isDir, user);
             var actualRecycleAbsolutePath = ToAbsolutePath(actualRecyclePath);
             await ApplyRenameSideEffectsAsync(
                 normalized, actualRecyclePath, isDir,
@@ -440,7 +465,17 @@ public partial class FileService : IFileService
         }
         else
         {
-            await _storage.DeleteAsync(normalized);
+            try
+            {
+                await _storage.DeleteAsync(normalized);
+            }
+            catch (Exception exception) when (PartialChange.IsMarked(exception))
+            {
+                _audit?.Record(AuditAction.DeletedPartly, normalized, isDir, user: user);
+                throw;
+            }
+            if (existed)
+                _audit?.Record(AuditAction.Deleted, normalized, isDir, user: user);
             await ApplyDeleteSideEffectsAsync(
                 normalized, isDir, absolutePath, bestEffort: false,
                 includeSearch: false);
@@ -499,6 +534,7 @@ public partial class FileService : IFileService
         {
             await _storage.RenameFileAsync(oldNormalized, newNormalized);
         }
+        _audit?.RecordMove(oldNormalized, newNormalized, isDir, user);
 
         await ApplyRenameSideEffectsAsync(
             oldNormalized, newNormalized, isDir, oldAbs, newAbs, bestEffort: false);
@@ -581,6 +617,7 @@ public partial class FileService : IFileService
         // owner here so SMB writes get the same ownership record as web uploads.
         if (status == FileOpenStatus.Created)
         {
+            _audit?.Record(AuditAction.Created, normalized, storageHandle.IsDirectory, user: user);
             await RecordOwnerAsync(normalized, storageHandle.IsDirectory, user);
             // Record the creation now (covers an empty file that is opened and closed without a
             // write); a subsequent content write is recorded as Modified at FileSession close.

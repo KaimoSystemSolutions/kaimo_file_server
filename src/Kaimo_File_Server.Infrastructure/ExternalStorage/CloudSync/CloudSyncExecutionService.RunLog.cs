@@ -35,7 +35,7 @@ public sealed partial class CloudSyncExecutionService
             connection.Name, definition.RemotePath);
         var finish = new RunFinish(logger, syncName, scope);
         if (syncRuns is null)
-            return new RunLog(null, failures, cancellationToken, finish);
+            return new RunLog(runId, null, failures, cancellationToken, finish);
         var run = new SyncRun
         {
             Id = runId,
@@ -51,7 +51,7 @@ public sealed partial class CloudSyncExecutionService
             ProviderId = connection.ProviderId,
             HasItemDetails = hasItemDetails
         };
-        return new RunLog(new SyncRunRecorder(syncRuns, run, previousManifest, logger), failures, cancellationToken, finish);
+        return new RunLog(runId, new SyncRunRecorder(syncRuns, run, previousManifest, logger), failures, cancellationToken, finish);
     }
 
     private const string LoggedInRunKey = "Kaimo.LoggedInRun";
@@ -77,11 +77,13 @@ public sealed partial class CloudSyncExecutionService
     /// status the run failed, or was cancelled when the caller's token fired.
     /// </summary>
     private sealed class RunLog(
+        Guid runId,
         SyncRunRecorder? recorder,
         IReadOnlyCollection<SyncFailure>? failures,
         CancellationToken cancellationToken,
         RunFinish finish) : IDisposable
     {
+        public Guid RunId => runId;
         public SyncRunRecorder? Recorder => recorder;
         public SyncRunStatus? Status { get; set; }
         public string? ErrorCode { get; set; }

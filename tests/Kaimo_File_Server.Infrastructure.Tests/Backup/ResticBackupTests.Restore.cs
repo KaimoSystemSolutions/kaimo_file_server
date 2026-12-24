@@ -313,6 +313,7 @@ public partial class ResticBackupTests
             Assert.Equal("live-a", Read(share, "docs/a.txt"));
             Assert.Equal("backup-a", Read(share, "docs/a (restored 2026-10-10) (2).txt"));
             Assert.Equal("backup-b", Read(share, "docs/sub/b (restored 2026-10-10).txt"));
+            Assert.Contains(("docs/a (restored 2026-10-10) (2).txt", false), merge.Restored);
             Assert.Equal(2, outcome.Renamed);
         }
         finally

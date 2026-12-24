@@ -284,7 +284,7 @@ public partial class FileSystemStorage : IStorageEngine
         if (File.Exists(fullPath))
             File.Delete(fullPath);
         else if (Directory.Exists(fullPath))
-            Directory.Delete(fullPath, true);
+            FolderDeletion.Delete(fullPath);
         return Task.CompletedTask;
     }
 

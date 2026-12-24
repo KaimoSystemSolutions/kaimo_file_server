@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
+using Kaimo_File_Server.Core.Storage;
 using Kaimo_File_Server.Infrastructure.ExternalStorage.Protocols;
 
 namespace Kaimo_File_Server.Infrastructure.ExternalStorage.Smb;
@@ -125,13 +126,38 @@ internal sealed partial class SmbCommandRemoteFileStore(
         (string share, string relative) = SplitFile(path);
         if (recursive)
         {
-            await RunAsync(share, $"deltree {QuoteRemote(relative)}", false, cancellationToken);
+            // smbclient does not tell how far it got, so the entries are counted.
+            int? before = await CountEntriesAsync(path, cancellationToken);
+            try
+            {
+                await RunAsync(share, $"deltree {QuoteRemote(relative)}", false, cancellationToken);
+            }
+            catch (Exception exception) when (before > 0)
+            {
+                // Its own token: a cancelled deletion may have got part of the way as well.
+                if (await CountEntriesAsync(path, CancellationToken.None) < before)
+                    PartialChange.Mark(exception);
+                throw;
+            }
             return;
         }
         ProtocolCommandResult deleted = await RunAsync(
             share, $"del {QuoteRemote(relative)}", false, cancellationToken, throwOnFailure: false);
         if (deleted.ExitCode != 0)
             await RunAsync(share, $"rmdir {QuoteRemote(relative)}", false, cancellationToken);
+    }
+
+    /// <summary>Null when the folder cannot be listed, which must not stop its deletion.</summary>
+    private async Task<int?> CountEntriesAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await TryListTreeAsync(path, cancellationToken))?.Sum(folder => folder.Value.Count);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     public async Task MoveAsync(

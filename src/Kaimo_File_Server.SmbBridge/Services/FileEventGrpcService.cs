@@ -1,9 +1,12 @@
 using Grpc.Core;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Repositories.Samba;
 using Kaimo_File_Server.Core.Repositories.Shares;
+using Kaimo_File_Server.Core.Security;
 using Kaimo_File_Server.Core.Security.Authentication;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.CloudSync;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.SmbBridge.Grpc;
@@ -28,6 +31,7 @@ public sealed class FileEventGrpcService : EventService.EventServiceBase
     private readonly ISambaLifecycleEventRepository _events;
     private readonly ILogger<FileEventGrpcService> _logger;
     private readonly ICloudSyncOperationCoordinator? _cloudSyncOperations;
+    private readonly IUserRepository? _users;
 
     public FileEventGrpcService(
         IFileServiceFactory factory,
@@ -35,8 +39,10 @@ public sealed class FileEventGrpcService : EventService.EventServiceBase
         IAuthenticationLookup auth,
         ISambaLifecycleEventRepository events,
         ILogger<FileEventGrpcService> logger,
-        ICloudSyncOperationCoordinator? cloudSyncOperations = null)
+        ICloudSyncOperationCoordinator? cloudSyncOperations = null,
+        IUserRepository? users = null)
     {
+        _users = users;
         _factory = factory;
         _shares = shares;
         _auth = auth;
@@ -60,8 +66,8 @@ public sealed class FileEventGrpcService : EventService.EventServiceBase
             $"{CloseCaptureDirectory}/{request.CaptureId}.cap");
         if (!await ProcessOnceAsync(
                 eventId, "close",
-                () => svc.NotifyExternalCloseAsync(
-                    path, user, () => OpenCaptureAsync(capturePath)),
+                () => AsAsync(ActorOf(user), () => svc.NotifyExternalCloseAsync(
+                    path, user, () => OpenCaptureAsync(capturePath))),
                 context?.CancellationToken ?? CancellationToken.None))
             return Fail();
         try
@@ -93,7 +99,7 @@ public sealed class FileEventGrpcService : EventService.EventServiceBase
 
         if (!await ProcessOnceAsync(
                 eventId, "mkdir",
-                () => svc.NotifyExternalMkdirAsync(path, user),
+                () => AsAsync(ActorOf(user), () => svc.NotifyExternalMkdirAsync(path, user)),
                 context?.CancellationToken ?? CancellationToken.None))
             return Fail();
         return Ok();
@@ -111,8 +117,8 @@ public sealed class FileEventGrpcService : EventService.EventServiceBase
 
         if (!await ProcessOnceAsync(
                 eventId, "delete",
-                () => svc.NotifyExternalDeleteAsync(
-                    path, request.IsDirectory),
+                async () => await AsAsync(await ActorOfAsync(request.Username), () => svc.NotifyExternalDeleteAsync(
+                    path, request.IsDirectory)),
                 context?.CancellationToken ?? CancellationToken.None))
             return Fail();
         _logger.LogInformation("NotifyDelete: share={Share} path=[{Path}] dir={Dir}",
@@ -142,9 +148,9 @@ public sealed class FileEventGrpcService : EventService.EventServiceBase
 
         bool processed = await ProcessOnceAsync(
             eventId, "rename",
-            () => svc.NotifyExternalRenameAsync(
+            async () => await AsAsync(await ActorOfAsync(request.Username), () => svc.NotifyExternalRenameAsync(
                 oldPath, newPath, request.IsDirectory,
-                eventId),
+                eventId)),
             cancellationToken);
         if (processed)
         {
@@ -159,6 +165,20 @@ public sealed class FileEventGrpcService : EventService.EventServiceBase
     }
 
     // ---- helpers ----
+
+    /// <summary>Runs an event as the user who caused it, for the audit log.</summary>
+    private static async Task AsAsync(AuditActor actor, Func<Task> handler)
+    {
+        using (AuditActor.Use(actor))
+            await handler();
+    }
+
+    private static AuditActor ActorOf(UserContext user)
+        => new(user.User.Id, user.User.Username, SecurityChannel.Smb);
+
+    // Deletions and renames do not need the user otherwise; an account deleted meanwhile keeps its name.
+    private async Task<AuditActor> ActorOfAsync(string username)
+        => new((_users is null ? null : await _users.GetByUsernameAsync(username))?.Id, username, SecurityChannel.Smb);
 
     private async Task<bool> ProcessOnceAsync(
         Guid eventId,

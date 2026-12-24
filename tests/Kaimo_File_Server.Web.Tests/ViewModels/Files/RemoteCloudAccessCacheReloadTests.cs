@@ -7,6 +7,7 @@ using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Management;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Core.Services.Management;
+using Kaimo_File_Server.Tests.Common;
 using Kaimo_File_Server.Web.Components.ViewModels;
 using Kaimo_File_Server.Web.Services.CloudAccess;
 using Kaimo_File_Server.Web.Services.Downloads;
@@ -34,6 +35,7 @@ public sealed partial class RemoteCloudAccessCacheReloadTests : IDisposable
     };
     private readonly Mock<IRemoteFileStore> _remote = new();
     private readonly Dictionary<string, int> _listCalls = new();
+    private readonly CapturingAuditLog _audit = new();
 
     public RemoteCloudAccessCacheReloadTests()
     {
@@ -135,7 +137,7 @@ public sealed partial class RemoteCloudAccessCacheReloadTests : IDisposable
             new CloudAccessAuthorizationService(repository.Object, management.Object),
             userContexts.Object, authentication.Object, providers.Object,
             new CloudAccessDownloadTicketStore(), _cache,
-            NullLogger<RemoteCloudAccessFileBrowserViewModel>.Instance);
+            NullLogger<RemoteCloudAccessFileBrowserViewModel>.Instance, _audit);
     }
 
     public void Dispose() => _memory.Dispose();

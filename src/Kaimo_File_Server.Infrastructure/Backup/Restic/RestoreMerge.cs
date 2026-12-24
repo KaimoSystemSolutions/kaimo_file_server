@@ -21,6 +21,9 @@ internal sealed class RestoreMerge(
 {
     private readonly IReadOnlyCollection<string> _mountPaths = mountPaths ?? [];
 
+    /// <summary>What was put into the share so far, also when a later entry fails. A folder that was missing is one item.</summary>
+    public List<(string Path, bool IsDirectory)> Restored { get; } = [];
+
     /// <summary>Destination paths that kept their current content (skipped or restored under a new name).</summary>
     public List<string> Untouched { get; } = [];
 
@@ -48,12 +51,14 @@ internal sealed class RestoreMerge(
             if (sourceIsDirectory && _mountPaths.Any(mount => ShareRelativePath.IsSameOrDescendant(relativeDestination, mount)))
             {
                 Directory.CreateDirectory(destination);
+                Restored.Add((relativeDestination, true));
                 await MoveChildrenAsync(source, relativeDestination);
                 return;
             }
 
             if (sourceIsDirectory) Directory.Move(source, destination);
             else File.Move(source, destination);
+            Restored.Add((relativeDestination, sourceIsDirectory));
             return;
         }
 
@@ -104,6 +109,7 @@ internal sealed class RestoreMerge(
         if (capture.Outcome == VersionCaptureOutcome.Created)
             outcome.VersionsCreated++;
         File.Move(source, destination, overwrite: true);
+        Restored.Add((relativeDestination, false));
         outcome.Overwritten++;
         Existing.Add(relativeDestination);
     }
@@ -121,9 +127,11 @@ internal sealed class RestoreMerge(
 
     private void RestoreBeside(string source, string relativeDestination, bool sourceIsDirectory)
     {
-        var renamed = Absolute(RenamedPath(relativeDestination, !sourceIsDirectory));
+        var renamedPath = RenamedPath(relativeDestination, !sourceIsDirectory);
+        var renamed = Absolute(renamedPath);
         if (sourceIsDirectory) Directory.Move(source, renamed);
         else File.Move(source, renamed);
+        Restored.Add((renamedPath, sourceIsDirectory));
         outcome.Renamed++;
         Untouched.Add(relativeDestination);
     }

@@ -1,6 +1,7 @@
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Core.Services.File;
 
@@ -17,7 +18,8 @@ public sealed partial class RemoteMountFileService(
     MountedFolder mount,
     CloudAccessRemoteSessionOpener opener,
     CloudAccessDirectoryCache cache,
-    bool freshListings = false) : IFileService, IAsyncDisposable
+    bool freshListings = false,
+    IAuditLog? auditLog = null) : IFileService, IAsyncDisposable
 {
     // ponytail: one provider session per request; pool per connection if SFTP handshakes measurably slow WebDAV.
     private Task<(CloudAccessShare Share, IStorageSession Session)>? _opening;

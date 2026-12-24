@@ -1,0 +1,77 @@
+.audit-nowrap {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Without a floor the table squeezes the text to a few letters per line on narrow panes. */
+.audit-action {
+    min-width: 120px;
+}
+
+.audit-actor {
+    display: block;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* Paths and values can be long: five lines, so that a file name at the end
+   of a path usually stays visible; the full text is the tooltip. A changed object has one line per field. */
+.audit-value {
+    display: -webkit-box;
+    white-space: pre-line;
+    min-width: 180px;
+    max-width: 320px;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+}
+
+.audit-detail {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+}
+
+/* The column stays as narrow as its button, which reaches into the row's padding to keep the row height. */
+.audit-toggle-cell {
+    width: 28px;
+}
+
+.audit-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: -5px 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: transform 0.08s linear;
+}
+
+    .audit-toggle:hover {
+        color: var(--text-primary);
+        background: var(--bg-active);
+    }
+
+    .audit-toggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+    }
+
+.audit-toggle--open {
+    transform: rotate(90deg);
+}
+
+.audit-step td {
+    background: var(--bg-sunken);
+}

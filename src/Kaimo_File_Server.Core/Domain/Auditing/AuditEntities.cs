@@ -28,6 +28,20 @@ public enum AuditAction
     SecondFactorRemoved = 14,
     RecoveryCodesRenewed = 15,
     SmbLockLifted = 16,
+
+    // File operations, besides Created, Changed and Deleted. After holds where the object went.
+    Renamed = 17,
+    Moved = 18,
+    Recycled = 19,
+    RestoredFromRecycleBin = 20,
+    VersionRestored = 21,
+    ArchiveExtracted = 22,
+    BackupRestored = 23,
+
+    // The same operations when they stopped half way: part of the content is already changed.
+    DeletedPartly = 24,
+    ArchiveExtractedPartly = 25,
+    BackupRestoredPartly = 26,
 }
 
 /// <summary>What kind of object it was done to; same rules as <see cref="AuditAction"/> (<c>Web_Audit_Target_*</c>).</summary>
@@ -73,7 +87,10 @@ public sealed class AuditEntry
 
     public Guid? ActorUserId { get; set; }
 
-    /// <summary>User name at the time of the event; null when the server itself acted.</summary>
+    /// <summary>
+    /// User name at the time of the event, or the link an anonymous visitor came through (then
+    /// without <see cref="ActorUserId"/>); null when the server itself acted.
+    /// </summary>
     public string? ActorName { get; set => field = Clean(value, MaxActorNameLength); }
 
     /// <summary>Transport the request came through; null when the server itself acted.</summary>
@@ -82,10 +99,10 @@ public sealed class AuditEntry
     public AuditAction Action { get; set; }
     public AuditTargetType TargetType { get; set; }
 
-    /// <summary>Stable id of the object: a GUID, or the key of a setting.</summary>
+    /// <summary>Stable id of the object: a GUID, or the key of a setting. File operations carry the id of the share.</summary>
     public string? TargetId { get; set => field = Clean(value, MaxTargetIdLength); }
 
-    /// <summary>Name or path of the object at the time of the event.</summary>
+    /// <summary>Name or path of the object at the time of the event; file operations end the path of a folder with "/".</summary>
     public string TargetName { get; set => field = Clean(value, MaxTargetNameLength) ?? ""; } = "";
 
     public string? Before { get; set => field = Clean(value, MaxValueLength); }

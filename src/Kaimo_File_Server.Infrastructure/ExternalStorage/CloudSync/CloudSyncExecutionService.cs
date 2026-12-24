@@ -5,6 +5,7 @@ using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Credentials;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.CloudSync;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Core.Services.File;
@@ -192,6 +193,9 @@ public sealed partial class CloudSyncExecutionService(
                                           "The storage provider does not expose the remote file contract required for synchronization.");
                     connection = new RemoteFileStoreSyncAdapter(storageProvider.DisplayName, remoteFiles);
                 }
+                // Only the transfer acts for the user in the audit log, not the bookkeeping of the run.
+                using var auditActor = AuditActor.Use(
+                    new AuditActor(actor.User.Id, actor.User.Username, Channel: null, runLog.RunId));
                 newManifest = await connection.SyncAsync(
                     fileService,
                     actor,

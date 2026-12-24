@@ -3,6 +3,7 @@ using System.Text;
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Security.Credentials;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
+using Kaimo_File_Server.Core.Storage;
 using Microsoft.Extensions.Logging;
 using Renci.SshNet;
 using Renci.SshNet.Common;
@@ -327,7 +328,16 @@ internal sealed class SftpRemoteFileStore(ISftpClient client, string remoteRoot)
     {
         string serverPath = ResolveFile(path);
         ISftpFile entry = await client.GetAsync(serverPath, cancellationToken).ConfigureAwait(false);
-        await DeleteEntryAsync(entry, recursive, cancellationToken).ConfigureAwait(false);
+        bool isAnyDeleted = false;
+        try
+        {
+            await DeleteEntryAsync(entry, recursive, () => isAnyDeleted = true, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (isAnyDeleted)
+        {
+            PartialChange.Mark(exception);
+            throw;
+        }
     }
 
     public async Task MoveAsync(
@@ -339,12 +349,13 @@ internal sealed class SftpRemoteFileStore(ISftpClient client, string remoteRoot)
     }
 
     private async Task DeleteEntryAsync(
-        ISftpFile entry, bool recursive, CancellationToken cancellationToken)
+        ISftpFile entry, bool recursive, Action onDeleted, CancellationToken cancellationToken)
     {
         // A symbolic link is unlinked directly; its target is never followed.
         if (entry.IsSymbolicLink || !entry.IsDirectory)
         {
             await client.DeleteFileAsync(entry.FullName, cancellationToken).ConfigureAwait(false);
+            onDeleted();
             return;
         }
         if (recursive)
@@ -354,10 +365,11 @@ internal sealed class SftpRemoteFileStore(ISftpClient client, string remoteRoot)
             {
                 if (child.Name is "." or "..")
                     continue;
-                await DeleteEntryAsync(child, recursive: true, cancellationToken).ConfigureAwait(false);
+                await DeleteEntryAsync(child, recursive: true, onDeleted, cancellationToken).ConfigureAwait(false);
             }
         }
         await client.DeleteDirectoryAsync(entry.FullName, cancellationToken).ConfigureAwait(false);
+        onDeleted();
     }
 
     private string ResolveFile(string path)

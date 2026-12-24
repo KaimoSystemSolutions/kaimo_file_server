@@ -14,21 +14,23 @@ public partial class FileService
     /// underlying file operation, so it is swallowed and logged. No-op when ownership
     /// tracking is not configured.
     /// </summary>
-    private async Task RecordOwnerAsync(
+    /// <returns>Whether the item had no record yet, so Kaimo sees it for the first time.</returns>
+    private async Task<bool> RecordOwnerAsync(
         string normalizedPath,
         bool isDirectory,
         UserContext user,
         bool bestEffort = true)
     {
-        if (_ownershipService is null) return;
+        if (_ownershipService is null) return false;
         try
         {
-            await _ownershipService.EnsureOwnerAsync(_shareId, normalizedPath, isDirectory, user.User.Id);
+            return await _ownershipService.EnsureOwnerAsync(_shareId, normalizedPath, isDirectory, user.User.Id);
         }
         catch (Exception ex)
         {
             if (!bestEffort) throw;
             _logger.LogWarning(LogEvents.FileOwnerRecordFailed, ex, LogMessages.FileOwnerRecordFailed, normalizedPath);
+            return false;
         }
     }
 

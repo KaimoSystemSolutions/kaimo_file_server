@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Bunit;
 using Kaimo_File_Server.Core.Domain.Auditing;
 using Kaimo_File_Server.Core.Domain.Identity;
+using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Security.Demo;
 using Kaimo_File_Server.Core.Security.Management;
@@ -72,6 +73,64 @@ public sealed class AuditLogTabTests : DatabaseTestBase
         cut.WaitForAssertion(() => Assert.Contains("first-target", Assert.Single(cut.FindAll("tbody tr")).TextContent), Timeout);
     }
 
+    private static AuditEntry FileEntry(int i, AuditAction action = AuditAction.Created, Guid? run = null) => new()
+    {
+        AtUtc = DateTime.UtcNow.AddSeconds(-i), ActorName = "anna", Action = action, TargetType = AuditTargetType.FileOrFolder,
+        TargetId = "docs", TargetName = $"docs/Projekte/f{i}.txt", CorrelationId = run,
+    };
+
+    [Fact]
+    public async Task Series_ExpandsToItsEntries_AndCollapsesAgain()
+    {
+        await new AuditLogStore(DbFactory).SaveAsync([.. Enumerable.Range(0, 3).Select(i => FileEntry(i)), FileEntry(9, AuditAction.Deleted)]);
+        using var ctx = new BunitContext();
+        var cut = Render(ctx);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("tbody tr").Count), Timeout);
+        Assert.Contains("docs/Projekte/", cut.Find("tbody tr").TextContent);
+        Assert.DoesNotContain("f1.txt", cut.Markup);
+        // Only the series has something to open.
+        var toggle = Assert.Single(cut.FindAll("tbody button"));
+        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+
+        toggle.Click();
+
+        Assert.Equal(5, cut.FindAll("tbody tr").Count);
+        Assert.Equal("true", cut.Find("tbody button").GetAttribute("aria-expanded"));
+        Assert.Contains("f1.txt", cut.Markup);
+        // The rows of the entries fill exactly the columns of the table.
+        var columns = cut.FindAll("thead th").Count;
+        Assert.All(cut.FindAll("tbody tr"), row => Assert.Equal(columns, row.Children.Sum(cell => int.Parse(cell.GetAttribute("colspan") ?? "1"))));
+
+        cut.Find("tbody button").Click();
+        Assert.Equal(2, cut.FindAll("tbody tr").Count);
+    }
+
+    // A browser cannot take thousands of rows at once; the rest is in the export.
+    [Fact]
+    public async Task LongSeries_ShowsItsNewestEntries_AndHowManyAreLeft()
+    {
+        await new AuditLogStore(DbFactory).SaveAsync([.. Enumerable.Range(0, AuditLogTable.MaxSteps + 25).Select(i => FileEntry(i))]);
+        using var ctx = new BunitContext();
+        var cut = Render(ctx);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("tbody tr")), Timeout);
+
+        cut.Find("tbody button").Click();
+
+        Assert.Equal(1 + AuditLogTable.MaxSteps + 1, cut.FindAll("tbody tr").Count);
+        Assert.Contains("25", cut.FindAll("tbody tr")[^1].TextContent);
+    }
+
+    // A run has no channel of its own; without a hint it would look as if the user did it by hand.
+    [Fact]
+    public async Task SyncRun_IsNamedAsTheChannel()
+    {
+        await new AuditLogStore(DbFactory).SaveAsync([FileEntry(0, run: Guid.NewGuid())]);
+        using var ctx = new BunitContext();
+        var cut = Render(ctx);
+
+        cut.WaitForAssertion(() => Assert.Equal(Resources.ResourceManager.GetString("Web_Audit_Target_Sync"), cut.Find("tbody tr").Children[3].TextContent.Trim()), Timeout);
+    }
+
     [Fact]
     public void WithoutEntries_ShowsTheEmptyState()
     {
@@ -136,7 +195,7 @@ public sealed class AuditLogTabTests : DatabaseTestBase
             .Where(e => !string.IsNullOrWhiteSpace(e.Element("value")?.Value)).Select(e => (string)e.Attribute("name")!).ToHashSet();
         string[] sources =
         [
-            "Components/Pages/Settings/Components/AuditLogTab.razor", "Components/ViewModels/Settings/AuditLogViewModel.cs",
+            "Components/Pages/Settings/Components/AuditLogTab.razor", "Components/Pages/Settings/Components/AuditLogTable.razor", "Components/ViewModels/Settings/AuditLogViewModel.cs",
             "Components/Pages/Settings/Settings.razor",
         ];
         var used = sources.SelectMany(s => Regex.Matches(File.ReadAllText(Path.Combine(project, s)), "\"(Web_(?:Audit_|Settings_Tab_AuditLog)\\w*)\""))

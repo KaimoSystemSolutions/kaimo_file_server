@@ -1,6 +1,5 @@
 @using Kaimo_File_Server.Core.Domain.Auditing
 @using Kaimo_File_Server.Core.Language
-@using Kaimo_File_Server.Core.Security
 @using Kaimo_File_Server.Infrastructure.Auditing
 @using Kaimo_File_Server.Web.DynamicHelpers
 @using Kaimo_File_Server.Web.Services.Downloads
@@ -45,9 +44,9 @@ else
                 <p class="settings-description">@R("Web_Audit_Description")</p>
             </div>
             <div class="audit-actions">
-                <button type="button" class="btn-secondary audit-export" disabled="@(VM.Entries.Count == 0)" title="@R("Web_Audit_Export_Title")"
+                <button type="button" class="btn-secondary audit-export" disabled="@(VM.Groups.Count == 0)" title="@R("Web_Audit_Export_Title")"
                         @onclick="() => Export(AuditExportFormat.Csv)">@R("Web_Audit_Export_Csv")</button>
-                <button type="button" class="btn-secondary audit-export" disabled="@(VM.Entries.Count == 0)" title="@R("Web_Audit_Export_Title")"
+                <button type="button" class="btn-secondary audit-export" disabled="@(VM.Groups.Count == 0)" title="@R("Web_Audit_Export_Title")"
                         @onclick="() => Export(AuditExportFormat.JsonLines)">@R("Web_Audit_Export_JsonLines")</button>
                 <button type="button" class="btn-icon" disabled="@VM.IsLoading" @onclick="VM.RefreshAsync"
                         title="@Resources.Web_Settings_LogViewer_Refresh" aria-label="@Resources.Web_Settings_LogViewer_Refresh">
@@ -97,44 +96,16 @@ else
             </div>
         </div>
 
-        @if (VM.Entries.Count == 0)
+        @if (VM.Groups.Count == 0)
         {
             <div class="empty-state"><p>@R(VM.IsLoading ? "Web_Common_Loading" : "Web_Audit_Empty")</p></div>
         }
         else
         {
-            <div class="data-table-wrap" aria-busy="@(VM.IsLoading ? "true" : "false")">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>@R("Web_Audit_Col_Time")</th>
-                            <th>@R("Web_Audit_Col_Actor")</th>
-                            <th>@R("Web_Audit_Col_Channel")</th>
-                            <th>@R("Web_Audit_Col_Action")</th>
-                            <th>@R("Web_Audit_Col_Target")</th>
-                            <th>@R("Web_Audit_Col_Before")</th>
-                            <th>@R("Web_Audit_Col_After")</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var entry in VM.Entries)
-                        {
-                            <tr @key="entry.Id">
-                                <td class="audit-nowrap">@DateFmt.FormatDateTime(entry.AtUtc)</td>
-                                <td><span class="audit-actor" title="@entry.ActorName">@(entry.ActorName ?? R("Web_Audit_Actor_System"))</span></td>
-                                <td class="audit-nowrap">@ChannelLabel(entry.Channel)</td>
-                                <td class="audit-text">@R($"Web_Audit_Action_{entry.Action}")</td>
-                                <td class="audit-text">
-                                    <span class="audit-value" title="@entry.TargetName">@entry.TargetName</span>
-                                    <span class="audit-target-type">@R($"Web_Audit_Target_{entry.TargetType}")</span>
-                                </td>
-                                <td><span class="audit-value" title="@entry.Before">@(entry.Before ?? "–")</span></td>
-                                <td><span class="audit-value" title="@entry.After">@(entry.After ?? "–")</span></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            <AuditLogTable Groups="VM.Groups" IsLoading="VM.IsLoading" />
+        }
+        @if (VM.HasPreviousPage || VM.HasNextPage || VM.Groups.Count > 0)
+        {
             <div class="audit-pager">
                 <button type="button" class="btn-secondary btn-secondary--sm" disabled="@(!VM.HasPreviousPage || VM.IsLoading)"
                         @onclick="VM.PreviousPageAsync">@Resources.Web_Settings_LogViewer_Prev</button>
@@ -164,15 +135,6 @@ else
         if (url.Length > 0)
             Nav.NavigateTo(url, forceLoad: true);
     }
-
-    private static string ChannelLabel(SecurityChannel? channel) => channel switch
-    {
-        null => "–",
-        SecurityChannel.Api => "API",
-        SecurityChannel.WebDav => "WebDAV",
-        SecurityChannel.Smb => "SMB",
-        _ => "Web",
-    };
 
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
 }

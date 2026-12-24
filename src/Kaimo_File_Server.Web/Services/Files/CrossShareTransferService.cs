@@ -1,10 +1,12 @@
 using System.IO.Pipelines;
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Auditing;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Identity;
 using Kaimo_File_Server.Core.Repositories.Shares;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Web.Components.ViewModels;
@@ -33,7 +35,8 @@ public sealed class CrossShareTransferService(
     IUserContextFactory userContextFactory,
     AuthenticationStateProvider authenticationState,
     IStorageConnectionProviderCatalog storageProviders,
-    ILogger<CrossShareTransferService> logger)
+    ILogger<CrossShareTransferService> logger,
+    IAuditLog? auditLog = null)
 {
     public async Task<List<CrossShareTransferTarget>> GetTargetsAsync()
     {
@@ -162,7 +165,7 @@ public sealed class CrossShareTransferService(
             await session.DisposeAsync();
             throw new NotSupportedException("The provider does not expose virtual-share file access.");
         }
-        return new(session, shareRemote);
+        return new(session, shareRemote, auditLog is null ? null : new FileAudit(auditLog, shareRemote));
     }
 
     private static async Task CopyItemAsync(TransferBackend source, TransferBackend target,
@@ -203,8 +206,10 @@ public sealed class CrossShareTransferService(
     private sealed class TransferBackend : IAsyncDisposable
     {
         public TransferBackend(IFileService local, ShareDefinition share) { Local = local; LocalShare = share; }
-        public TransferBackend(IStorageSession session, CloudAccessShare share)
-        { Session = session; Remote = session.RemoteFiles; RemoteShare = share; }
+        public TransferBackend(IStorageSession session, CloudAccessShare share, FileAudit? audit)
+        { Session = session; Remote = session.RemoteFiles; RemoteShare = share; _remoteAudit = audit; }
+        // Local shares record their writes themselves.
+        private readonly FileAudit? _remoteAudit;
         public IFileService? Local { get; }
         public ShareDefinition? LocalShare { get; }
         public IStorageSession? Session { get; }
@@ -226,11 +231,36 @@ public sealed class CrossShareTransferService(
         {
             if (Local is not null) { await Local.WriteFileAsync(path, input, actor, cancellationToken); return; }
             await Remote!.WriteAsync(RemotePath(path), input, overwrite: false, cancellationToken);
+            _remoteAudit?.Record(AuditAction.Created, path, isDirectory: false, actor);
         }
         public async Task CreateDirectoryAsync(string path, UserContext actor, CancellationToken cancellationToken)
         {
             if (Local is not null) { await Local.CreateDirectoryAsync(path, actor); return; }
+            var isNew = _remoteAudit is not null && await IsNewFolderAsync(path, actor, cancellationToken);
             await Remote!.CreateDirectoryAsync(RemotePath(path), cancellationToken);
+            if (!isNew) return;
+            _remoteAudit!.Record(AuditAction.Created, path, isDirectory: true, actor);
+            _createdFolders.Add(path);
+        }
+
+        // Folders created by this transfer; what is copied into one of them cannot exist yet.
+        private readonly HashSet<string> _createdFolders = [];
+
+        /// <summary>Some providers accept a folder that is already there. If the parent cannot be listed, it counts as new.</summary>
+        private async Task<bool> IsNewFolderAsync(string path, UserContext actor, CancellationToken cancellationToken)
+        {
+            var parent = ShareRelativePath.GetParent(path);
+            if (_createdFolders.Contains(parent)) return true;
+            try
+            {
+                var name = ShareRelativePath.GetFileName(path);
+                return !(await ListAsync(parent, actor, cancellationToken))
+                    .Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                return true;
+            }
         }
         private string RemotePath(string path) => ShareRelativePath.Combine(RemoteShare!.RemoteRootPath, path);
         private string StripRoot(string path)

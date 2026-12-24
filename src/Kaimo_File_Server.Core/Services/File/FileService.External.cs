@@ -1,4 +1,5 @@
-﻿using Kaimo_File_Server.Core.Domain.ClientSync;
+﻿using Kaimo_File_Server.Core.Domain.Auditing;
+using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 
@@ -39,6 +40,7 @@ public partial class FileService
     // cross-cutting effects as FileSession.DisposeAsync happen: versioning, search indexing,
     // ownership. P1-11 surfaces failures to the bridge so authd retains and
     // retries the durable event. The native SMB operation has already completed.
+    // The audit entry comes last, so a retried event leaves one entry instead of one per attempt.
 
     public async Task NotifyExternalCloseAsync(
         string path,
@@ -49,10 +51,11 @@ public partial class FileService
         var rel = ShareRelativePath.Normalize(path);
         var abs = _storage.ToAbsolutePath(rel);
         var failures = new List<Exception>();
+        var isNew = false;
 
         try
         {
-            await RecordOwnerAsync(
+            isNew = await RecordOwnerAsync(
                 rel, isDirectory: false, user, bestEffort: false);
         }
         catch (Exception ex) { failures.Add(ex); }
@@ -88,6 +91,10 @@ public partial class FileService
             throw new AggregateException(
                 $"One or more close side effects failed for '{rel}'.",
                 failures);
+        // ponytail: a file that reached the share behind Kaimo's back counts as created on its first
+        // save, and so does a new one as changed when its first event had to be retried. Samba would
+        // have to report the creation itself to do better.
+        _audit?.Record(isNew ? AuditAction.Created : AuditAction.Changed, rel, isDirectory: false, user: user);
     }
 
     public async Task NotifyExternalMkdirAsync(string path, UserContext user)
@@ -113,6 +120,7 @@ public partial class FileService
             throw new AggregateException(
                 $"One or more mkdir side effects failed for '{rel}'.",
                 failures);
+        _audit?.Record(AuditAction.Created, rel, isDirectory: true, user: user);
     }
 
     public async Task NotifyExternalDeleteAsync(string path, bool isDirectory)
@@ -120,6 +128,7 @@ public partial class FileService
         var rel = ShareRelativePath.Normalize(path);
         var abs = _storage.ToAbsolutePath(rel);
         await ApplyDeleteSideEffectsAsync(rel, isDirectory, abs, bestEffort: false);
+        _audit?.Record(AuditAction.Deleted, rel, isDirectory);
     }
 
     public async Task NotifyExternalRenameAsync(
@@ -136,5 +145,6 @@ public partial class FileService
         await ApplyRenameSideEffectsAsync(
             oldRel, newRel, isDirectory, oldAbs, newAbs, bestEffort: false,
             sambaLifecycleEventId);
+        _audit?.RecordMove(oldRel, newRel, isDirectory);
     }
 }

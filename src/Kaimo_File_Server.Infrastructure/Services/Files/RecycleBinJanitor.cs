@@ -1,10 +1,12 @@
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Auditing;
 using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Repositories.ClientSync;
 using Kaimo_File_Server.Core.Repositories.Files;
 using Kaimo_File_Server.Core.Repositories.Shares;
 using Kaimo_File_Server.Core.Security.Demo;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.Versioning;
 using Kaimo_File_Server.Infrastructure.Configuration;
 using Kaimo_File_Server.Infrastructure.Persistence;
@@ -42,7 +44,8 @@ public sealed class RecycleBinJanitor(
     IFileChangeLogRepository changeLog,
     ILogger<RecycleBinJanitor> logger,
     TimeProvider? time = null,
-    ISearchExclusionRepository? searchExclusions = null)
+    ISearchExclusionRepository? searchExclusions = null,
+    IAuditLog? auditLog = null)
 {
     /// <summary>Global default size limit in bytes per recycle bin; 0 or absent = unlimited.</summary>
     public const string GlobalMaxSizeConfigKey = "recycle.maxSizeBytes";
@@ -206,6 +209,8 @@ public sealed class RecycleBinJanitor(
         {
             return false;
         }
+        if (auditLog != null)
+            new FileAudit(auditLog, share).Record(AuditAction.Deleted, path, isDirectory);
 
         await acls.DeleteFileMetadataPathsAsync(share.Id, path);
         if (!isDirectory)

@@ -9072,7 +9072,7 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
     <value>Audit-Log</value>
   </data>
   <data name="Web_Audit_Description" xml:space="preserve">
-    <value>Wer hat wann und über welchen Kanal was geändert. Einträge lassen sich weder bearbeiten noch löschen; sie verschwinden erst mit Ablauf der Aufbewahrungsfrist. Nur globale Administratoren sehen diese Seite.</value>
+    <value>Wer hat wann und über welchen Kanal was geändert. Einträge lassen sich weder bearbeiten noch löschen; sie verschwinden erst mit Ablauf der Aufbewahrungsfrist. Gleichartige Dateivorgänge stehen in einer Zeile, die sich aufklappen lässt. Nur globale Administratoren sehen diese Seite.</value>
   </data>
   <data name="Web_Audit_Export_Csv" xml:space="preserve">
     <value>Als CSV exportieren</value>
@@ -9081,7 +9081,7 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
     <value>Als JSONL exportieren</value>
   </data>
   <data name="Web_Audit_Export_Title" xml:space="preserve">
-    <value>Exportiert alle Einträge, die zu den Filtern passen</value>
+    <value>Exportiert alle Einträge, die zu den Filtern passen, mit einer Zeile je Vorgang</value>
   </data>
   <data name="Web_Audit_Filter_Placeholder" xml:space="preserve">
     <value>Teil des Namens</value>
@@ -9241,5 +9241,50 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   </data>
   <data name="Web_Audit_Target_SearchExclusion" xml:space="preserve">
     <value>Suchausschluss</value>
+  </data>
+  <data name="Web_Audit_Action_Renamed" xml:space="preserve">
+    <value>Umbenannt</value>
+  </data>
+  <data name="Web_Audit_Action_Moved" xml:space="preserve">
+    <value>Verschoben</value>
+  </data>
+  <data name="Web_Audit_Action_Recycled" xml:space="preserve">
+    <value>In den Papierkorb verschoben</value>
+  </data>
+  <data name="Web_Audit_Action_RestoredFromRecycleBin" xml:space="preserve">
+    <value>Aus dem Papierkorb wiederhergestellt</value>
+  </data>
+  <data name="Web_Audit_Action_VersionRestored" xml:space="preserve">
+    <value>Version wiederhergestellt</value>
+  </data>
+  <data name="Web_Audit_Action_ArchiveExtracted" xml:space="preserve">
+    <value>Archiv entpackt</value>
+  </data>
+  <data name="Web_Audit_Action_BackupRestored" xml:space="preserve">
+    <value>Aus Backup wiederhergestellt</value>
+  </data>
+  <data name="Web_Audit_Action_DeletedPartly" xml:space="preserve">
+    <value>Teilweise gelöscht</value>
+  </data>
+  <data name="Web_Audit_Action_ArchiveExtractedPartly" xml:space="preserve">
+    <value>Archiv teilweise entpackt</value>
+  </data>
+  <data name="Web_Audit_Action_BackupRestoredPartly" xml:space="preserve">
+    <value>Teilweise aus Backup wiederhergestellt</value>
+  </data>
+  <data name="Web_Audit_Group_Files" xml:space="preserve">
+    <value>{0} Dateien</value>
+  </data>
+  <data name="Web_Audit_Group_Mixed" xml:space="preserve">
+    <value>{0} Dateien und Ordner</value>
+  </data>
+  <data name="Web_Audit_Group_Entries" xml:space="preserve">
+    <value>{0} Einträge</value>
+  </data>
+  <data name="Web_Audit_Group_Since" xml:space="preserve">
+    <value>seit {0}</value>
+  </data>
+  <data name="Web_Audit_Group_More" xml:space="preserve">
+    <value>{0} ältere Einträge werden hier nicht angezeigt. Der Export enthält alle.</value>
   </data>
 </root>

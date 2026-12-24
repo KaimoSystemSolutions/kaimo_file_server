@@ -37,6 +37,7 @@ public sealed class AuditLogViewModel(
 
     // Start of every page up to the current one; the first page starts at the top (null).
     private List<AuditCursor?> _pageStarts = [null];
+    private AuditCursor? _nextPageStart;
     private TimeZoneInfo _zone = TimeZoneInfo.Utc;
     private UserContext? _actor;
     // Only the latest of several overlapping queries may set the list.
@@ -46,10 +47,11 @@ public sealed class AuditLogViewModel(
     public bool IsAuthorized { get; private set; }
     public string? ErrorMessage { get; private set; }
 
-    public IReadOnlyList<AuditEntry> Entries { get; private set; } = [];
+    /// <summary>The rows of the page; similar file operations share one.</summary>
+    public IReadOnlyList<AuditGroup> Groups { get; private set; } = [];
     public int CurrentPage => _pageStarts.Count;
     public bool HasPreviousPage => CurrentPage > 1;
-    public bool HasNextPage { get; private set; }
+    public bool HasNextPage => _nextPageStart is not null;
 
     // ── Filters (both days inclusive, in the viewer's time zone; null = open) ──
 
@@ -116,7 +118,7 @@ public sealed class AuditLogViewModel(
     public Task RefreshAsync() => LoadAsync([null]);
 
     public Task NextPageAsync()
-        => HasNextPage && Entries.Count > 0 ? LoadAsync([.. _pageStarts, AuditCursor.After(Entries[^1])]) : Task.CompletedTask;
+        => HasNextPage ? LoadAsync([.. _pageStarts, _nextPageStart]) : Task.CompletedTask;
 
     public Task PreviousPageAsync()
         => HasPreviousPage ? LoadAsync(_pageStarts[..^1]) : Task.CompletedTask;
@@ -129,14 +131,12 @@ public sealed class AuditLogViewModel(
         try
         {
             var authorized = await OpenAsync();
-            // One more than shown tells whether there is a next page.
-            var found = authorized ? await store.QueryAsync(CreateQuery(), pageStarts[^1], PageSize + 1) : [];
+            var page = authorized ? await store.QueryGroupsAsync(CreateQuery(), pageStarts[^1], PageSize) : new AuditGroupPage([], null);
             if (version != _queryVersion)
                 return;
             IsAuthorized = authorized;
             _pageStarts = pageStarts;
-            HasNextPage = found.Count > PageSize;
-            Entries = [.. found.Take(PageSize)];
+            (Groups, _nextPageStart) = (page.Groups, page.Next);
         }
         catch (Exception ex)
         {

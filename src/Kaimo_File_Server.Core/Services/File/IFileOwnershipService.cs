@@ -19,5 +19,6 @@ public interface IFileOwnershipService
     /// <paramref name="shareId"/>, stamping <paramref name="ownerUserId"/> as the owner
     /// when the row is newly created. Never overwrites an existing owner.
     /// </summary>
-    Task EnsureOwnerAsync(Guid shareId, string shareRelativePath, bool isDirectory, Guid ownerUserId);
+    /// <returns>Whether the row was created, so Kaimo sees the item for the first time.</returns>
+    Task<bool> EnsureOwnerAsync(Guid shareId, string shareRelativePath, bool isDirectory, Guid ownerUserId);
 }

@@ -2,6 +2,7 @@ using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Repositories.ExternalStorage;
 using Kaimo_File_Server.Core.Repositories.Shares;
+using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Core.Services.File;
 
@@ -20,7 +21,8 @@ public sealed class MountAwareFileServiceRouter(
     CloudAccessDirectoryCache cache,
     ICloudAccessRepository repository,
     CloudAccessAuthorizationService authorization,
-    IStorageConnectionRepository connections) : IAsyncDisposable
+    IStorageConnectionRepository connections,
+    IAuditLog? auditLog = null) : IAsyncDisposable
 {
     private readonly Dictionary<Guid, List<MountedFolder>> _mounts = [];
     private readonly Dictionary<Guid, IFileService> _local = [];
@@ -95,7 +97,7 @@ public sealed class MountAwareFileServiceRouter(
     private RemoteMountFileService Adapter(MountedFolder mount, bool freshListings)
     {
         if (!_adapters.TryGetValue(mount.ShareId, out var adapter))
-            _adapters[mount.ShareId] = adapter = new RemoteMountFileService(mount, opener, cache, freshListings);
+            _adapters[mount.ShareId] = adapter = new RemoteMountFileService(mount, opener, cache, freshListings, auditLog);
         return adapter;
     }
 

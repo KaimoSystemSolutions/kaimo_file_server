@@ -4,7 +4,8 @@ namespace Kaimo_File_Server.Infrastructure.Auditing;
 
 /// <summary>
 /// Filter of the audit log; unset values do not filter. <paramref name="ToUtc"/> is exclusive,
-/// <paramref name="Actor"/> and <paramref name="Target"/> match a part of the name in any case.
+/// <paramref name="Actor"/> and <paramref name="Target"/> match a part of the name in any case; the
+/// target of a moved file is also found by its new place.
 /// </summary>
 public sealed record AuditLogQuery(
     DateTime? FromUtc = null,

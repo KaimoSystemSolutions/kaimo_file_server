@@ -25,19 +25,22 @@ namespace Kaimo_File_Server.Infrastructure.Services.Files
                 ?? throw new ArgumentNullException(nameof(serviceProvider));
         }
 
-        public async Task EnsureOwnerAsync(
+        public async Task<bool> EnsureOwnerAsync(
             Guid shareId, string shareRelativePath, bool isDirectory, Guid ownerUserId)
         {
             // No creator to record (e.g. a system/anonymous context) — leave ownership unset
             // rather than stamping an empty owner.
-            if (ownerUserId == Guid.Empty) return;
+            if (ownerUserId == Guid.Empty) return false;
 
             using var scope = _serviceProvider.CreateScope();
             var repo = scope.ServiceProvider.GetRequiredService<IFileMetadataRepository>();
 
             // GetOrCreateAsync sets OwnerId only when it inserts a new row; an existing
             // row (e.g. one created by an earlier ACL assignment) keeps its current owner.
-            await repo.GetOrCreateAsync(shareRelativePath, isDirectory, ownerUserId, shareId);
+            var startedAt = DateTime.UtcNow;
+            var row = await repo.GetOrCreateAsync(shareRelativePath, isDirectory, ownerUserId, shareId);
+            // An existing row was stamped before this call.
+            return row.CreatedAt >= startedAt;
         }
     }
 }

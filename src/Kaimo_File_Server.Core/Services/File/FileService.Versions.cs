@@ -1,4 +1,5 @@
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Auditing;
 using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
@@ -78,6 +79,7 @@ public partial class FileService
         // untouched.
         await using var restored = await _versionService.ReadVersionAsync(_shareId, normalized, snapshotTimestampUtc);
         await _storage.WriteAsync(normalized, restored);
+        _audit?.Record(AuditAction.VersionRestored, normalized, isDirectory: false, user: user);
 
         // Retention treats the newest version as the live content: snapshot the restored
         // content (a new row sharing the existing blob) so it is not thinned away.

@@ -281,6 +281,55 @@ Not recorded:
   and runtime state such as time stamps, cursors and renewed tokens.
 - Settings the server writes without a user. A setting that was never stored has no value before.
 
+### File operations
+
+Every write to a local or virtual share leaves one entry per operation through `FileAudit`
+(`src/Kaimo_File_Server.Core/Services/Auditing/`), which only calls `IAuditLog.Record`. Measured with 4 KB
+files on PostgreSQL 17, writing took the same time with and without it (median 26 ms per file).
+
+| Source | Recorded by |
+|---|---|
+| Web interface, REST API, WebDAV, uploads through share links, syncs over `IFileService` | `FileService` after the operation succeeded |
+| SMB | `FileService.External` as the last step of a lifecycle event; `FileEventGrpcService` sets the user of the event as the actor |
+| Virtual shares and virtual folders (remote storage) | `RemoteMountFileService` for REST and WebDAV, `RemoteCloudAccessFileBrowserViewModel` for the file browser, `CrossShareTransferService` for copies from another share |
+| Recycle bin cleanup, deletion of a home folder, restore from a backup | `RecycleBinJanitor`, `HomeDirectoryService`, `BackupRestoreExecutor` |
+
+- **Target:** `share/path` with the ID of the share; folders end with `/`. A rename, a move and the recycle
+  bin store the new place as the value after. The operation on a folder is one entry, not one per file in it.
+- **Only what changed:** creating a folder that exists and deleting an item that is already gone succeed
+  without an entry. An operation that fails has none either, unless it already changed part of the content:
+  a deleted folder, an extracted archive or a restore from a backup that stops half way is recorded as
+  *Partly deleted*, *Archive partly extracted* or *Partly restored from backup* (`PartialChange` marks the
+  exception where the content is changed).
+- **Restore from a backup:** one entry per item that was put into the share, with its own path: a missing
+  folder as a whole, in an existing folder each file. What was unchanged or skipped has none. A run that
+  restored more than 1,000 items is one entry for the folder instead (`MaxAuditedItems`), because it
+  could fill the queue. All entries carry the run ID.
+- **Virtual shares:** the target is `virtual share/path` with the ID of the virtual share, also when it is
+  mounted as a folder in a local share, so a file has one name however it was reached. Whether a file is
+  new is taken from the listing of its folder that is already loaded, or from one listing per folder of an
+  upload; if the provider cannot list the folder, the file counts as created.
+- **Actor:** as for administrative changes. A sync acts as its user and carries the run ID; an anonymous
+  upload is stored as `Link: <name>` without a user ID.
+- **Grouping happens when the page is read** (`AuditLogStore.QueryGroupsAsync`), the table keeps single
+  operations. `AuditOperations` recognizes the renames, temporary files and deletions with which programs
+  save a document (within 30 s) and shows them as one *Changed*; a new file that is saved again or renamed
+  in that time stays one *Created* with its last name. `AuditGrouping` then combines the same
+  action of the same user, channel and top-level folder while the pauses are at most 5 minutes, and a sync
+  run into one row per action. A page reads at most 5,000 entries, so a longer series continues on the next
+  page. A filter on an action hides rows of this list and changes none of them: a save is a *Changed*,
+  whatever its steps were. The export lists the single operations.
+
+Limits:
+
+- Reading and downloading are not recorded, nor are changes of time stamps only.
+- Syncs that rsync writes directly to disk are not recorded; the history of a sync lists its files.
+- Changes made at the provider of a virtual share, not through Kaimo, are not recorded, nor is what a sync
+  pushes to external storage.
+- Samba does not report whether a saved file is new. A file without ownership record counts as created, so
+  a file that reached the share behind Kaimo's back does so on its first save.
+- SMB entries carry the time at which the event was processed. An event that finally fails has no entry.
+
 ## Application data
 
 `/data/kaimo-system` (`Storage:ApplicationDataPath`) contains process-wide secrets and caches:

@@ -2851,11 +2851,47 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Archive extracted.
+        /// </summary>
+        public static string Web_Audit_Action_ArchiveExtracted {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_ArchiveExtracted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archive partly extracted.
+        /// </summary>
+        public static string Web_Audit_Action_ArchiveExtractedPartly {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_ArchiveExtractedPartly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Audit log retention changed.
         /// </summary>
         public static string Web_Audit_Action_AuditRetentionChanged {
             get {
                 return ResourceManager.GetString("Web_Audit_Action_AuditRetentionChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restored from backup.
+        /// </summary>
+        public static string Web_Audit_Action_BackupRestored {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_BackupRestored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Partly restored from backup.
+        /// </summary>
+        public static string Web_Audit_Action_BackupRestoredPartly {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_BackupRestoredPartly", resourceCulture);
             }
         }
         
@@ -2887,6 +2923,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Partly deleted.
+        /// </summary>
+        public static string Web_Audit_Action_DeletedPartly {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_DeletedPartly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Member added.
         /// </summary>
         public static string Web_Audit_Action_MemberAdded {
@@ -2901,6 +2946,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Audit_Action_MemberRemoved {
             get {
                 return ResourceManager.GetString("Web_Audit_Action_MemberRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved.
+        /// </summary>
+        public static string Web_Audit_Action_Moved {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_Moved", resourceCulture);
             }
         }
         
@@ -2950,6 +3004,33 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Moved to recycle bin.
+        /// </summary>
+        public static string Web_Audit_Action_Recycled {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_Recycled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Renamed.
+        /// </summary>
+        public static string Web_Audit_Action_Renamed {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_Renamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restored from recycle bin.
+        /// </summary>
+        public static string Web_Audit_Action_RestoredFromRecycleBin {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_RestoredFromRecycleBin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Role assigned.
         /// </summary>
         public static string Web_Audit_Action_RoleAssigned {
@@ -2991,6 +3072,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Audit_Action_SmbLockLifted {
             get {
                 return ResourceManager.GetString("Web_Audit_Action_SmbLockLifted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version restored.
+        /// </summary>
+        public static string Web_Audit_Action_VersionRestored {
+            get {
+                return ResourceManager.GetString("Web_Audit_Action_VersionRestored", resourceCulture);
             }
         }
         
@@ -3144,6 +3234,51 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Audit_Filter_Placeholder {
             get {
                 return ResourceManager.GetString("Web_Audit_Filter_Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} entries.
+        /// </summary>
+        public static string Web_Audit_Group_Entries {
+            get {
+                return ResourceManager.GetString("Web_Audit_Group_Entries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} files.
+        /// </summary>
+        public static string Web_Audit_Group_Files {
+            get {
+                return ResourceManager.GetString("Web_Audit_Group_Files", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} files and folders.
+        /// </summary>
+        public static string Web_Audit_Group_Mixed {
+            get {
+                return ResourceManager.GetString("Web_Audit_Group_Mixed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} older entries are not shown here. The export contains all of them..
+        /// </summary>
+        public static string Web_Audit_Group_More {
+            get {
+                return ResourceManager.GetString("Web_Audit_Group_More", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to since {0}.
+        /// </summary>
+        public static string Web_Audit_Group_Since {
+            get {
+                return ResourceManager.GetString("Web_Audit_Group_Since", resourceCulture);
             }
         }
         

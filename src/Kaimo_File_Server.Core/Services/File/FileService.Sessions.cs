@@ -1,4 +1,5 @@
-﻿using Kaimo_File_Server.Core.Domain.ClientSync;
+﻿using Kaimo_File_Server.Core.Domain.Auditing;
+using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Logging;
@@ -84,6 +85,7 @@ public partial class FileService
             var newAbs = _owner._storage.ToAbsolutePath(newRel);
             await _handle.MoveAsync(newAbs, newRel, replaceExisting, ct);
             RelativePath = newRel;
+            _owner._audit?.RecordMove(oldRel, newRel, isDir, User);
             await _owner.ApplyRenameSideEffectsAsync(
                 oldRel, newRel, isDir, oldAbs, newAbs, bestEffort: false);
         }
@@ -127,6 +129,7 @@ public partial class FileService
             {
                 if (deleting)
                 {
+                    _owner._audit?.Record(AuditAction.Deleted, rel, isDir, user: User);
                     await _owner.ApplyDeleteSideEffectsAsync(
                         rel, isDir, abs, bestEffort: true);
                 }
@@ -136,6 +139,7 @@ public partial class FileService
                 }
                 else if (isDirty && !isDir)
                 {
+                    _owner._audit?.Record(AuditAction.Changed, rel, isDirectory: false, user: User);
                     // Content was written and closed — record it for the client change feed. A new
                     // file already logged its Created at open; this marks the content as Modified.
                     // Stat the closed file rather than stamping "now", so a time set via

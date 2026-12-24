@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Auditing;
 using Kaimo_File_Server.Core.Domain.Backup;
 using Kaimo_File_Server.Core.Domain.ClientSync;
 using Kaimo_File_Server.Core.Helpers;
@@ -35,10 +36,17 @@ public sealed class BackupRestoreExecutor(
     IConfiguration configuration,
     TimeProvider time,
     ILogger<BackupRestoreExecutor> logger,
-    ICloudAccessMountGuard? mounts = null)
+    ICloudAccessMountGuard? mounts = null,
+    IAuditLog? auditLog = null)
 {
     public const string StagingFolderName = ShareEntryPolicy.InternalNamespacePrefix + "restore";
     private const double RequiredSpaceFactor = 1.1;
+
+    /// <summary>
+    /// A restore that put more items than this into the share is recorded as its folder, so it
+    /// cannot fill the queue of the audit log and push out the entries of others.
+    /// </summary>
+    internal const int MaxAuditedItems = 1_000;
 
     /// <summary>Where system and pool backup points are restored to (one new folder per restore).</summary>
     public string ServerRestoreRoot => configuration["Backup:Restic:RestoreDirectory"]
@@ -135,7 +143,8 @@ public sealed class BackupRestoreExecutor(
             outcome.SkippedItems.AddRange(request.Items.Where(i => !Path.Exists(Path.Combine(data, i))));
 
             report(null, 90);
-            RestoreMerge merge;
+            RestoreMerge? merge = null;
+            var isMerged = false;
             var shareLock = locks.GetLock(destination.Name);
             await shareLock.WaitAsync(ct);
             try
@@ -157,10 +166,14 @@ public sealed class BackupRestoreExecutor(
                     }
                     await merge.MoveAsync(entry, relative);
                 }
+                isMerged = true;
             }
             finally
             {
                 shareLock.Release();
+                // A failed or cancelled run leaves what it already put into the share.
+                if (auditLog is not null && merge is not null)
+                    RecordRestored(new FileAudit(auditLog, destination), merge.Restored, destinationBase, isMerged);
             }
 
             // One coarse entry: search re-indexes and sync clients reconcile the subtree.
@@ -212,6 +225,25 @@ public sealed class BackupRestoreExecutor(
             run.DetailsJson = (details with { Result = outcome }).Serialize();
         await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Restore run {RunId} finished: {Status} ({Code}).", runId, run.Status, run.ErrorCode);
+    }
+
+    /// <summary>
+    /// One entry per restored item, so an item can be found by its name. A run that stopped half
+    /// way, or restored too many items, also or instead gets an entry for the folder.
+    /// </summary>
+    private static void RecordRestored(
+        FileAudit audit, IReadOnlyCollection<(string Path, bool IsDirectory)> restored, string folder, bool isComplete)
+    {
+        if (restored.Count == 0)
+            return;
+        var isListed = restored.Count <= MaxAuditedItems;
+        if (isListed)
+            foreach (var (path, isDirectory) in restored)
+                audit.Record(AuditAction.BackupRestored, path, isDirectory);
+        if (!isComplete)
+            audit.Record(AuditAction.BackupRestoredPartly, folder, isDirectory: true);
+        else if (!isListed)
+            audit.Record(AuditAction.BackupRestored, folder, isDirectory: true);
     }
 
     /// <summary>
