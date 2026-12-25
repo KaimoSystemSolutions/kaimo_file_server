@@ -8,11 +8,12 @@
     margin-bottom: var(--space-2);
 }
 
-.sharelink-check {
+.sharelink-size {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 14px 0;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: 640px;
+    margin: var(--space-4) 0;
 }
 
 .sharelink-actions {
@@ -25,10 +26,6 @@
 .settings-section h3 {
     margin: 28px 0 0;
     font-size: 1rem;
-}
-
-.sharelink-size-input {
-    width: 120px;
 }
 
 .sharelink-toggle-row {

@@ -36,6 +36,7 @@ internal static class ViewModelSetup
         builder.Services.AddSingleton<ShareLinkTokenProtector>();
         builder.Services.AddSingleton<PublicVisitorCookie>();
         builder.Services.AddSingleton<PublicVisitorTicketStore>();
+        builder.Services.AddSingleton<Kaimo_File_Server.Web.Services.Uploads.HttpUploadTicketStore>();
         builder.Services.AddScoped<PublicVisitorSession>();
         builder.Services.AddScoped<ShareLinkListViewModel>();
         builder.Services.AddScoped<SecurityMonitorViewModel>();

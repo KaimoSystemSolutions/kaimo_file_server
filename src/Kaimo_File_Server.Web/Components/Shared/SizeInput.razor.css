@@ -1,0 +1,44 @@
+/* Number, unit and readout on one line; the readout wraps below them when there is no room. */
+.size-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.size-input__number {
+    flex: 0 1 110px;
+    width: 110px;
+    min-width: 0;
+}
+
+.size-input__number[aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
+.size-input__unit {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.size-input__readout {
+    display: inline-flex;
+    flex: 1 1 150px;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.size-input__readout ::deep svg {
+    flex: 0 0 auto;
+}
+
+.size-input__readout--valid ::deep svg {
+    color: var(--success);
+}
+
+.size-input__readout--invalid {
+    color: var(--danger);
+}

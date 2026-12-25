@@ -102,7 +102,7 @@ public sealed class ShareLink
     /// <summary>Transfer bandwidth cap (download or upload) in bytes per second; null = unlimited.</summary>
     public long? MaxBytesPerSecond { get; set; }
 
-    /// <summary>Upload link only: maximum size of a single uploaded file; null = global ceiling.</summary>
+    /// <summary>Upload link only: maximum size of a single uploaded file; null = default (4 GiB, or the global ceiling if lower).</summary>
     public long? MaxFileSizeBytes { get; set; }
 
     /// <summary>Upload link only: total byte quota across all uploads; null = unlimited.</summary>

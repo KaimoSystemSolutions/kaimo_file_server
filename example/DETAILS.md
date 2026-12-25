@@ -383,8 +383,15 @@ already used on the host.
 Encrypt certificate resolver, the service port set to `8080`
 (`traefik.http.services.kaimo.loadbalancer.server.port=8080`), and Traefik's
 fixed address listed in `ForwardedHeaders__KnownProxies__0`. Traefik also passes
-the `Host` header through by default. **nginx** additionally needs the WebSocket
-upgrade headers and a raised `client_max_body_size` for uploads.
+the `Host` header through by default. Since v2.11.2 it cuts off every request whose
+body takes longer than 60 seconds, which makes large uploads fail. Raise that limit
+on the HTTPS entrypoint to more than your longest upload takes, or switch it off
+with `0` (static configuration, here for an entrypoint named `websecure`):
+`--entryPoints.websecure.transport.respondingTimeouts.readTimeout=0`.
+**nginx** additionally needs the WebSocket
+upgrade headers, a raised `client_max_body_size` (the largest upload you allow, e.g.
+`31g` for the 30 GiB maximum of upload links) and `proxy_request_buffering off`.
+With a lower limit upload links still work, but much slower.
 
 Checklist for every proxy (details in
 [Behind a reverse proxy](#-behind-a-reverse-proxy) and

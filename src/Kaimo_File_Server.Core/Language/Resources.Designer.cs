@@ -24226,6 +24226,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Default: {0}.
+        /// </summary>
+        public static string Web_ShareLink_MaxFileSize_Default {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_MaxFileSize_Default", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Max rate.
         /// </summary>
         public static string Web_ShareLink_MaxRate {
@@ -24550,6 +24559,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enable.
+        /// </summary>
+        public static string Web_ShareLinks_Enable {
+            get {
+                return ResourceManager.GetString("Web_ShareLinks_Enable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enabled.
         /// </summary>
         public static string Web_ShareLinks_Enabled {
@@ -24775,11 +24793,20 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Max. file size per upload (MB, up to 4096).
+        ///   Looks up a localized string similar to Largest allowed file size.
         /// </summary>
         public static string Web_ShareLinkSettings_MaxUploadSize {
             get {
                 return ResourceManager.GetString("Web_ShareLinkSettings_MaxUploadSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The highest limit a link can be given, up to {0}. A new link starts with {1}.
+        /// </summary>
+        public static string Web_ShareLinkSettings_MaxUploadSizeHint {
+            get {
+                return ResourceManager.GetString("Web_ShareLinkSettings_MaxUploadSizeHint", resourceCulture);
             }
         }
         
@@ -25230,6 +25257,33 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_Shares_VirtualShares {
             get {
                 return ResourceManager.GetString("Web_Shares_VirtualShares", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a size.
+        /// </summary>
+        public static string Web_SizeInput_Missing {
+            get {
+                return ResourceManager.GetString("Web_SizeInput_Missing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Must be greater than 0.
+        /// </summary>
+        public static string Web_SizeInput_NotPositive {
+            get {
+                return ResourceManager.GetString("Web_SizeInput_NotPositive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to At most {0}.
+        /// </summary>
+        public static string Web_SizeInput_TooLarge {
+            get {
+                return ResourceManager.GetString("Web_SizeInput_TooLarge", resourceCulture);
             }
         }
         

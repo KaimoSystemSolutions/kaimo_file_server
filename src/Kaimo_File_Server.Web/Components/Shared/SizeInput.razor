@@ -1,0 +1,117 @@
+@*
+    Byte size field (shared UI library): number, unit, and beside them whether the size is valid and
+    how much it is in both unit systems ("4 GiB (4.29 GB)"). Empty = no value, described by
+    EmptyText. An invalid size is passed on to the form as well, which checks it with ProblemOf
+    before saving. Name the field with Label; a visible <label> may point to the number via Id.
+*@
+@using System.Globalization
+@using Kaimo_File_Server.Core.Language
+@using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
+
+@{ var problem = ProblemOf(_entered, Max, Required); }
+<div class="size-input">
+    <input id="@Id" type="number" min="0" step="any" class="edit-input size-input__number"
+           aria-label="@Label" aria-invalid="@(problem is null ? null : "true")" aria-describedby="@_readoutId"
+           @bind="_number" @bind:event="oninput" @bind:after="EditedAsync" />
+    <select class="edit-input size-input__unit" aria-label="@($"{Label}: {T("Web_Recycle_Unit", "Unit")}")"
+            @bind="_unit" @bind:after="EditedAsync">
+        @foreach (var (name, _) in Units)
+        {
+            <option value="@name">@name</option>
+        }
+    </select>
+    <span id="@_readoutId" aria-live="polite"
+          class="size-input__readout @(problem is not null ? "size-input__readout--invalid" : _entered is not null ? "size-input__readout--valid" : null)">
+        @if (problem is not null)
+        {
+            @Assets.SVG("warning.svg", new SvgOptions(Width: 14, Height: 14))
+            <span>@problem</span>
+        }
+        else if (_entered is { } bytes)
+        {
+            @Assets.SVG("check.svg", new SvgOptions(Width: 14, Height: 14))
+            <span>@FormatHelper.FormatExactSize(bytes)</span>
+        }
+        else
+        {
+            <span>@EmptyText</span>
+        }
+    </span>
+</div>
+
+@code {
+    // Both systems, because people mean either by "GB"; the order is also the order of the options.
+    private static readonly (string Name, long Bytes)[] Units =
+        [("MB", 1_000_000), ("GB", 1_000_000_000), ("MiB", 1L << 20), ("GiB", 1L << 30)];
+
+    [Parameter] public long? Value { get; set; }
+    [Parameter] public EventCallback<long?> ValueChanged { get; set; }
+
+    /// <summary>Largest valid size; null = no limit.</summary>
+    [Parameter] public long? Max { get; set; }
+
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>What an empty field means, e.g. "Unlimited".</summary>
+    [Parameter] public string? EmptyText { get; set; }
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Id { get; set; }
+
+    private readonly string _readoutId = "size-" + Guid.NewGuid().ToString("N")[..8];
+    private string _number = "";
+    private string _unit = "GB";
+    private long? _entered;
+
+    /// <summary>Why a size cannot be used, or null when it is valid.</summary>
+    public static string? ProblemOf(long? bytes, long? max, bool required = false) => bytes switch
+    {
+        null => required ? T("Web_SizeInput_Missing", "Enter a size") : null,
+        <= 0 => T("Web_SizeInput_NotPositive", "Must be greater than 0"),
+        _ when bytes > max => string.Format(T("Web_SizeInput_TooLarge", "At most {0}"), FormatHelper.FormatExactSize(max.Value)),
+        _ => null,
+    };
+
+    protected override void OnParametersSet()
+    {
+        // The size just entered comes back from the form; the entry stays as typed (1024 MiB, not 1 GiB).
+        if (Value == _entered) return;
+        _entered = Value;
+        if (Value is not { } bytes)
+        {
+            _number = "";
+            return;
+        }
+        // The largest unit that shows the size exactly with two decimals, else rounded MiB.
+        foreach (var name in (string[])["GiB", "GB", "MiB", "MB"])
+        {
+            var size = Math.Round((decimal)bytes / BytesOf(name), 2);
+            if (size < 1 || size * BytesOf(name) != bytes) continue;
+            Show(size, name);
+            return;
+        }
+        Show(Math.Round((decimal)bytes / BytesOf("MiB"), 2), "MiB");
+    }
+
+    private void Show(decimal size, string unit)
+        => (_number, _unit) = (size.ToString("0.##", CultureInfo.InvariantCulture), unit);
+
+    private Task EditedAsync()
+    {
+        _entered = double.TryParse(_number, NumberStyles.Float, CultureInfo.InvariantCulture, out var size)
+            ? ToBytes(size) : null;
+        return ValueChanged.InvokeAsync(_entered);
+    }
+
+    // Saturates instead of overflowing; anything below one byte counts as 0.
+    private long ToBytes(double size)
+    {
+        var bytes = Math.Round(size * BytesOf(_unit));
+        return bytes >= long.MaxValue ? long.MaxValue : bytes <= 0 ? 0 : (long)bytes;
+    }
+
+    private static long BytesOf(string unit) => Units.First(u => u.Name == unit).Bytes;
+
+    private static string T(string key, string fallback) => Resources.ResourceManager.GetString(key) ?? fallback;
+}

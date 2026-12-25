@@ -5024,7 +5024,7 @@ Files checked: {1} ({2} of {3})</value>
     <value>Enable upload links</value>
   </data>
   <data name="Web_ShareLinkSettings_MaxUploadSize" xml:space="preserve">
-    <value>Max. file size per upload (MB, up to 4096)</value>
+    <value>Largest allowed file size</value>
   </data>
   <data name="Web_PublicUpload_Body" xml:space="preserve">
     <value>Upload files for the owner of this link. Files uploaded by others are not visible.</value>
@@ -9392,5 +9392,23 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   </data>
   <data name="Web_PublicUpload_YourFolder" xml:space="preserve">
     <value>Your files are stored in the folder “{0}”.</value>
+  </data>
+  <data name="Web_ShareLinks_Enable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="Web_ShareLink_MaxFileSize_Default" xml:space="preserve">
+    <value>Default: {0}</value>
+  </data>
+  <data name="Web_ShareLinkSettings_MaxUploadSizeHint" xml:space="preserve">
+    <value>The highest limit a link can be given, up to {0}. A new link starts with {1}.</value>
+  </data>
+  <data name="Web_SizeInput_Missing" xml:space="preserve">
+    <value>Enter a size</value>
+  </data>
+  <data name="Web_SizeInput_NotPositive" xml:space="preserve">
+    <value>Must be greater than 0</value>
+  </data>
+  <data name="Web_SizeInput_TooLarge" xml:space="preserve">
+    <value>At most {0}</value>
   </data>
 </root>

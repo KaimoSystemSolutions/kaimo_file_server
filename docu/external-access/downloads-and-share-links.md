@@ -61,7 +61,7 @@ links; both share one entity, repository and policy code.
 | Start/end window, enabled flag | Yes | Yes |
 | `MaxAccessCount` / `AccessCount` | Downloads | Uploaded files |
 | `MaxBytesPerSecond` | Download rate | Upload rate |
-| `MaxFileSizeBytes`, `MaxTotalBytes`, `UploadedBytes`, `AllowedExtensions` | – | Per-file limit, byte quota, allowed types |
+| `MaxFileSizeBytes`, `MaxTotalBytes`, `UploadedBytes`, `AllowedExtensions` | – | Per-file limit (empty = 4 GiB, or the global ceiling if lower), byte quota, allowed types |
 | `RequireUploaderName` | – | One folder per entered name (see [One folder per name](#one-folder-per-name)); default off |
 | `BaseAddress` | Legacy, ignored (see [Link URL](#link-url)) | Same |
 
@@ -120,10 +120,15 @@ files uploaded last and a password unlock (`src/Kaimo_File_Server.Web/Services/S
 Upload links implement a drop box (`src/Kaimo_File_Server.Web/Services/ShareLinks/PublicUploadService.cs`):
 
 1. The file name is stripped of any path, validated, and checked against `AllowedExtensions`.
-2. The claimed size is checked against `MaxFileSizeBytes` and the global ceiling.
+2. The claimed size is checked against `MaxFileSizeBytes` and the global ceiling. An empty limit
+   never follows a raised ceiling, so raising it does not widen existing links.
 3. `TryReserveUploadAsync` reserves one file slot and the bytes in a single guarded
    `ExecuteUpdateAsync`, race-free across parallel visitors.
-4. The upload streams over the circuit (`InputFile`) with the claimed size as a hard cap and the
+4. The browser posts the file to `POST /api/public/upload` (`PublicUploadController`) with a one-time
+   ticket; the endpoint only hands the body to the reader on the circuit (`HttpUploadStream`), which
+   did all the checks above. If the request does not arrive, for example because a proxy limits the
+   body size, the file is read over the circuit (`InputFile`) instead, which is several times slower.
+   Either way the upload streams with the claimed size as a hard cap and the
    link's rate limit applied.
 5. The target name is the first free `name (n).ext`; existing files are never overwritten.
 6. `IFileService.WriteFileAsync` writes under the creator's identity (ACL check, versioning, change
@@ -155,5 +160,5 @@ Visitors never see the folder's existing content. Each accepted upload is logged
   `ManageUploadLinks`. The creator must also hold the relevant file permission on the target
   (`CreateWriteData` for upload links).
 - Upload links are globally switchable (`AllowUploadLinks`, default off) with a global per-file
-  ceiling (`MaxUploadFileSizeBytes`, default and maximum 4 GiB). Switching them off stops existing
+  ceiling (`MaxUploadFileSizeBytes`, default 4 GiB, at most 30 GiB). A new link starts with 4 GiB. Switching them off stops existing
   upload links from accepting files.

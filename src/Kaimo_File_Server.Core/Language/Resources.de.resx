@@ -5024,7 +5024,7 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
     <value>Upload-Links aktivieren</value>
   </data>
   <data name="Web_ShareLinkSettings_MaxUploadSize" xml:space="preserve">
-    <value>Max. Dateigröße pro Upload (MB, bis 4096)</value>
+    <value>Größte erlaubte Dateigröße</value>
   </data>
   <data name="Web_PublicUpload_Body" xml:space="preserve">
     <value>Lade Dateien für den Besitzer dieses Links hoch. Von anderen hochgeladene Dateien sind nicht sichtbar.</value>
@@ -9331,5 +9331,23 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   </data>
   <data name="Web_PublicUpload_YourFolder" xml:space="preserve">
     <value>Deine Dateien werden im Ordner „{0}“ gespeichert.</value>
+  </data>
+  <data name="Web_ShareLinks_Enable" xml:space="preserve">
+    <value>Aktivieren</value>
+  </data>
+  <data name="Web_ShareLink_MaxFileSize_Default" xml:space="preserve">
+    <value>Standard: {0}</value>
+  </data>
+  <data name="Web_ShareLinkSettings_MaxUploadSizeHint" xml:space="preserve">
+    <value>Höchstes Limit, das ein Link bekommen kann, bis zu {0}. Ein neuer Link beginnt mit {1}.</value>
+  </data>
+  <data name="Web_SizeInput_Missing" xml:space="preserve">
+    <value>Größe eingeben</value>
+  </data>
+  <data name="Web_SizeInput_NotPositive" xml:space="preserve">
+    <value>Muss größer als 0 sein</value>
+  </data>
+  <data name="Web_SizeInput_TooLarge" xml:space="preserve">
+    <value>Höchstens {0}</value>
   </data>
 </root>

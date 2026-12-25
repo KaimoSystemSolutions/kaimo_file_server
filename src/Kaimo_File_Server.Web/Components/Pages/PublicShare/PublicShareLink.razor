@@ -8,11 +8,13 @@
 @using Kaimo_File_Server.Core.Repositories.Shares
 @using Kaimo_File_Server.Web.Components.Pages.Files.FileBrowser
 @using Kaimo_File_Server.Web.DynamicHelpers
+@using Kaimo_File_Server.Web.Services.Uploads
 
 @inject ShareLinkService ShareLinks
 @inject ClientConnectionInfo Client
 @inject PublicUploadService Uploads
 @inject PublicVisitorSession Visitors
+@inject HttpUploadTicketStore UploadTickets
 @inject IShareRepository Shares
 @inject PublicShareFileBrowserViewModel Vm
 @inject IJSRuntime JS
@@ -120,7 +122,7 @@ else if (_state == State.Upload)
             </button>
 
             <ul class="public-upload-limits">
-                <li>@string.Format(T("Web_PublicUpload_MaxSize", "Max. {0} per file"), FormatHelper.FormatFileSize(_maxFileSize))</li>
+                <li>@string.Format(T("Web_PublicUpload_MaxSize", "Max. {0} per file"), FormatHelper.FormatExactSize(_maxFileSize))</li>
                 @if (_link.AllowedExtensionList.Count > 0)
                 {
                     <li>@string.Format(T("Web_PublicUpload_AllowedTypes", "Allowed: {0}"), string.Join(", ", _link.AllowedExtensionList))</li>
@@ -131,7 +133,7 @@ else if (_state == State.Upload)
                 }
                 @if (_link.MaxTotalBytes is { } maxTotal)
                 {
-                    <li>@string.Format(T("Web_PublicUpload_SpaceLeft", "{0} space left"), FormatHelper.FormatFileSize(Math.Max(0, maxTotal - _link.UploadedBytes)))</li>
+                    <li>@string.Format(T("Web_PublicUpload_SpaceLeft", "{0} space left"), FormatHelper.FormatExactSize(Math.Max(0, maxTotal - _link.UploadedBytes)))</li>
                 }
             </ul>
 
@@ -488,7 +490,7 @@ else if (_state == State.Upload)
             {
                 var dir = dirs?[i] ?? "";
                 var label = dir.Length == 0 ? f.Name : $"{dir.Trim('/')}/{f.Name}";
-                return (File: f, Dir: dir, Item: new UploadItem(label) { StateText = T("Web_PublicUpload_Queued", "Waiting") });
+                return (File: f, Index: i, Dir: dir, Item: new UploadItem(label) { StateText = T("Web_PublicUpload_Queued", "Waiting") });
             })
             .ToList();
         _uploads.InsertRange(0, batch.Select(b => b.Item));
@@ -500,7 +502,7 @@ else if (_state == State.Upload)
         var lastSave = DateTime.UtcNow;
         try
         {
-            foreach (var (file, dir, item) in batch)
+            foreach (var (file, index, dir, item) in batch)
             {
                 if (ct.IsCancellationRequested)
                 {
@@ -515,7 +517,8 @@ else if (_state == State.Upload)
                 // The reserved size becomes the stream's hard cap (see PublicUploadService).
                 var lastRender = DateTime.UtcNow;
                 var result = await Uploads.UploadAsync(_link!, file.Name, file.Size,
-                    max => new ProgressStream(file.OpenReadStream(max, ct), file.Size, (read, total) =>
+                    max => new ProgressStream(new HttpUploadStream(UploadTickets, file.Size,
+                        ticket => SendFileAsync(index, file, ticket), () => file.OpenReadStream(max, ct)), file.Size, (read, total) =>
                     {
                         item.Percent = total > 0 ? (int)(read * 100 / total) : 100;
                         item.StateText = $"{item.Percent} %";
@@ -550,6 +553,12 @@ else if (_state == State.Upload)
         }
     }
 
+    // Has the browser post a file of the current selection; ends with that request. No timeout: the
+    // transfer takes as long as the connection needs.
+    private Task SendFileAsync(int index, IBrowserFile file, string ticket)
+        => InvokeAsync(() => TryInvokeJsAsync(JS, "kaimoUpload.sendFile", CancellationToken.None,
+            PublicUploadInputId, index, file.Name, file.Size, ticket));
+
     private void SetResult(UploadItem item, PublicUploadStatus status, string? storedName = null)
     {
         item.Tone = status == PublicUploadStatus.Uploaded ? "done" : "error";
@@ -571,7 +580,11 @@ else if (_state == State.Upload)
         };
     }
 
-    private void CancelUploads() => _uploadCts?.Cancel();
+    private Task CancelUploads()
+    {
+        _uploadCts?.Cancel();
+        return TryInvokeJsAsync(JS, "kaimoUpload.cancelSend");
+    }
 
     public void Dispose()
     {

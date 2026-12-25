@@ -100,30 +100,14 @@
 
                     @if (IsUpload)
                     {
-                        <div class="sharelink-row">
-                            <div class="sharelink-col">
-                                <label class="hash-field-label">@T("Web_ShareLink_MaxFileSize", "Max file size")</label>
-                                <div class="sharelink-rate">
-                                    <input type="number" min="1" class="edit-input"
-                                           placeholder="@FormatHelper.FormatFileSize(_settings.MaxUploadFileSizeBytes)" @bind="_maxFileSizeValue" />
-                                    <select class="edit-input" @bind="_maxFileSizeUnit">
-                                        <option value="MB">MB</option>
-                                        <option value="GB">GB</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="sharelink-col">
-                                <label class="hash-field-label">@T("Web_ShareLink_MaxTotal", "Total quota")</label>
-                                <div class="sharelink-rate">
-                                    <input type="number" min="1" class="edit-input"
-                                           placeholder="@T("Web_ShareLink_Unlimited", "Unlimited")" @bind="_maxTotalValue" />
-                                    <select class="edit-input" @bind="_maxTotalUnit">
-                                        <option value="MB">MB</option>
-                                        <option value="GB">GB</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
+                        <label class="hash-field-label" for="sharelink-max-file-size">@T("Web_ShareLink_MaxFileSize", "Max file size")</label>
+                        <SizeInput Id="sharelink-max-file-size" Label="@T("Web_ShareLink_MaxFileSize", "Max file size")"
+                                   @bind-Value="_maxFileSize" Max="_settings.MaxUploadFileSizeBytes"
+                                   EmptyText="@string.Format(T("Web_ShareLink_MaxFileSize_Default", "Default: {0}"), FormatHelper.FormatExactSize(_settings.DefaultLinkFileSizeBytes))" />
+
+                        <label class="hash-field-label" for="sharelink-max-total">@T("Web_ShareLink_MaxTotal", "Total quota")</label>
+                        <SizeInput Id="sharelink-max-total" Label="@T("Web_ShareLink_MaxTotal", "Total quota")"
+                                   @bind-Value="_maxTotal" EmptyText="@T("Web_ShareLink_Unlimited", "Unlimited")" />
 
                         <label class="hash-field-label">@T("Web_ShareLink_AllowedTypes", "Allowed file types")</label>
                         <input type="text" class="edit-input"
@@ -154,7 +138,7 @@
 
                     <div class="sharelink-actions">
                         <button class="btn-secondary" @onclick="Close">@Resources.Web_Button_Cancel</button>
-                        <button class="btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="CreateAsync">
+                        <button class="btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || !SizesValid)" @onclick="CreateAsync">
                             @T("Web_ShareLink_Create", "Create link")
                         </button>
                     </div>
@@ -213,10 +197,8 @@
     private int? _maxAccess;
     private double? _rateValue;
     private string _rateUnit = "MB";
-    private double? _maxFileSizeValue;
-    private string _maxFileSizeUnit = "MB";
-    private double? _maxTotalValue;
-    private string _maxTotalUnit = "GB";
+    private long? _maxFileSize;
+    private long? _maxTotal;
     private string? _allowedExtensions;
     private bool _requireUploaderName;
 
@@ -232,10 +214,7 @@
     {
         _target = target;
         _kind = kind;
-        _maxFileSizeValue = null;
-        _maxFileSizeUnit = "MB";
-        _maxTotalValue = null;
-        _maxTotalUnit = "GB";
+        _maxTotal = null;
         _allowedExtensions = null;
         _requireUploaderName = false;
         _name = "";
@@ -251,6 +230,7 @@
         _busy = false;
         _error = null;
         _settings = await ShareLinks.GetSettingsAsync();
+        _maxFileSize = _settings.DefaultLinkFileSizeBytes;
         _domains = await ShareLinks.GetDomainsAsync();
         _token = ShareLinks.GenerateToken();
         _show = true;
@@ -275,6 +255,9 @@
         _target = null;
     }
 
+    private bool SizesValid => !IsUpload
+        || (SizeInput.ProblemOf(_maxFileSize, _settings.MaxUploadFileSizeBytes) ?? SizeInput.ProblemOf(_maxTotal, null)) is null;
+
     private async Task CreateAsync()
     {
         if (_target is null || VM.CurrentBrowserShare is null) return;
@@ -298,8 +281,8 @@
             MaxBytesPerSecond: maxBps,
             Token: _token,
             Kind: _kind,
-            MaxFileSizeBytes: IsUpload ? ToBytes(_maxFileSizeValue, _maxFileSizeUnit) : null,
-            MaxTotalBytes: IsUpload ? ToBytes(_maxTotalValue, _maxTotalUnit) : null,
+            MaxFileSizeBytes: IsUpload ? _maxFileSize : null,
+            MaxTotalBytes: IsUpload ? _maxTotal : null,
             AllowedExtensions: IsUpload ? _allowedExtensions : null,
             RequireUploaderName: IsUpload && _requireUploaderName);
 
@@ -322,11 +305,6 @@
             _busy = false;
         }
     }
-
-    private static long? ToBytes(double? value, string unit)
-        => value is > 0
-            ? (long)(value.Value * (unit == "GB" ? 1024d * 1024 * 1024 : 1024d * 1024))
-            : null;
 
     private async Task CopyTextAsync(string text)
     {

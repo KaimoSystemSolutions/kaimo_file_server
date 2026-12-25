@@ -14,14 +14,24 @@ public class ProgressStream : Stream
         _onProgress = onProgress;
     }
 
-    public override async Task<int> ReadAsync(byte[] buffer, int offset, int count,
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count,
         CancellationToken cancellationToken)
+        => ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    // CopyToAsync calls this overload; the base class would copy every read through an extra buffer.
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var read = await _inner.ReadAsync(buffer, offset, count, cancellationToken);
+        var read = await _inner.ReadAsync(buffer, cancellationToken);
         _bytesRead += read;
         _onProgress(_bytesRead, _totalBytes);
         return read;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _inner.Dispose();
+        base.Dispose(disposing);
     }
 
     // Delegate everything else

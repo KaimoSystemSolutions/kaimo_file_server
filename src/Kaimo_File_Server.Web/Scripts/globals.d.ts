@@ -46,6 +46,8 @@ interface Window {
         openFilePicker(inputId?: string): void;
         pickFolder(dotNetRef: DotNetObjectReference, inputId?: string, maxFiles?: number): void;
         initPublicDrop(dropSelector: string, inputId: string, dotNetRef: DotNetObjectReference, maxFiles: number): void;
+        sendFile(inputId: string, index: number, name: string, size: number, ticket: string): Promise<void>;
+        cancelSend(): void;
     };
     kaimoFileUploadAbortController?: AbortController;
     fileMarquee: {

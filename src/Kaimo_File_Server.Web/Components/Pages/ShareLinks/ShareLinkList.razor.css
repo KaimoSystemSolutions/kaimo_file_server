@@ -110,6 +110,7 @@
    left-aligned horizontal flex instead of a stacked grid. */
 .storage-form-grid label.storage-form-checkbox { display: flex; align-items: center; gap: 8px; }
 .storage-wide { grid-column: 1 / -1; }
+.sharelink-size { display: grid; gap: 5px; }
 
 /* Password field with an inline show/hide toggle. */
 .sharelink-password { display: flex; gap: 8px; }

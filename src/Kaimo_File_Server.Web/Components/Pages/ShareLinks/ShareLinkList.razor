@@ -151,16 +151,17 @@ else
                         </label>
                         @if (link.Kind == ShareLinkKind.Upload)
                         {
-                            <label>
-                                <span>@T("Web_ShareLink_MaxFileSize", "Max file size") (MB)</span>
-                                <input type="number" min="1" class="edit-input"
-                                       placeholder="@FormatHelper.FormatFileSize(VM.Settings.MaxUploadFileSizeBytes)" @bind="_editMaxFileSizeMb" />
-                            </label>
-                            <label>
-                                <span>@T("Web_ShareLink_MaxTotal", "Total quota") (MB)</span>
-                                <input type="number" min="1" class="edit-input"
-                                       placeholder="@T("Web_ShareLink_Unlimited", "Unlimited")" @bind="_editMaxTotalMb" />
-                            </label>
+                            <div class="storage-wide sharelink-size">
+                                <label for="sharelink-max-file-size">@T("Web_ShareLink_MaxFileSize", "Max file size")</label>
+                                <SizeInput Id="sharelink-max-file-size" Label="@T("Web_ShareLink_MaxFileSize", "Max file size")"
+                                           @bind-Value="_editMaxFileSize" Max="VM.Settings.MaxUploadFileSizeBytes"
+                                           EmptyText="@string.Format(T("Web_ShareLink_MaxFileSize_Default", "Default: {0}"), FormatHelper.FormatExactSize(VM.Settings.DefaultLinkFileSizeBytes))" />
+                            </div>
+                            <div class="storage-wide sharelink-size">
+                                <label for="sharelink-max-total">@T("Web_ShareLink_MaxTotal", "Total quota")</label>
+                                <SizeInput Id="sharelink-max-total" Label="@T("Web_ShareLink_MaxTotal", "Total quota")"
+                                           @bind-Value="_editMaxTotal" EmptyText="@T("Web_ShareLink_Unlimited", "Unlimited")" />
+                            </div>
                             <label class="storage-wide">
                                 <span>@T("Web_ShareLink_AllowedTypes", "Allowed file types")</span>
                                 <input type="text" class="edit-input"
@@ -197,7 +198,7 @@ else
 
                     <div class="detail-actions">
                         <button class="btn-secondary" @onclick="() => _editing = false">@Resources.Web_Button_Cancel</button>
-                        <button class="btn-primary" disabled="@string.IsNullOrWhiteSpace(_editName)" @onclick="SaveAsync">@T("Web_Button_Save", "Save")</button>
+                        <button class="btn-primary" disabled="@(string.IsNullOrWhiteSpace(_editName) || !SizesValid(link))" @onclick="SaveAsync">@T("Web_Button_Save", "Save")</button>
                     </div>
                 }
                 else
@@ -229,7 +230,11 @@ else
                                       OnClick="() => Nav.NavigateTo(BrowserHref(sel))" />
                             @if (link.IsEnabled)
                             {
-                                <MenuItem Icon="circle_x.svg" Label="@T("Web_ShareLinks_Disable", "Disable")" OnClick="() => DisableAsync(link.Id)" />
+                                <MenuItem Icon="circle_x.svg" Label="@T("Web_ShareLinks_Disable", "Disable")" OnClick="() => SetEnabledAsync(link.Id, false)" />
+                            }
+                            else if (sel.CanEdit)
+                            {
+                                <MenuItem Icon="check.svg" Label="@T("Web_ShareLinks_Enable", "Enable")" OnClick="() => SetEnabledAsync(link.Id, true)" />
                             }
                             <MenuItem Separator />
                             <MenuItem Icon="trash.svg" Label="@Resources.Web_Action_Delete" Danger OnClick="() => _confirmDelete = true" />
@@ -257,7 +262,7 @@ else
                         @if (isUpload)
                         {
                             <FactTile Label="@T("Web_ShareLinks_UsedQuota", "Uploaded")" Compact
-                                      Value="@(FormatHelper.FormatFileSize(link.UploadedBytes) + (link.MaxTotalBytes is { } quota ? $" / {FormatHelper.FormatFileSize(quota)}" : ""))" />
+                                      Value="@(FormatHelper.FormatBinarySize(link.UploadedBytes) + (link.MaxTotalBytes is { } quota ? $" / {FormatHelper.FormatBinarySize(quota)}" : ""))" />
                         }
                     </div>
 
@@ -283,9 +288,9 @@ else
                         <PropertyRow Label="@(isUpload ? T("Web_ShareLink_MaxUploadRate", "Max upload rate") : T("Web_ShareLink_MaxRate", "Max rate"))" Value="@RateText(link)" />
                         @if (isUpload)
                         {
-                            <PropertyRow Label="@T("Web_ShareLink_MaxFileSize", "Max file size")" Value="@FormatHelper.FormatFileSize(VM.Settings.EffectiveMaxFileSize(link))" />
+                            <PropertyRow Label="@T("Web_ShareLink_MaxFileSize", "Max file size")" Value="@FormatHelper.FormatExactSize(VM.Settings.EffectiveMaxFileSize(link))" />
                             <PropertyRow Label="@T("Web_ShareLinks_UsedQuota", "Uploaded")"
-                                         Value="@($"{FormatHelper.FormatFileSize(link.UploadedBytes)} / {(link.MaxTotalBytes is { } q ? FormatHelper.FormatFileSize(q) : unlimited)}")" />
+                                         Value="@($"{FormatHelper.FormatExactSize(link.UploadedBytes)} / {(link.MaxTotalBytes is { } q ? FormatHelper.FormatExactSize(q) : unlimited)}")" />
                             <PropertyRow Label="@T("Web_ShareLink_AllowedTypes", "Allowed file types")"
                                          Value="@(link.AllowedExtensionList.Count > 0 ? string.Join(", ", link.AllowedExtensionList) : T("Web_ShareLinks_AnyType", "Any"))" />
                             <PropertyRow Label="@T("Web_ShareLink_Storage", "Where uploads are stored")"
@@ -337,13 +342,11 @@ else
     private string? _editPassword;
     private bool _showEditPassword;
     private bool _clearPassword;
-    private long? _editMaxFileSizeMb;
-    private long? _editMaxTotalMb;
+    private long? _editMaxFileSize;
+    private long? _editMaxTotal;
     private string? _editExtensions;
     private bool _editRequireName;
     private string? _editError;
-
-    private const long Mb = 1024 * 1024;
 
     private ShareLinkRow? SelectedRow
         => _selectedId is Guid id ? VisibleLinks.FirstOrDefault(r => r.Link.Id == id) : null;
@@ -437,11 +440,17 @@ else
         _editEnd = link.ExpiresAtUtc is { } end ? DateFmt.ToLocal(end) : null;
         _editMaxAccess = link.MaxAccessCount;
         _editRateKb = link.MaxBytesPerSecond is { } bps ? bps / 1000 : null;
-        _editMaxFileSizeMb = link.MaxFileSizeBytes is { } fs ? Math.Max(1, fs / Mb) : null;
-        _editMaxTotalMb = link.MaxTotalBytes is { } tb ? Math.Max(1, tb / Mb) : null;
+        _editMaxFileSize = link.MaxFileSizeBytes;
+        _editMaxTotal = link.MaxTotalBytes;
         _editExtensions = link.AllowedExtensions?.Replace(";", ", ");
         _editRequireName = link.RequireUploaderName;
     }
+
+    // An untouched size never blocks saving: the ceiling may have been lowered since it was set.
+    private bool SizesValid(ShareLink link) => link.Kind != ShareLinkKind.Upload
+        || ((_editMaxFileSize == link.MaxFileSizeBytes
+                || SizeInput.ProblemOf(_editMaxFileSize, VM.Settings.MaxUploadFileSizeBytes) is null)
+            && SizeInput.ProblemOf(_editMaxTotal, null) is null);
 
     private async Task SaveAsync()
     {
@@ -457,8 +466,8 @@ else
         link.MaxBytesPerSecond = _editRateKb is > 0 ? _editRateKb * 1000 : null;
         if (link.Kind == ShareLinkKind.Upload)
         {
-            link.MaxFileSizeBytes = _editMaxFileSizeMb is > 0 ? _editMaxFileSizeMb * Mb : null;
-            link.MaxTotalBytes = _editMaxTotalMb is > 0 ? _editMaxTotalMb * Mb : null;
+            link.MaxFileSizeBytes = _editMaxFileSize;
+            link.MaxTotalBytes = _editMaxTotal;
             link.AllowedExtensions = ShareLinkService.NormalizeExtensions(_editExtensions);
             link.RequireUploaderName = _editRequireName;
         }
@@ -485,9 +494,9 @@ else
         if (_selectedId == id) { _selectedId = null; _editing = false; }
     }
 
-    private async Task DisableAsync(Guid id)
+    private async Task SetEnabledAsync(Guid id, bool enabled)
     {
-        if (!await VM.SetEnabledAsync(id, false))
+        if (!await VM.SetEnabledAsync(id, enabled))
             ShowActionError();
     }
 

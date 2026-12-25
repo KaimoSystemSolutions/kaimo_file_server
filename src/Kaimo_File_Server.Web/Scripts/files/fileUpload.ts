@@ -204,7 +204,35 @@ window.kaimoUpload = (() => {
         });
     }
 
-    return { MAX_FILES, snapshotDrop, handleDrop, openFilePicker, pickFolder, initPublicDrop };
+    let sending: AbortController | null = null;
+
+    // Posts one selected file of an InputFile as a plain HTTP request (HttpUploadStream). Ends with
+    // the request, whatever its outcome: .NET knows whether the ticket arrived and otherwise reads
+    // the file over the circuit.
+    async function sendFile(inputId: string, index: number, name: string, size: number, ticket: string) {
+        const file = (document.getElementById(inputId) as HTMLInputElement | null)?.files?.[index];
+        if (!file || file.name !== name || file.size !== size) return;
+        sending = new AbortController();
+        try {
+            await fetch('/api/public/upload', {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'application/octet-stream', 'X-Upload-Ticket': ticket },
+                body: file,
+                signal: sending.signal,
+            });
+        } catch {
+            // Refused, cancelled or connection lost.
+        }
+    }
+
+    // Stops the running request also while a proxy still holds it back from the server.
+    function cancelSend() {
+        sending?.abort();
+    }
+
+    return { MAX_FILES, snapshotDrop, handleDrop, openFilePicker, pickFolder, initPublicDrop, sendFile, cancelSend };
 })();
 
 function initFileUpload(elementSelector: string, dotNetRef: DotNetObjectReference | null) {

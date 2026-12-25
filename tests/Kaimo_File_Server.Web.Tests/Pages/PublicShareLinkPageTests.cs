@@ -49,6 +49,7 @@ public sealed class PublicShareLinkPageTests : IDisposable
         _ctx.Services.AddSingleton(_f.Shares.Object);
         _ctx.Services.AddSingleton(_folderBrowser = _f.CreateViewModel());
         _ctx.Services.AddSingleton(_toasts);
+        _ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Uploads.HttpUploadTicketStore());
         _ctx.Services.AddTransient(_ => _browser.OpenTab());
 
         _f.FileService.Setup(s => s.ToAbsolutePath(It.IsAny<string>())).Returns<string>(p => Path.Combine(_disk, p));
@@ -264,6 +265,28 @@ public sealed class PublicShareLinkPageTests : IDisposable
 
         _f.Link.PasswordHash = "hash-2";
         Assert.True(AsksForPassword(Render()));
+    }
+
+    // ---- Transfer ----
+
+    /// <summary>The browser is asked to post the file; when that does not reach the server, the circuit delivers it.</summary>
+    [Fact]
+    public void FileTheBrowserCannotPost_IsReadOverTheCircuit()
+    {
+        MakeUploadLink(named: false);
+        var stored = new Dictionary<string, string>();
+        _f.FileService.Setup(s => s.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .Returns<string, Stream, UserContext, CancellationToken>(async (path, data, _, ct) =>
+                stored[path] = await new StreamReader(data).ReadToEndAsync(ct));
+        var cut = Render();
+
+        Upload(cut, "a.txt", "b.txt");
+
+        cut.WaitForAssertion(() => Assert.Equal(["b.txt", "a.txt"], ListedUploads(cut).OrderDescending()));
+        Assert.Equal("hello", stored["projects/secret/a.txt"]);
+        Assert.Equal("hello", stored["projects/secret/b.txt"]);
+        Assert.Equal([(0, "a.txt", 5L), (1, "b.txt", 5L)], _ctx.JSInterop.Invocations["kaimoUpload.sendFile"]
+            .Select(i => ((int)i.Arguments[1]!, (string)i.Arguments[2]!, (long)i.Arguments[3]!)));
     }
 
     // ---- Earlier uploads ----

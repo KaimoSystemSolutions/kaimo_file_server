@@ -11,8 +11,11 @@ public sealed class ShareLinkSettings
 {
     public const string ConfigKey = "sharelinks.settings";
 
-    /// <summary>Default and hard upper bound for a single file uploaded through an upload link (4 GiB).</summary>
+    /// <summary>Largest file an upload link accepts unless the link or the settings say otherwise (4 GiB).</summary>
     public const long DefaultMaxUploadFileSizeBytes = 4L * 1024 * 1024 * 1024;
+
+    /// <summary>Highest value the settings accept for <see cref="MaxUploadFileSizeBytes"/> (30 GiB).</summary>
+    public const long MaxUploadFileSizeLimitBytes = 30L * 1024 * 1024 * 1024;
 
     /// <summary>Legacy: read only to derive <see cref="ServerDomainSettings"/> before its first save.</summary>
     public List<string> BaseAddresses { get; set; } = new();
@@ -37,8 +40,9 @@ public sealed class ShareLinkSettings
         => kind == Kaimo_File_Server.Core.Domain.ShareLinkKind.Upload ? AllowUploadLinks : AllowDownloadLinks;
 
     /// <summary>
-    /// Global ceiling for a single file uploaded through an upload link (a link may only lower
-    /// it). Clamped to 1 byte … <see cref="DefaultMaxUploadFileSizeBytes"/>.
+    /// Global ceiling for a single file uploaded through an upload link. A link accepts files up to
+    /// <see cref="DefaultLinkFileSizeBytes"/> unless its own limit asks for more, at most this much.
+    /// Clamped to 1 byte … <see cref="MaxUploadFileSizeLimitBytes"/>.
     /// </summary>
     public long MaxUploadFileSizeBytes { get; set; } = DefaultMaxUploadFileSizeBytes;
 
@@ -53,15 +57,19 @@ public sealed class ShareLinkSettings
         => !(await config.GetAsync(ConfigKey, Default())).RestrictToDefaultDomain
            || (await ServerDomainSettings.LoadAsync(config)).AllowsPublicLinkHost(host);
 
-    /// <summary>The effective per-file limit for <paramref name="link"/>: its own cap, bounded by the global one.</summary>
+    /// <summary>The per-file limit of a link without one of its own: 4 GiB, or the global ceiling if that is lower.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public long DefaultLinkFileSizeBytes => Math.Min(DefaultMaxUploadFileSizeBytes, MaxUploadFileSizeBytes);
+
+    /// <summary>The effective per-file limit for <paramref name="link"/>: its own cap or the default, bounded by the global one.</summary>
     public long EffectiveMaxFileSize(Kaimo_File_Server.Core.Domain.ShareLink link)
-        => link.MaxFileSizeBytes is long own and > 0 ? Math.Min(own, MaxUploadFileSizeBytes) : MaxUploadFileSizeBytes;
+        => link.MaxFileSizeBytes is long own and > 0 ? Math.Min(own, MaxUploadFileSizeBytes) : DefaultLinkFileSizeBytes;
 
     public void Normalize()
     {
         MaxUploadFileSizeBytes = MaxUploadFileSizeBytes <= 0
             ? DefaultMaxUploadFileSizeBytes
-            : Math.Min(MaxUploadFileSizeBytes, DefaultMaxUploadFileSizeBytes);
+            : Math.Min(MaxUploadFileSizeBytes, MaxUploadFileSizeLimitBytes);
     }
 
     public static ShareLinkSettings Default() => new();

@@ -67,25 +67,25 @@
         </label>
     </div>
 
-    <label class="sharelink-check change-field">
-        <span>@T("Web_ShareLinkSettings_MaxUploadSize", "Max. file size per upload (MB, up to 4096)") <UnsavedMark Mark="@ChangeMarks.Of(_settings.MaxUploadFileSizeBytes / Mb, _maxUploadMb)" /></span>
-        <input type="number" min="1" max="@(ShareLinkSettings.DefaultMaxUploadFileSizeBytes / Mb)" class="edit-input sharelink-size-input"
-               @bind="_maxUploadMb" />
-    </label>
+    <div class="sharelink-size change-field">
+        <label for="sharelink-max-upload">@T("Web_ShareLinkSettings_MaxUploadSize", "Largest allowed file size") <UnsavedMark Mark="@ChangeMarks.Of(_settings.MaxUploadFileSizeBytes, _maxUpload)" /></label>
+        <SizeInput Id="sharelink-max-upload" Label="@T("Web_ShareLinkSettings_MaxUploadSize", "Largest allowed file size")"
+                   @bind-Value="_maxUpload" Max="ShareLinkSettings.MaxUploadFileSizeLimitBytes" Required />
+        <span class="form-hint">@string.Format(T("Web_ShareLinkSettings_MaxUploadSizeHint", "The highest limit a link can be given, up to {0}. A new link starts with {1}."),
+            FormatHelper.FormatExactSize(ShareLinkSettings.MaxUploadFileSizeLimitBytes), FormatHelper.FormatExactSize(ShareLinkSettings.DefaultMaxUploadFileSizeBytes))</span>
+    </div>
 
 </div>
 
-<SaveBanner Dirty="@Dirty" ShowOffLegend="@SwitchedOff" OnSave="SaveAsync" OnDiscard="() => Apply(_settings)" />
+<SaveBanner Dirty="@Dirty" InvalidText="@SizeProblem" ShowOffLegend="@SwitchedOff" OnSave="SaveAsync" OnDiscard="() => Apply(_settings)" />
 
 @code {
     private ShareLinkSettings _settings = ShareLinkSettings.Default();
     private bool _allowUploadLinks;
     private bool _allowDownloadLinks = true;
     private bool _restrictToDefaultDomain = true;
-    private long _maxUploadMb = ShareLinkSettings.DefaultMaxUploadFileSizeBytes / Mb;
+    private long? _maxUpload = ShareLinkSettings.DefaultMaxUploadFileSizeBytes;
     private bool _notPermitted;
-
-    private const long Mb = 1024 * 1024;
 
     private static string T(string key, string fallback)
         => Resources.ResourceManager.GetString(key) ?? fallback;
@@ -94,9 +94,12 @@
 
     // The form differs from the stored settings (_settings is what was last loaded or saved).
     private bool Dirty =>
-        (_allowUploadLinks, _allowDownloadLinks, _restrictToDefaultDomain, _maxUploadMb)
+        (_allowUploadLinks, _allowDownloadLinks, _restrictToDefaultDomain, _maxUpload)
         != (_settings.AllowUploadLinks, _settings.AllowDownloadLinks, _settings.RestrictToDefaultDomain,
-            _settings.MaxUploadFileSizeBytes / Mb);
+            _settings.MaxUploadFileSizeBytes);
+
+    private string? SizeProblem => SizeInput.ProblemOf(_maxUpload, ShareLinkSettings.MaxUploadFileSizeLimitBytes, required: true) is { } problem
+        ? $"{T("Web_ShareLinkSettings_MaxUploadSize", "Largest allowed file size")}: {problem}" : null;
 
     private ChangeMark RestrictMark => ChangeMarks.Of(_settings.RestrictToDefaultDomain, _restrictToDefaultDomain);
     private ChangeMark DownloadMark => ChangeMarks.Of(_settings.AllowDownloadLinks, _allowDownloadLinks);
@@ -109,7 +112,7 @@
         _allowUploadLinks = settings.AllowUploadLinks;
         _allowDownloadLinks = settings.AllowDownloadLinks;
         _restrictToDefaultDomain = settings.RestrictToDefaultDomain;
-        _maxUploadMb = settings.MaxUploadFileSizeBytes / Mb;
+        _maxUpload = settings.MaxUploadFileSizeBytes;
     }
 
     private async Task SaveAsync()
@@ -125,7 +128,7 @@
                 AllowUploadLinks = _allowUploadLinks,
                 AllowDownloadLinks = _allowDownloadLinks,
                 RestrictToDefaultDomain = _restrictToDefaultDomain,
-                MaxUploadFileSizeBytes = _maxUploadMb * Mb,
+                MaxUploadFileSizeBytes = _maxUpload ?? ShareLinkSettings.DefaultMaxUploadFileSizeBytes,
             });
             Toasts.Show(Resources.Web_ChangesSaved, ToastType.Success);
             Apply(await ShareLinks.GetSettingsAsync());
