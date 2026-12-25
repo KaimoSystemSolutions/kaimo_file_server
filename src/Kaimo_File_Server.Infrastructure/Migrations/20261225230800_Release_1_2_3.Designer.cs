@@ -13,8 +13,8 @@ using NpgsqlTypes;
 namespace Kaimo_File_Server.Infrastructure.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261223184930_AuditLog")]
-partial class AuditLog
+[Migration("20261225230800_Release_1_2_3")]
+partial class _20261225230800_Release_1_2_3
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1594,6 +1594,9 @@ partial class AuditLog
 
                 b.Property<string>("ProtectedToken")
                     .HasColumnType("text");
+
+                b.Property<bool>("RequireUploaderName")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("RootRelativePath")
                     .IsRequired()
