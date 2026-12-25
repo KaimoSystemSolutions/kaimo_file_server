@@ -125,6 +125,7 @@ public sealed class PublicUploadLinkTests
     private DiskShare UseDisk()
     {
         var disk = new DiskShare();
+        _fs.Setup(f => f.CanCreateAsync(It.IsAny<string>(), _creator)).ReturnsAsync(true);
         Directory.CreateDirectory(disk.Abs("inbox"));
         _fs.Setup(f => f.ToAbsolutePath(It.IsAny<string>())).Returns<string>(disk.Abs);
         _fs.Setup(f => f.CreateDirectoryAsync(It.IsAny<string>(), _creator))
@@ -330,7 +331,220 @@ public sealed class PublicUploadLinkTests
         Assert.Equal(PublicUploadStatus.Unavailable, result.Status);
     }
 
+    // ---- One folder per name ----
+
+    private Task<VisitorFolderResult> Claim(string? name, string? address = "10.0.0.5")
+        => Uploader().ClaimVisitorFolderAsync(_link, name, address);
+
+    [Theory]
+    [InlineData("Fritz", "Fritz")]
+    [InlineData("  Fritz Müller ", "Fritz Müller")]
+    [InlineData("a/b\\c:d", "a_b_c_d")]
+    [InlineData("../Fritz", "_Fritz")]
+    [InlineData(".recycle", "recycle")]
+    [InlineData("CON", "CON_")]
+    [InlineData(".CON", "CON_")]
+    [InlineData("Ju\u0308rgen", "J\u00fcrgen")]
+    public async Task Claim_CreatesOneFolderDirectlyBelowTheLinkFolder(string name, string expected)
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+
+        var result = await Claim(name);
+
+        Assert.Equal(new VisitorFolderResult(VisitorFolderStatus.Claimed, expected), result);
+        Assert.Equal([expected], Directory.GetDirectories(disk.Root, "*", SearchOption.AllDirectories)
+            .Select(d => Path.GetFileName(d)!).Where(d => d != "inbox"));
+        Assert.True(Directory.Exists(disk.Abs($"inbox/{expected}")));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("..")]
+    [InlineData("///")]
+    [InlineData("12345678901234567890123456789012345678901234567890123456789012345")] // 65 characters
+    public async Task Claim_UnusableName_IsRefused(string? name)
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+
+        Assert.Equal(VisitorFolderStatus.InvalidName, (await Claim(name)).Status);
+        _fs.Verify(f => f.CreateDirectoryAsync(It.IsAny<string>(), It.IsAny<UserContext>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Claim_ExistingFolder_IsShared_InItsOwnSpelling()
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        var joined = new VisitorFolderResult(VisitorFolderStatus.Claimed, "Fritz");
+
+        Assert.Equal(joined, await Claim("Fritz"));
+        Assert.Equal(joined, await Claim("Fritz"));
+        Assert.Equal(joined, await Claim("fritz"));
+        _fs.Verify(f => f.CreateDirectoryAsync(It.IsAny<string>(), It.IsAny<UserContext>()), Times.Once);
+    }
+
+    /// <summary>The visitor cannot change a claimed name, so it must never be a folder that refuses every file.</summary>
+    [Fact]
+    public async Task Claim_ExistingFolderTheCreatorCannotWriteTo_IsRefused()
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        Directory.CreateDirectory(disk.Abs("inbox/Archive"));
+        _fs.Setup(f => f.CanCreateAsync(It.Is<string>(p => p.StartsWith("inbox/Archive/")), _creator)).ReturnsAsync(false);
+
+        Assert.Equal(new VisitorFolderResult(VisitorFolderStatus.NameTaken), await Claim("archive"));
+        Assert.Equal(VisitorFolderStatus.Claimed, (await Claim("Fritz")).Status);
+    }
+
+    [Theory]
+    [InlineData("Bob\u00a0.")]
+    [InlineData(".\u00a0Bob")]
+    [InlineData(". \u2003.Bob.\u2003. ")]
+    public async Task Upload_GoesIntoExactlyTheClaimedFolder(string name)
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        _fs.Setup(f => f.ListAsync(It.IsAny<string>(), _creator)).ReturnsAsync([]);
+
+        var claimed = await Claim(name);
+        await Uploader().UploadAsync(
+            _link, "a.jpg", 1, _ => new MemoryStream(new byte[1]), visitorFolder: claimed.Folder);
+
+        Assert.Equal(new VisitorFolderResult(VisitorFolderStatus.Claimed, "Bob"), claimed);
+        Assert.Equal("Bob", Path.GetFileName(Assert.Single(Directory.GetDirectories(disk.Abs("inbox")))));
+    }
+
+    [Fact]
+    public async Task Claim_NameOfAnExistingFile_IsRefused()
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        File.WriteAllText(disk.Abs("inbox/notes"), "x");
+
+        Assert.Equal(VisitorFolderStatus.NameTaken, (await Claim("Notes")).Status);
+    }
+
+    [Fact]
+    public async Task Claim_SameNameAtTheSameTime_BothVisitorsShareOneFolder()
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        var creating = new TaskCompletionSource();
+        _fs.Setup(f => f.CreateDirectoryAsync("inbox/Fritz", _creator)).Returns(async () =>
+        {
+            await creating.Task;
+            Directory.CreateDirectory(disk.Abs("inbox/Fritz"));
+        });
+
+        var first = Claim("Fritz");
+        var second = Claim("FRITZ");
+        creating.SetResult();
+
+        var shared = new VisitorFolderResult(VisitorFolderStatus.Claimed, "Fritz");
+        Assert.Equal([shared, shared], await Task.WhenAll(first, second));
+        _fs.Verify(f => f.CreateDirectoryAsync(It.IsAny<string>(), It.IsAny<UserContext>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Claim_OneAddressCannotCreateFoldersWithoutLimit()
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        for (var i = 0; i < PublicUploadService.MaxVisitorFoldersPerHour; i++)
+            Assert.Equal(VisitorFolderStatus.Claimed, (await Claim($"v{i}")).Status);
+
+        Assert.Equal(VisitorFolderStatus.TooMany, (await Claim("one-more")).Status);
+        Assert.Equal(VisitorFolderStatus.Claimed, (await Claim("v0")).Status); // creates nothing
+        Assert.Equal(VisitorFolderStatus.Claimed, (await Claim("one-more", "10.0.0.6")).Status);
+    }
+
+    /// <summary>One connection owns a whole IPv6 /64 and can write an IPv4 address in two ways.</summary>
+    [Theory]
+    [InlineData("2001:db8:1:1::{0:x}", "2001:db8:1:2::1")]
+    [InlineData("::ffff:10.0.0.5", "::ffff:10.0.0.6")]
+    public async Task Claim_AddressesOfOneConnection_ShareOneLimit(string address, string otherConnection)
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        for (var i = 0; i < PublicUploadService.MaxVisitorFoldersPerHour; i++)
+            Assert.Equal(VisitorFolderStatus.Claimed, (await Claim($"v{i}", string.Format(address, i))).Status);
+
+        Assert.Equal(VisitorFolderStatus.TooMany, (await Claim("x", string.Format(address, 0xffff).Replace("::ffff:10.", "10."))).Status);
+        Assert.Equal(VisitorFolderStatus.Claimed, (await Claim("x", otherConnection)).Status);
+    }
+
+    [Fact]
+    public async Task Claim_ManyConnectionsTogetherCannotCreateFoldersWithoutLimit()
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        _fs.Setup(f => f.CreateDirectoryAsync(It.IsAny<string>(), _creator)).Returns(Task.CompletedTask); // keeps the test fast
+        for (var i = 0; i < PublicUploadService.MaxVisitorFoldersPerLinkAndHour; i++)
+            Assert.Equal(VisitorFolderStatus.Claimed, (await Claim($"v{i}", $"2001:db8:0:{i:x}::1")).Status);
+
+        Assert.Equal(VisitorFolderStatus.TooMany, (await Claim("one-more", "2001:db8:1::1")).Status);
+    }
+
+    [Fact]
+    public async Task Claim_RefusedForPlainLinks_AndWhileUploadsAreOff()
+    {
+        using var disk = UseDisk();
+        Assert.Equal(VisitorFolderStatus.Unavailable, (await Claim("Fritz")).Status);
+
+        _link.RequireUploaderName = true;
+        _settings.AllowUploadLinks = false;
+        Assert.Equal(VisitorFolderStatus.Unavailable, (await Claim("Fritz")).Status);
+    }
+
+    [Fact]
+    public async Task Upload_IntoVisitorFolder_StoresBelowIt_AndReportsThePathWithoutIt()
+    {
+        using var disk = UseDisk();
+        _link.RequireUploaderName = true;
+        Directory.CreateDirectory(disk.Abs("inbox/Fritz"));
+        _fs.Setup(f => f.ListAsync(It.IsAny<string>(), _creator)).ReturnsAsync([]);
+
+        var plain = await Uploader().UploadAsync(
+            _link, "a.jpg", 1, _ => new MemoryStream(new byte[1]), visitorFolder: "Fritz");
+        var nested = await Uploader().UploadAsync(
+            _link, "b.jpg", 1, _ => new MemoryStream(new byte[1]), relativeDir: "Photos", visitorFolder: "Fritz");
+
+        Assert.Equal("a.jpg", plain.StoredName);
+        Assert.Equal("Photos/b.jpg", nested.StoredName);
+        _fs.Verify(f => f.WriteFileAsync("inbox/Fritz/a.jpg", It.IsAny<Stream>(), _creator, It.IsAny<CancellationToken>()), Times.Once);
+        _fs.Verify(f => f.WriteFileAsync("inbox/Fritz/Photos/b.jpg", It.IsAny<Stream>(), _creator, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Upload_WithoutTheRequiredName_IsRefused_AndAPlainLinkIgnoresTheName()
+    {
+        _link.RequireUploaderName = true;
+        Assert.Equal(PublicUploadStatus.NameRequired,
+            (await Uploader().UploadAsync(_link, "a.txt", 1, _ => Stream.Null)).Status);
+        _links.Verify(r => r.TryReserveUploadAsync(It.IsAny<string>(), It.IsAny<long>()), Times.Never);
+
+        _link.RequireUploaderName = false;
+        await Uploader().UploadAsync(_link, "a.txt", 1, _ => new MemoryStream(new byte[1]), visitorFolder: "Fritz");
+        _fs.Verify(f => f.WriteFileAsync("inbox/a.txt", It.IsAny<Stream>(), _creator, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     // ---- Creation ----
+
+    [Fact]
+    public async Task Create_RequireUploaderName_IsOffByDefault_AndForUploadLinksOnly()
+    {
+        _mgmtAuth.Setup(m => m.CanManageShareAsync(_creator, _share.Id, It.IsAny<ManagementPermission>())).ReturnsAsync(true);
+        _fs.Setup(f => f.CanCreateAsync("inbox/upload.probe", _creator)).ReturnsAsync(true);
+        _links.Setup(r => r.CreateAsync(It.IsAny<ShareLink>())).ReturnsAsync((ShareLink l) => l);
+        var named = Request(isDirectory: true) with { RequireUploaderName = true };
+
+        Assert.False((await LinkService().CreateAsync(Request(isDirectory: true)))!.RequireUploaderName);
+        Assert.True((await LinkService().CreateAsync(named))!.RequireUploaderName);
+        Assert.False((await LinkService().CreateAsync(named with { Kind = ShareLinkKind.Download }))!.RequireUploaderName);
+    }
 
     [Fact]
     public async Task Create_UploadLink_RequiresUploadPermissionFolderAndWriteAccess()

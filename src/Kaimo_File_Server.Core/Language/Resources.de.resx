@@ -9290,4 +9290,46 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   <data name="Web_Audit_Group_More" xml:space="preserve">
     <value>{0} ältere Einträge werden hier nicht angezeigt. Der Export enthält alle.</value>
   </data>
+  <data name="Web_ShareLink_Storage" xml:space="preserve">
+    <value>Speicherort der Uploads</value>
+  </data>
+  <data name="Web_ShareLink_Storage_Direct" xml:space="preserve">
+    <value>Direkt in diesem Ordner</value>
+  </data>
+  <data name="Web_ShareLink_Storage_Direct_Hint" xml:space="preserve">
+    <value>Besucher laden sofort hoch, alle Dateien liegen zusammen.</value>
+  </data>
+  <data name="Web_ShareLink_Storage_PerName" xml:space="preserve">
+    <value>Ein Ordner pro Name</value>
+  </data>
+  <data name="Web_ShareLink_Storage_PerName_Hint" xml:space="preserve">
+    <value>Besucher müssen zuerst einen Namen eingeben. Ihre Dateien landen in einem Ordner mit diesem Namen, gleicher Name heißt gleicher Ordner.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Body" xml:space="preserve">
+    <value>Gib deinen Namen ein, um Dateien hochzuladen. Sie werden in einem Ordner mit diesem Namen gespeichert, gleicher Name heißt gleicher Ordner.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Placeholder" xml:space="preserve">
+    <value>Dein Name</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Continue" xml:space="preserve">
+    <value>Weiter</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Invalid" xml:space="preserve">
+    <value>Dieser Name ist nicht möglich. Gib einen Namen mit Buchstaben oder Ziffern ein.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Taken" xml:space="preserve">
+    <value>Dieser Name ist hier nicht möglich. Wähle einen anderen.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_TooMany" xml:space="preserve">
+    <value>Aus deinem Netzwerk wurden zu viele Namen eingegeben. Versuche es später erneut.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Failed" xml:space="preserve">
+    <value>Der Ordner konnte nicht erstellt werden. Versuche es später erneut.</value>
+  </data>
+  <data name="Web_PublicUpload_NameRequired" xml:space="preserve">
+    <value>Gib zuerst deinen Namen ein</value>
+  </data>
+  <data name="Web_PublicUpload_YourFolder" xml:space="preserve">
+    <value>Deine Dateien werden im Ordner „{0}“ gespeichert.</value>
+  </data>
 </root>

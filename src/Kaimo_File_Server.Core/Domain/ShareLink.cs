@@ -117,6 +117,12 @@ public sealed class ShareLink
     /// </summary>
     public string? AllowedExtensions { get; set; }
 
+    /// <summary>
+    /// Upload link only: a visitor must enter a name before uploading, and their files go into a
+    /// folder of that name below the target. False = files go directly into the target.
+    /// </summary>
+    public bool RequireUploaderName { get; set; }
+
     /// <summary>Admin/creator on-off switch, independent of the time window.</summary>
     public bool IsEnabled { get; set; } = true;
 

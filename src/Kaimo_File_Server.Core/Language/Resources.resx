@@ -9351,4 +9351,46 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Audit_Group_More" xml:space="preserve">
     <value>{0} older entries are not shown here. The export contains all of them.</value>
   </data>
+  <data name="Web_ShareLink_Storage" xml:space="preserve">
+    <value>Where uploads are stored</value>
+  </data>
+  <data name="Web_ShareLink_Storage_Direct" xml:space="preserve">
+    <value>Directly in this folder</value>
+  </data>
+  <data name="Web_ShareLink_Storage_Direct_Hint" xml:space="preserve">
+    <value>Visitors upload right away; all files end up together.</value>
+  </data>
+  <data name="Web_ShareLink_Storage_PerName" xml:space="preserve">
+    <value>One folder per name</value>
+  </data>
+  <data name="Web_ShareLink_Storage_PerName_Hint" xml:space="preserve">
+    <value>Visitors must enter a name first. Their files go into a folder of that name; the same name leads to the same folder.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Body" xml:space="preserve">
+    <value>Enter your name to upload files. They are stored in a folder of that name; the same name leads to the same folder.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Placeholder" xml:space="preserve">
+    <value>Your name</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Invalid" xml:space="preserve">
+    <value>This name cannot be used. Enter a name with letters or digits.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Taken" xml:space="preserve">
+    <value>This name cannot be used here. Choose another one.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_TooMany" xml:space="preserve">
+    <value>Too many names were entered from your network. Try again later.</value>
+  </data>
+  <data name="Web_PublicUpload_Name_Failed" xml:space="preserve">
+    <value>The folder could not be created. Try again later.</value>
+  </data>
+  <data name="Web_PublicUpload_NameRequired" xml:space="preserve">
+    <value>Enter your name first</value>
+  </data>
+  <data name="Web_PublicUpload_YourFolder" xml:space="preserve">
+    <value>Your files are stored in the folder “{0}”.</value>
+  </data>
 </root>

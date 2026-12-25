@@ -18187,6 +18187,78 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enter your name to upload files. They are stored in a folder of that name; the same name leads to the same folder..
+        /// </summary>
+        public static string Web_PublicUpload_Name_Body {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Name_Body", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Continue.
+        /// </summary>
+        public static string Web_PublicUpload_Name_Continue {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Name_Continue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The folder could not be created. Try again later..
+        /// </summary>
+        public static string Web_PublicUpload_Name_Failed {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Name_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This name cannot be used. Enter a name with letters or digits..
+        /// </summary>
+        public static string Web_PublicUpload_Name_Invalid {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Name_Invalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your name.
+        /// </summary>
+        public static string Web_PublicUpload_Name_Placeholder {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Name_Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This name cannot be used here. Choose another one..
+        /// </summary>
+        public static string Web_PublicUpload_Name_Taken {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Name_Taken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too many names were entered from your network. Try again later..
+        /// </summary>
+        public static string Web_PublicUpload_Name_TooMany {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Name_TooMany", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter your name first.
+        /// </summary>
+        public static string Web_PublicUpload_NameRequired {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_NameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Waiting.
         /// </summary>
         public static string Web_PublicUpload_Queued {
@@ -18255,6 +18327,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_PublicUpload_Unavailable {
             get {
                 return ResourceManager.GetString("Web_PublicUpload_Unavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your files are stored in the folder “{0}”..
+        /// </summary>
+        public static string Web_PublicUpload_YourFolder {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_YourFolder", resourceCulture);
             }
         }
         
@@ -24249,6 +24330,51 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_ShareLink_Start {
             get {
                 return ResourceManager.GetString("Web_ShareLink_Start", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Where uploads are stored.
+        /// </summary>
+        public static string Web_ShareLink_Storage {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_Storage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Directly in this folder.
+        /// </summary>
+        public static string Web_ShareLink_Storage_Direct {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_Storage_Direct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Visitors upload right away; all files end up together..
+        /// </summary>
+        public static string Web_ShareLink_Storage_Direct_Hint {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_Storage_Direct_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One folder per name.
+        /// </summary>
+        public static string Web_ShareLink_Storage_PerName {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_Storage_PerName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Visitors must enter a name first. Their files go into a folder of that name; the same name leads to the same folder..
+        /// </summary>
+        public static string Web_ShareLink_Storage_PerName_Hint {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_Storage_PerName_Hint", resourceCulture);
             }
         }
         

@@ -2,8 +2,6 @@ using System.Collections.Concurrent;
 using Kaimo_File_Server.Core.Domain;
 using Kaimo_File_Server.Core.Helpers;
 using Kaimo_File_Server.Core.Repositories.Shares;
-using Kaimo_File_Server.Core.Security;
-using Kaimo_File_Server.Core.Services.Auditing;
 using Kaimo_File_Server.Core.Services.File;
 using Kaimo_File_Server.Web.Helpers;
 using Microsoft.Extensions.Logging;
@@ -23,6 +21,8 @@ public enum PublicUploadStatus
     Failed,
     /// <summary>The server's free-space reserve is reached (see DiskSpaceGuard).</summary>
     StorageFull,
+    /// <summary>The link requires a visitor folder (see <see cref="ShareLink.RequireUploaderName"/>), but none was given.</summary>
+    NameRequired,
 }
 
 /// <summary>Result of <see cref="PublicUploadService.UploadAsync"/>; <paramref name="StoredName"/> is the final file name.</summary>
@@ -34,7 +34,7 @@ public sealed record PublicUploadResult(PublicUploadStatus Status, string? Store
 /// bytes of quota, and is written under the link creator's identity through the ACL-enforcing
 /// <see cref="IFileService"/> into the link's folder — never overwriting an existing file.
 /// </summary>
-public sealed class PublicUploadService(
+public sealed partial class PublicUploadService(
     IShareLinkRepository links,
     IShareRepository shares,
     IFileServiceFactory fileServices,
@@ -62,10 +62,13 @@ public sealed class PublicUploadService(
     /// cannot exceed its reservation.
     /// <paramref name="relativeDir"/> is the file's folder within an uploaded folder
     /// ("Photos/2024"); it is created below the link folder and existing folders are merged into.
+    /// <paramref name="visitorFolder"/> is the folder claimed with <see cref="ClaimVisitorFolderAsync"/>;
+    /// required by, and only used for, links with <see cref="ShareLink.RequireUploaderName"/>. The
+    /// returned name is relative to it.
     /// </summary>
     public async Task<PublicUploadResult> UploadAsync(
         ShareLink link, string fileName, long size, Func<long, Stream> openStream, CancellationToken ct = default,
-        string? relativeDir = null)
+        string? relativeDir = null, string? visitorFolder = null)
     {
         // The read-only demo never accepts writes, anonymous ones least of all.
         if (demo?.ReadOnly == true || link.Kind != ShareLinkKind.Upload || string.IsNullOrEmpty(link.Token))
@@ -86,6 +89,10 @@ public sealed class PublicUploadService(
         name = WindowsFileNameHelper.Sanitize(name);
         if (!UploadFolderPath.TryNormalize(relativeDir, out var subDir, MaxFolderDepth))
             return new(PublicUploadStatus.InvalidName);
+
+        var ownFolder = "";
+        if (link.RequireUploaderName && !TryNormalizeVisitorName(visitorFolder, out ownFolder))
+            return new(PublicUploadStatus.NameRequired);
 
         if (!link.IsExtensionAllowed(name))
             return new(PublicUploadStatus.TypeNotAllowed);
@@ -108,20 +115,19 @@ public sealed class PublicUploadService(
                 : PublicUploadStatus.Unavailable);
         }
 
-        // The rights are the creator's, but the audit log must not say that they uploaded it.
-        using var auditActor = AuditActor.Use(
-            AuditActor.Current ?? new AuditActor(null, $"Link: {link.DisplayName}", SecurityChannel.Web));
+        using var auditActor = UseLinkActor(link);
 
         var fs = fileServices.CreateForShare(share);
         var linkFolder = ShareRelativePath.Normalize(link.RootRelativePath);
-        var folder = subDir.Length == 0 ? linkFolder : Combine(linkFolder, subDir);
+        var targetDir = string.Join('/', new[] { ownFolder, subDir }.Where(d => d.Length > 0));
+        var folder = targetDir.Length == 0 ? linkFolder : Combine(linkFolder, targetDir);
         string? target = null;
         List<string> createdFolders = [];
         try
         {
             // Folders only appear together with a file: empty folders of an upload are not
             // created, and ones created here are removed again if the file fails.
-            createdFolders = await UploadFolderPath.EnsureFoldersAsync(fs, linkFolder, subDir, creator, ct);
+            createdFolders = await UploadFolderPath.EnsureFoldersAsync(fs, linkFolder, targetDir, creator, ct);
 
             target = await ClaimFreeNameAsync(share.Id, fs, folder, name, creator);
 
@@ -136,7 +142,8 @@ public sealed class PublicUploadService(
                 link.Id, target, size, share.Id, creator.User.Username);
             if (notifications is not null)
                 await notifications.PublishAsync(Core.Services.Notifications.NotificationEvents.UploadReceived(
-                    link.Id, link.DisplayName, link.CreatedByUserId, stored, size), CancellationToken.None);
+                    link.Id, link.DisplayName, link.CreatedByUserId,
+                    ownFolder.Length == 0 ? stored : $"{ownFolder}/{stored}", size), CancellationToken.None);
             return new(PublicUploadStatus.Uploaded, stored);
         }
         catch (Exception ex)

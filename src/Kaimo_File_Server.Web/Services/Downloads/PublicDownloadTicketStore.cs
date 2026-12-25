@@ -6,7 +6,7 @@ namespace Kaimo_File_Server.Web.Services.Downloads;
 /// validated on the circuit, so nothing sensitive rides the browser GET. The public download
 /// controller resolves it back to the link <see cref="Token"/> and the selected paths, then
 /// atomically consumes one access and streams under the link creator's identity.
-/// <see cref="VisitId"/> identifies the visitor's page session so "link accessed" is notified
+/// <see cref="VisitId"/> identifies the visitor (all tabs of a browser) so "link accessed" is notified
 /// once per visit; null notifies on every download.
 /// </summary>
 public sealed record PublicDownloadTicket(

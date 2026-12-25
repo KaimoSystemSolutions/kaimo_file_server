@@ -62,6 +62,7 @@ links; both share one entity, repository and policy code.
 | `MaxAccessCount` / `AccessCount` | Downloads | Uploaded files |
 | `MaxBytesPerSecond` | Download rate | Upload rate |
 | `MaxFileSizeBytes`, `MaxTotalBytes`, `UploadedBytes`, `AllowedExtensions` | – | Per-file limit, byte quota, allowed types |
+| `RequireUploaderName` | – | One folder per entered name (see [One folder per name](#one-folder-per-name)); default off |
 | `BaseAddress` | Legacy, ignored (see [Link URL](#link-url)) | Same |
 
 ### Link URL
@@ -87,6 +88,33 @@ the legacy share-link addresses and the mail layout's public URL.
 - Every request is executed as the **link creator**: if the creator is disabled, loses permission,
   or the share is disabled, the link stops working.
 
+### Visitor cookie
+
+All tabs of a browser are the same visitor of a link, for download and upload links alike. The
+cookie `__Secure-kaimo_link` remembers, per link, a random visitor ID, the uploader's folder, the
+files uploaded last and a password unlock (`src/Kaimo_File_Server.Web/Services/ShareLinks/PublicVisitor*.cs`).
+
+- **Protection.** Same attributes as the web login cookie: `HttpOnly`, `Secure`, `SameSite=Strict`, no
+  `Domain`. The content is encrypted and authenticated with Data Protection and bound to the link ID;
+  an altered cookie, or one of another link, is ignored.
+- **Scope.** The cookie path is the link's own endpoint `/auth/link/{linkId}`, so the browser sends it
+  nowhere else. This is why the name carries `__Secure-` and not `__Host-`, which requires `Path=/`.
+- **Handoff.** Like the login ([Web session](../architecture/security-model.md#web-session)): the circuit
+  issues a single-use, 30-second ticket, the page posts it with a same-origin `fetch`, and
+  `PublicVisitorController` reads the cookie, applies the change and writes it back. Neither the
+  cookie's content nor the change reaches script.
+- **Lifetime.** The visitor is remembered for 30 days after the last visit, a password unlock for
+  24 hours. Changing the link password ends every unlock: an open page asks for the new password on
+  its next action, while a transfer that is already running is completed. Window, quota, creator and
+  share are still checked on every access.
+- **Uploaded files.** The page of an upload link lists the files this browser uploaded last, also after
+  a reload. The cookie keeps their names only, the newest up to 1000 bytes (about 40 files); nothing is
+  read from the folder, so files of other visitors never appear.
+- **Without a cookie** (blocked, plain HTTP) the link still works, but only the open page remembers the
+  visitor.
+
+"Link accessed" is notified once per visitor and link within 12 hours.
+
 ### Upload links
 
 Upload links implement a drop box (`src/Kaimo_File_Server.Web/Services/ShareLinks/PublicUploadService.cs`):
@@ -101,6 +129,22 @@ Upload links implement a drop box (`src/Kaimo_File_Server.Web/Services/ShareLink
 6. `IFileService.WriteFileAsync` writes under the creator's identity (ACL check, versioning, change
    log). The storage layer publishes only complete files.
 7. On failure or cancellation, `ReleaseUploadAsync` returns the reservation.
+
+#### One folder per name
+
+By default files go directly into the link's folder. With `RequireUploaderName` a visitor must enter a
+name first, and their files go into `{link folder}/{name}`:
+
+- `ClaimVisitorFolderAsync` turns the name into one valid folder name (at most 64 characters, no
+  leading dots, invalid characters become `_`) and creates the folder if it is missing.
+- The same name leads to the same folder, whatever its upper/lower case and whoever created it.
+  Visitors sharing a folder do not see each other's files, and nothing is overwritten (`name (2).ext`).
+  Refused are only the name of an existing file and a folder the link creator cannot write to.
+- One connection (an IPv4 address or an IPv6 /64 network) can create at most 100 folders per link and
+  hour, all connections together at most 1000; using an existing one does not count.
+- The name is kept in the [visitor cookie](#visitor-cookie) and cannot be changed by the visitor. A
+  second tab uses the same folder. Someone who lost the cookie enters the same name again.
+- The upload service refuses files without a claimed folder (`NameRequired`).
 
 Visitors never see the folder's existing content. Each accepted upload is logged and can raise the
 `sharelink.upload_received` notification.

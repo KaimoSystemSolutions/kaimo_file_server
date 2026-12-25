@@ -129,6 +129,14 @@
                         <input type="text" class="edit-input"
                                placeholder="@T("Web_ShareLink_AllowedTypesPlaceholder", "e.g. pdf, jpg, png — empty = any")"
                                @bind="_allowedExtensions" @bind:event="oninput" />
+
+                        <fieldset class="choice-list sharelink-storage">
+                            <legend>@T("Web_ShareLink_Storage", "Where uploads are stored")</legend>
+                            @StorageCard(false, T("Web_ShareLink_Storage_Direct", "Directly in this folder"),
+                                T("Web_ShareLink_Storage_Direct_Hint", "Visitors upload right away; all files end up together."))
+                            @StorageCard(true, T("Web_ShareLink_Storage_PerName", "One folder per name"),
+                                T("Web_ShareLink_Storage_PerName_Hint", "Visitors must enter a name first. Their files go into a folder of that name; the same name leads to the same folder."))
+                        </fieldset>
                     }
 
                     <label class="hash-field-label">@T("Web_ShareLink_Url", "Public link")</label>
@@ -210,6 +218,7 @@
     private double? _maxTotalValue;
     private string _maxTotalUnit = "GB";
     private string? _allowedExtensions;
+    private bool _requireUploaderName;
 
     private string? _createdUrl;
     private bool _copied;
@@ -228,6 +237,7 @@
         _maxTotalValue = null;
         _maxTotalUnit = "GB";
         _allowedExtensions = null;
+        _requireUploaderName = false;
         _name = "";
         _password = null;
         _showPassword = false;
@@ -246,6 +256,13 @@
         _show = true;
         StateHasChanged();
     }
+
+    private RenderFragment StorageCard(bool perName, string title, string hint) =>
+        @<label class="choice-card @(_requireUploaderName == perName ? "choice-card--active" : null)">
+            <input type="radio" name="sharelink-storage" checked="@(_requireUploaderName == perName)"
+                   @onchange="() => _requireUploaderName = perName" />
+            <span><strong>@title</strong><small>@hint</small></span>
+        </label>;
 
     // Live URL preview, so the link is known before the link is created. Without a configured
     // default domain the address the browser currently uses is taken.
@@ -283,7 +300,8 @@
             Kind: _kind,
             MaxFileSizeBytes: IsUpload ? ToBytes(_maxFileSizeValue, _maxFileSizeUnit) : null,
             MaxTotalBytes: IsUpload ? ToBytes(_maxTotalValue, _maxTotalUnit) : null,
-            AllowedExtensions: IsUpload ? _allowedExtensions : null);
+            AllowedExtensions: IsUpload ? _allowedExtensions : null,
+            RequireUploaderName: IsUpload && _requireUploaderName);
 
         try
         {

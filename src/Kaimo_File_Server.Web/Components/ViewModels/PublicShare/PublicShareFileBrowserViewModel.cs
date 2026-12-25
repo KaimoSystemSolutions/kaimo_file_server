@@ -39,10 +39,12 @@ public sealed class PublicShareFileBrowserViewModel : FileBrowserViewModel
     private string _rootPath = "";
     private Guid? _visitId;
     private string? _host;
+    private string? _passwordHash;
 
     /// <summary>
     /// Raised when a check finds the link no longer usable (disabled, expired, used up, deleted,
-    /// download links switched off, share or creator disabled). The page then shows "unavailable".
+    /// download links switched off, share or creator disabled) or its password changed. The page
+    /// then shows "unavailable" or asks for the new password.
     /// </summary>
     public event Action? LinkUnavailable;
 
@@ -72,7 +74,7 @@ public sealed class PublicShareFileBrowserViewModel : FileBrowserViewModel
 
     /// <summary>
     /// Binds the view model to a resolved share link. Call before the first load.
-    /// <paramref name="visitId"/> identifies the visitor's page session (one "link accessed"
+    /// <paramref name="visitId"/> identifies the visitor (one "link accessed"
     /// notification per visit); <paramref name="host"/> is the host the page was opened under.
     /// </summary>
     public void Initialize(ShareLink link, Guid? visitId = null, string? host = null)
@@ -81,6 +83,7 @@ public sealed class PublicShareFileBrowserViewModel : FileBrowserViewModel
         _rootPath = ShareRelativePath.Normalize(link.RootRelativePath);
         _visitId = visitId;
         _host = host;
+        _passwordHash = link.PasswordHash;
     }
 
     // Anonymous, read-only: only opening/preview and directory sizes; no ACL/version/mutation UI,
@@ -114,7 +117,9 @@ public sealed class PublicShareFileBrowserViewModel : FileBrowserViewModel
     {
         if (_link is null) return null;
         var access = await _accessPolicy.ValidateAsync(_link.Token, _host);
-        if (access.Allowed) return access.Actor;
+        // A new password locks open pages too; a removed one locks nobody out.
+        if (access.Allowed && (access.Link!.PasswordHash is not { } hash || hash == _passwordHash))
+            return access.Actor;
         LinkUnavailable?.Invoke();
         return null;
     }
@@ -133,6 +138,7 @@ public sealed class PublicShareFileBrowserViewModel : FileBrowserViewModel
         if (!ShareRelativePath.TryNormalizeStrict(ShareRelativeOf(file), out var rel, allowRoot: false)
             || !IsWithinLinkRoot(rel))
             return null;
+        if (await GetCurrentUserContextAsync() is null) return null;
 
         var access = await _accessPolicy.ConsumeAsync(_link.Token, _host, [rel]);
         if (!access.Allowed)

@@ -34,7 +34,8 @@ public sealed record CreateShareLinkRequest(
     // Upload-link policy; ignored for download links.
     long? MaxFileSizeBytes = null,
     long? MaxTotalBytes = null,
-    string? AllowedExtensions = null);
+    string? AllowedExtensions = null,
+    bool RequireUploaderName = false);
 
 /// <summary>
 /// Circuit-side coordination for public share links: settings, URL building, creation
@@ -168,6 +169,7 @@ public sealed class ShareLinkService(
             link.MaxFileSizeBytes = request.MaxFileSizeBytes is > 0 ? request.MaxFileSizeBytes : null;
             link.MaxTotalBytes = request.MaxTotalBytes is > 0 ? request.MaxTotalBytes : null;
             link.AllowedExtensions = NormalizeExtensions(request.AllowedExtensions);
+            link.RequireUploaderName = request.RequireUploaderName;
         }
         // Stored encrypted so the link can be shown again; the repository adds the lookup hash.
         link.ProtectedToken = tokenProtector?.Protect(link.Token);
@@ -222,7 +224,7 @@ public sealed class ShareLinkService(
     /// <summary>
     /// Issues a one-time public download ticket for the given share-relative paths. The caller
     /// must already have validated the link's window and (if set) password on the circuit.
-    /// <paramref name="visitId"/> is the visitor's page session (one "link accessed" notification per visit).
+    /// <paramref name="visitId"/> identifies the visitor (one "link accessed" notification per visit).
     /// </summary>
     public string IssueTicket(ShareLink link, IReadOnlyList<string> relativePaths, bool zip, string downloadName,
         Guid? visitId = null)

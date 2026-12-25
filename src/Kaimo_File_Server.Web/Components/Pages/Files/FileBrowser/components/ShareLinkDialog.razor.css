@@ -49,6 +49,10 @@
 /* Dark mode: the native calendar-picker indicator is black and invisible on a dark input. */
 :root[data-theme="dark"] .sharelink-body input[type="datetime-local"] { color-scheme: dark; }
 
+.sharelink-storage {
+    margin: var(--space-2) 0 0;
+}
+
 /* Password field with an inline show/hide toggle. */
 .sharelink-password {
     display: flex;

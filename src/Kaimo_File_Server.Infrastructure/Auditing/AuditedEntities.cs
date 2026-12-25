@@ -63,7 +63,8 @@ internal static class AuditedEntities
             [], ["Id", "RemoteRootItemId", "CreatedAtUtc", "UpdatedAtUtc"]),
         new(typeof(ShareLink), AuditTargetType.ShareLink,
             ["DisplayName", "Kind", "ShareId", "RootRelativePath", "IsDirectory", "CreatedByUserId", "IsEnabled", "BaseAddress", "StartsAtUtc", "ExpiresAtUtc",
-             "MaxAccessCount", "MaxBytesPerSecond", "MaxFileSizeBytes", "MaxTotalBytes", "AllowedExtensions"],
+             "MaxAccessCount", "MaxBytesPerSecond", "MaxFileSizeBytes", "MaxTotalBytes", "AllowedExtensions",
+             "RequireUploaderName"],
             ["PasswordHash"],
             ["Id", "TokenHash", "ProtectedToken", "LegacyToken", "AccessCount", "UploadedBytes", "CreatedAtUtc", "UpdatedAtUtc"])
             { Name = column => FirstText(column("DisplayName"), column("RootRelativePath")) },

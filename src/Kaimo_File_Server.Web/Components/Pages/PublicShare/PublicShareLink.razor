@@ -12,6 +12,7 @@
 @inject ShareLinkService ShareLinks
 @inject ClientConnectionInfo Client
 @inject PublicUploadService Uploads
+@inject PublicVisitorSession Visitors
 @inject IShareRepository Shares
 @inject PublicShareFileBrowserViewModel Vm
 @inject IJSRuntime JS
@@ -22,8 +23,9 @@
     Anonymous landing page for a public share link ("/shared/{token}"). Folder links open the
     normal file browser confined to the shared folder (read-only, multi-select download); file
     links show a download card; upload links show a drop zone that uploads into the linked
-    folder without revealing its content. Optional password unlock happens on the circuit,
-    never in the URL.
+    folder without revealing its content, after asking for a name when uploads are sorted into
+    one folder per name. Optional password unlock happens on the circuit, never in the URL. Name and
+    unlock are remembered per browser, so every tab is the same visitor (PublicVisitorSession).
 *@
 
 @if (_state == State.NotFound || _state == State.Unavailable)
@@ -50,7 +52,7 @@ else if (_state == State.Password)
             {
                 <div class="error-banner">@_passwordError</div>
             }
-            <button class="btn-primary" @onclick="UnlockAsync">@T("Web_PublicShare_Unlock", "Open")</button>
+            <button class="btn-primary" disabled="@_busy" @onclick="UnlockAsync">@T("Web_PublicShare_Unlock", "Open")</button>
         </div>
     </div>
 }
@@ -75,7 +77,25 @@ else if (_state == State.File)
         </div>
     </div>
 }
-
+else if (_state == State.Name)
+{
+    <div class="public-share-shell">
+        <div class="public-share-card">
+            <div class="public-share-icon">@Assets.SVG("upload.svg", new SvgOptions(Width: 32, Height: 32))</div>
+            <h1>@_link!.DisplayName</h1>
+            <p id="public-upload-name-hint">@T("Web_PublicUpload_Name_Body", "Enter your name to upload files. They are stored in a folder of that name; the same name leads to the same folder.")</p>
+            <input type="text" id="public-upload-name" class="edit-input" autocomplete="name" maxlength="@PublicUploadService.MaxVisitorNameLength"
+                   placeholder="@T("Web_PublicUpload_Name_Placeholder", "Your name")"
+                   aria-label="@T("Web_PublicUpload_Name_Placeholder", "Your name")" aria-describedby="public-upload-name-hint"
+                   @bind="_nameInput" @bind:event="oninput" @onkeydown="OnNameKeyDown" />
+            @if (_nameError is not null)
+            {
+                <div class="error-banner" role="alert">@_nameError</div>
+            }
+            <button class="btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_nameInput))" @onclick="ClaimNameAsync">@T("Web_PublicUpload_Name_Continue", "Continue")</button>
+        </div>
+    </div>
+}
 else if (_state == State.Upload)
 {
     <div class="public-share-shell">
@@ -83,6 +103,10 @@ else if (_state == State.Upload)
             <div class="public-share-icon">@Assets.SVG("upload.svg", new SvgOptions(Width: 32, Height: 32))</div>
             <h1>@_link!.DisplayName</h1>
             <p>@T("Web_PublicUpload_Body", "Upload files for the owner of this link. Files uploaded by others are not visible.")</p>
+            @if (_link.RequireUploaderName)
+            {
+                <p>@string.Format(T("Web_PublicUpload_YourFolder", "Your files are stored in the folder “{0}”."), _visitor.Folder)</p>
+            }
 
             <label class="public-upload-drop @(_busy ? "public-upload-drop--busy" : "")">
                 <InputFile multiple id="@PublicUploadInputId" class="public-upload-input" disabled="@_busy" OnChange="OnFilesSelected"
@@ -140,7 +164,7 @@ else if (_state == State.Upload)
     [Parameter] public string Token { get; set; } = "";
     [Parameter] public string? SubPath { get; set; }
 
-    private enum State { Loading, NotFound, Unavailable, Password, Folder, File, Upload }
+    private enum State { Loading, NotFound, Unavailable, Password, Folder, File, Name, Upload }
 
     // Most files a visitor may pick in one go; the link's own file cap is enforced per file.
     private const int MaxFilesPerSelection = 100;
@@ -170,12 +194,13 @@ else if (_state == State.Upload)
 
     private ShareLink? _link;
     private string _shareName = "";
-    private bool _unlocked;
     private string? _passwordInput;
     private string? _passwordError;
 
-    // One visitor page session: "link accessed" is notified once per visit, not per file.
-    private readonly Guid _visitId = Guid.NewGuid();
+    // Same visitor in every tab; "link accessed" is notified once per visitor and visit, not per file.
+    private PublicVisitor _visitor = PublicVisitor.New(Guid.Empty);
+    private string? _nameInput;
+    private string? _nameError;
 
     private static string T(string key, string fallback)
         => Resources.ResourceManager.GetString(key) ?? fallback;
@@ -202,21 +227,7 @@ else if (_state == State.Upload)
 
             if (await CheckLinkAsync() is { } denied) { _state = denied; return; }
 
-            if (_link!.PasswordHash is not null && !_unlocked) { _state = State.Password; return; }
-
-            if (_link.Kind == ShareLinkKind.Upload)
-            {
-                await EnterUploadStateAsync();
-            }
-            else if (_link.IsDirectory)
-            {
-                Vm.Initialize(_link, _visitId, Client.Host);
-                _state = State.Folder;
-            }
-            else
-            {
-                _state = State.File;
-            }
+            await EnterLinkAsync();
         }
         catch
         {
@@ -227,6 +238,7 @@ else if (_state == State.Upload)
     /// <summary>
     /// Re-reads the link and everything it depends on. Null when it is usable, otherwise the
     /// state to show. A used-up link (access count or upload quota) is unavailable for both kinds.
+    /// A link whose password this visitor has not entered, or that has a new one, asks for it.
     /// </summary>
     private async Task<State?> CheckLinkAsync()
     {
@@ -244,14 +256,22 @@ else if (_state == State.Upload)
         if (_link.Kind == ShareLinkKind.Upload && !await Uploads.IsUploadEnabledAsync()) return State.Unavailable;
         if (_link.Kind == ShareLinkKind.Download && !(await ShareLinks.GetSettingsAsync()).AllowDownloadLinks)
             return State.Unavailable;
-        return null;
+
+        // The page is reused when only the token in the address changes: another link, another visitor.
+        if (_visitor.LinkId != _link.Id)
+        {
+            _visitor = await Visitors.SyncAsync(_link.Id);
+            _uploads.Clear();
+        }
+        return _link.PasswordHash is null || _visitor.HasUnlocked(_link, DateTimeOffset.UtcNow) ? null : State.Password;
     }
 
-    // The folder browser found the link revoked, expired or used up.
+    // The folder browser found the link revoked, expired, used up or with a new password.
     private void OnLinkUnavailable()
-        => _ = InvokeAsync(() =>
+        => _ = InvokeAsync(async () =>
         {
-            _state = State.Unavailable;
+            try { _state = await CheckLinkAsync() ?? State.Unavailable; }
+            catch { _state = State.Unavailable; }
             StateHasChanged();
         });
 
@@ -262,42 +282,128 @@ else if (_state == State.Upload)
 
     private async Task UnlockAsync()
     {
-        if (_link is null) return;
-
-        var (ok, retryAfter) = await ShareLinks.VerifyPasswordAsync(_link, _passwordInput, Client.RemoteAddress);
-        if (ok)
+        // A second Enter while the first one is still running would count as a wrong guess.
+        if (_link is null || _busy) return;
+        _busy = true;
+        try
         {
-            _unlocked = true;
-            _passwordError = null;
-            _passwordInput = null;
-            if (_link.Kind == ShareLinkKind.Upload)
+            // Read again, because the password may have changed since the page asked for it.
+            if (await CheckLinkAsync() is { } denied && denied != State.Password) { _state = denied; return; }
+
+            var (ok, retryAfter) = await ShareLinks.VerifyPasswordAsync(_link!, _passwordInput, Client.RemoteAddress);
+            if (ok)
             {
-                await EnterUploadStateAsync();
-                return;
+                _passwordError = null;
+                _passwordInput = null;
+                _visitor = await Visitors.SyncAsync(_link!.Id, v => v.Unlock(_link, DateTimeOffset.UtcNow));
+                await EnterLinkAsync();
             }
-            _state = _link.IsDirectory ? State.Folder : State.File;
-            if (_link.IsDirectory) Vm.Initialize(_link, _visitId, Client.Host);
+            else
+            {
+                _passwordError = retryAfter > TimeSpan.Zero
+                    ? string.Format(T("Web_PublicShare_Password_Locked", "Too many attempts. Try again in {0} minutes."),
+                        Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes)))
+                    : T("Web_PublicShare_Password_Wrong", "Wrong password.");
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>Shows what the link offers, once its password (if any) is unlocked.</summary>
+    private async Task EnterLinkAsync()
+    {
+        if (_link!.Kind == ShareLinkKind.Upload)
+        {
+            var settings = await ShareLinks.GetSettingsAsync();
+            _maxFileSize = settings.EffectiveMaxFileSize(_link);
+            _state = MissesName ? State.Name : State.Upload;
+            if (_uploads.Count == 0) ListEarlierUploads();
+        }
+        else if (_link.IsDirectory)
+        {
+            Vm.Initialize(_link, _visitor.VisitorId, Client.Host);
+            _state = State.Folder;
         }
         else
         {
-            _passwordError = retryAfter > TimeSpan.Zero
-                ? string.Format(T("Web_PublicShare_Password_Locked", "Too many attempts. Try again in {0} minutes."),
-                    Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes)))
-                : T("Web_PublicShare_Password_Wrong", "Wrong password.");
+            _state = State.File;
         }
     }
 
-    private async Task EnterUploadStateAsync()
+    // What this browser uploaded before the page was loaded.
+    private void ListEarlierUploads()
     {
-        var settings = await ShareLinks.GetSettingsAsync();
-        _maxFileSize = settings.EffectiveMaxFileSize(_link!);
-        _state = State.Upload;
+        foreach (var name in _visitor.Uploads ?? [])
+        {
+            var item = new UploadItem(name);
+            SetResult(item, PublicUploadStatus.Uploaded);
+            _uploads.Add(item);
+        }
     }
+
+    // The result is not adopted: the batch goes on with the folder it started with.
+    private async Task RememberUploadsAsync(Guid linkId, List<string> names)
+    {
+        if (names.Count == 0) return;
+        var added = names.ToArray();
+        names.Clear();
+        await Visitors.SyncAsync(linkId, v => v.AddUploads(added));
+    }
+
+    private bool MissesName => _link!.RequireUploaderName && _visitor.Folder is null;
+
+    private async Task OnNameKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_nameInput)) await ClaimNameAsync();
+    }
+
+    private async Task ClaimNameAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _nameError = null;
+        try
+        {
+            if (await CheckLinkAsync() is { } denied) { _state = denied; return; }
+
+            // A name entered in another tab meanwhile stays: one visitor never gets two folders.
+            _visitor = await Visitors.SyncAsync(_link!.Id);
+            if (MissesName)
+            {
+                var claim = await Uploads.ClaimVisitorFolderAsync(_link, _nameInput, Client.RemoteAddress);
+                if (claim.Status != VisitorFolderStatus.Claimed)
+                {
+                    _nameError = NameErrorText(claim.Status);
+                    return;
+                }
+                _visitor = await Visitors.SyncAsync(_link.Id, v => v with { Folder = v.Folder ?? claim.Folder });
+            }
+            await EnterLinkAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string NameErrorText(VisitorFolderStatus status) => status switch
+    {
+        VisitorFolderStatus.InvalidName => T("Web_PublicUpload_Name_Invalid", "This name cannot be used. Enter a name with letters or digits."),
+        VisitorFolderStatus.NameTaken => T("Web_PublicUpload_Name_Taken", "This name cannot be used here. Choose another one."),
+        VisitorFolderStatus.TooMany => T("Web_PublicUpload_Name_TooMany", "Too many names were entered from your network. Try again later."),
+        VisitorFolderStatus.Unavailable => T("Web_PublicUpload_Unavailable", "This link no longer accepts uploads"),
+        _ => T("Web_PublicUpload_Name_Failed", "The folder could not be created. Try again later."),
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Dropped folders keep their structure only through the JS drop handler.
-        if (_state != State.Upload || _folderDropBound) return;
+        // Dropped folders keep their structure only through the JS drop handler. It belongs to the
+        // rendered drop zone, so one rendered again later is bound again.
+        if (_state != State.Upload) { _folderDropBound = false; return; }
+        if (_folderDropBound) return;
         _folderDropBound = true;
         _dotNetRef ??= DotNetObjectReference.Create(this);
         await TryInvokeJsAsync(JS, "kaimoUpload.initPublicDrop",
@@ -354,6 +460,8 @@ else if (_state == State.Upload)
             _state = denied;
             return;
         }
+        // The owner may have switched the link to one folder per name since then, too.
+        if (MissesName) { _state = State.Name; return; }
 
         IReadOnlyList<IBrowserFile> files;
         try
@@ -386,6 +494,10 @@ else if (_state == State.Upload)
         _uploads.InsertRange(0, batch.Select(b => b.Item));
         StateHasChanged();
 
+        // Saved every few seconds, so a reload during a long batch still lists what is done.
+        var linkId = _link!.Id;
+        var unsaved = new List<string>();
+        var lastSave = DateTime.UtcNow;
         try
         {
             foreach (var (file, dir, item) in batch)
@@ -412,10 +524,18 @@ else if (_state == State.Upload)
                         _ = InvokeAsync(StateHasChanged);
                     }),
                     ct,
-                    dir);
+                    dir,
+                    _visitor.Folder);
 
                 SetResult(item, result.Status, result.StoredName);
                 StateHasChanged();
+
+                if (result is { Status: PublicUploadStatus.Uploaded, StoredName: { } stored }) unsaved.Add(stored);
+                if (DateTime.UtcNow - lastSave > TimeSpan.FromSeconds(3))
+                {
+                    await RememberUploadsAsync(linkId, unsaved);
+                    lastSave = DateTime.UtcNow;
+                }
             }
 
             // Refresh the remaining file/space counters shown to the visitor.
@@ -426,6 +546,7 @@ else if (_state == State.Upload)
         {
             _uploadCts?.Dispose();
             _uploadCts = null;
+            await RememberUploadsAsync(linkId, unsaved);
         }
     }
 
@@ -442,6 +563,7 @@ else if (_state == State.Upload)
             PublicUploadStatus.TypeNotAllowed => T("Web_PublicUpload_TypeNotAllowed", "File type not allowed"),
             PublicUploadStatus.TooLarge => T("Web_PublicUpload_TooLarge", "File too large"),
             PublicUploadStatus.QuotaExceeded => T("Web_PublicUpload_QuotaExceeded", "Upload limit reached"),
+            PublicUploadStatus.NameRequired => T("Web_PublicUpload_NameRequired", "Enter your name first"),
             PublicUploadStatus.Unavailable => T("Web_PublicUpload_Unavailable", "This link no longer accepts uploads"),
             PublicUploadStatus.Cancelled => T("Web_PublicUpload_Cancelled", "Cancelled"),
             PublicUploadStatus.StorageFull => T("Web_PublicUpload_StorageFull", "The server's storage is full"),
@@ -467,7 +589,7 @@ else if (_state == State.Upload)
             return;
         }
         var rel = ShareRelativePath.Normalize(_link!.RootRelativePath);
-        var ticket = ShareLinks.IssueTicket(_link, new[] { rel }, zip: false, downloadName: _link.DisplayName, _visitId);
+        var ticket = ShareLinks.IssueTicket(_link, new[] { rel }, zip: false, downloadName: _link.DisplayName, _visitor.VisitorId);
         var url = "/api/public/download?ticket=" + Uri.EscapeDataString(ticket);
         if (!await TryInvokeJsAsync(JS, "filePreview.downloadFromUrl", url, _link.DisplayName))
             Toast.Show(Resources.Web_Download_StartFailed, ToastType.Error);

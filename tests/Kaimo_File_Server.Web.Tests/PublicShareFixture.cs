@@ -50,6 +50,7 @@ internal sealed class PublicShareFixture
     public readonly Mock<IFileService> FileService = new();
     public readonly Mock<IFileServiceFactory> FileServices = new();
     public readonly Mock<IManagementAuthService> MgmtAuth = new();
+    public readonly Mock<IPasswordService> Passwords = new();
     public readonly Mock<ISyncDefinitionRepository> SyncRepo = new();
     public readonly LinkAccessNotificationGate Gate = new();
     public readonly PublicDownloadTicketStore Tickets = new();
@@ -96,6 +97,10 @@ internal sealed class PublicShareFixture
         FileServices.Setup(f => f.CreateForShare(It.Is<ShareDefinition>(s => s.Id == Share.Id)))
             .Returns(FileService.Object);
 
+        // The "hash" of a password is the password itself.
+        Passwords.Setup(p => p.VerifyPassword(It.IsAny<string>(), It.IsAny<string>()))
+            .Returns<string, string>((candidate, hash) => candidate == hash);
+
         MgmtAuth.Setup(m => m.HasAnyPermissionAsync(It.IsAny<UserContext>(), It.IsAny<ManagementPermission>()))
             .ReturnsAsync(true);
     }
@@ -126,7 +131,7 @@ internal sealed class PublicShareFixture
         => new(Links.Object, Shares.Object, UserContexts.Object, Config.Object, Gate, Notifications.Object);
 
     public ShareLinkService CreateShareLinkService()
-        => new(Links.Object, Config.Object, Mock.Of<IPasswordService>(), Mock.Of<ILoginThrottle>(),
+        => new(Links.Object, Config.Object, Passwords.Object, Mock.Of<ILoginThrottle>(),
             MgmtAuth.Object, UserContexts.Object, Mock.Of<AuthenticationStateProvider>(), Tickets);
 
     public PublicShareFileBrowserViewModel CreateViewModel()

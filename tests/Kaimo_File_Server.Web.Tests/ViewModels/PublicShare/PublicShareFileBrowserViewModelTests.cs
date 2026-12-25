@@ -64,6 +64,40 @@ public class PublicShareFileBrowserViewModelTests
     }
 
     [Fact]
+    public async Task PasswordChangedDuringTheVisit_ServesNothingUntilTheLinkIsOpenedAgain()
+    {
+        _f.Link.PasswordHash = "old";
+        _sut.Initialize(_f.Link, _visit, "files.example.com");
+        await _sut.LoadShareAsync(_f.Share.Name);
+        Assert.NotNull(await _sut.GetDownloadUrlAsync(SharedFile));
+
+        _f.Link.PasswordHash = "new";
+
+        Assert.Null(await _sut.GetDownloadUrlAsync(SharedFile));
+        Assert.Null(await _sut.GetSelectionDownloadUrlAsync([SharedFile]));
+        Assert.Null(await _sut.ReadFileForPreviewAsync(SharedFile));
+        Assert.Equal(3, _unavailable);
+        Assert.Equal(0, _f.Link.AccessCount);
+        Assert.Equal(0, _f.Reads);
+
+        _sut.Initialize(_f.Link, _visit, "files.example.com");
+        Assert.NotNull(await _sut.GetDownloadUrlAsync(SharedFile));
+    }
+
+    [Fact]
+    public async Task PasswordRemovedDuringTheVisit_KeepsServing()
+    {
+        _f.Link.PasswordHash = "old";
+        _sut.Initialize(_f.Link, _visit, "files.example.com");
+        await _sut.LoadShareAsync(_f.Share.Name);
+
+        _f.Link.PasswordHash = null;
+
+        Assert.NotNull(await _sut.GetDownloadUrlAsync(SharedFile));
+        Assert.Equal(0, _unavailable);
+    }
+
+    [Fact]
     public async Task Listing_DoesNotConsumeAnAccess()
     {
         await _sut.LoadShareAsync(_f.Share.Name);

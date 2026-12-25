@@ -4,7 +4,7 @@ namespace Kaimo_File_Server.Web.Services.ShareLinks;
 
 /// <summary>
 /// Lets the "link accessed" notification through once per (link, visit): a visitor who previews
-/// and downloads several files in one page session notifies the creator once. Accesses without a
+/// and downloads several files, also in several tabs, notifies the creator once. Accesses without a
 /// visit id (tickets issued before visits existed) always pass.
 /// </summary>
 public sealed class LinkAccessNotificationGate

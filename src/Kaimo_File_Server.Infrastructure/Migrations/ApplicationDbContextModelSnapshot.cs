@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223184930_AuditLog";
+    public override string LastMigrationId => "20261225201440_ShareLinkUploaderName";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1596,6 +1596,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ProtectedToken")
                     .HasColumnType("text");
+
+                b.Property<bool>("RequireUploaderName")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("RootRelativePath")
                     .IsRequired()

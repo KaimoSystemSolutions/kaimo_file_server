@@ -45,7 +45,7 @@ flowchart LR
 | REST API `/api/v1` | Device-scoped JWT bearer + rotating refresh tokens | `src/Kaimo_File_Server.Web/Controllers/Api/AuthApiController.cs`, `Services/Auth/ApiTokenService.cs` |
 | WebDAV `/dav` | HTTP Basic (verified against the user store) or the device-scoped JWT bearer | `src/Kaimo_File_Server.Web/Controllers/WebDav/WebDavBasicAuthenticationHandler.cs` |
 | SMB | NTLMv2 by Samba against NT hashes provisioned from the database | [SMB control plane](../external-access/smb/control-plane-grpc.md) |
-| Public share links | Unguessable token in the URL, no account | [Downloads and share links](../external-access/downloads-and-share-links.md) |
+| Public share links | Unguessable token in the URL, no account; an encrypted HttpOnly cookie per link remembers the visitor | [Downloads and share links](../external-access/downloads-and-share-links.md) |
 
 Common rules:
 

@@ -62,7 +62,7 @@ public sealed class ShareLinkListViewModelAuthorizationTests : DatabaseTestBase
         return assignment.Id;
     }
 
-    private ShareLink SeedLink(User creator, bool enabled = true)
+    private ShareLink SeedLink(User creator, bool enabled = true, ShareLinkKind kind = ShareLinkKind.Download)
         => new ShareLinkRepository(DbFactory).CreateAsync(new ShareLink
         {
             Token = Guid.NewGuid().ToString("N"),
@@ -72,6 +72,7 @@ public sealed class ShareLinkListViewModelAuthorizationTests : DatabaseTestBase
             DisplayName = "Link of " + creator.Username,
             CreatedByUserId = creator.Id,
             IsEnabled = enabled,
+            Kind = kind,
         }).GetAwaiter().GetResult();
 
     private ShareLinkService LinkService(User actor) => new(
@@ -173,6 +174,25 @@ public sealed class ShareLinkListViewModelAuthorizationTests : DatabaseTestBase
         Assert.Equal(ShareLinkKind.Download, stored.Kind);
         Assert.Equal(_manager.Id, stored.CreatedByUserId);
         Assert.Equal("docs", stored.RootRelativePath);
+    }
+
+    [Fact]
+    public async Task RequireUploaderName_IsSaved_ForUploadLinksOnly()
+    {
+        var upload = SeedLink(_manager, kind: ShareLinkKind.Upload);
+        var download = SeedLink(_manager);
+        var sut = BuildList(_manager);
+        await sut.LoadAsync();
+
+        foreach (var link in new[] { upload, download })
+        {
+            var edited = Copy(link);
+            edited.RequireUploaderName = true;
+            Assert.True(await sut.SaveAsync(edited));
+        }
+
+        Assert.True((await StoredAsync(upload.Id)).RequireUploaderName);
+        Assert.False((await StoredAsync(download.Id)).RequireUploaderName);
     }
 
     [Fact]

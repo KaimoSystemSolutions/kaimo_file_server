@@ -1,11 +1,14 @@
 using System.Globalization;
 using Bunit;
 using Kaimo_File_Server.Core.Domain;
+using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Security.Demo;
 using Kaimo_File_Server.Web.Components.Pages.PublicShare;
+using Kaimo_File_Server.Web.Components.ViewModels;
 using Kaimo_File_Server.Web.Services.Security;
 using Kaimo_File_Server.Web.Services.ShareLinks;
 using Kaimo_File_Server.Web.Services.Ui;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,6 +27,9 @@ public sealed class PublicShareLinkPageTests : IDisposable
     private readonly PublicShareFixture _f = new();
     private readonly BunitContext _ctx = new();
     private readonly ToastService _toasts = new();
+    private readonly PublicShareFileBrowserViewModel _folderBrowser;
+    private readonly FakeLinkBrowser _browser = FakeLinkBrowser.Create();
+    private readonly string _disk = Directory.CreateTempSubdirectory("kaimo-public-page-").FullName;
     private readonly CultureInfo _previousCulture = CultureInfo.CurrentUICulture;
 
     public PublicShareLinkPageTests()
@@ -41,8 +47,16 @@ public sealed class PublicShareLinkPageTests : IDisposable
         _ctx.Services.AddSingleton(new PublicUploadService(_f.Links.Object, _f.Shares.Object, _f.FileServices.Object,
             shareLinks, NullLogger<PublicUploadService>.Instance, new DemoModeOptions()));
         _ctx.Services.AddSingleton(_f.Shares.Object);
-        _ctx.Services.AddSingleton(_f.CreateViewModel());
+        _ctx.Services.AddSingleton(_folderBrowser = _f.CreateViewModel());
         _ctx.Services.AddSingleton(_toasts);
+        _ctx.Services.AddTransient(_ => _browser.OpenTab());
+
+        _f.FileService.Setup(s => s.ToAbsolutePath(It.IsAny<string>())).Returns<string>(p => Path.Combine(_disk, p));
+        _f.FileService.Setup(s => s.CreateDirectoryAsync(It.IsAny<string>(), It.IsAny<UserContext>()))
+            .Callback<string, UserContext>((p, _) => Directory.CreateDirectory(Path.Combine(_disk, p)))
+            .Returns(Task.CompletedTask);
+        _f.FileService.Setup(s => s.CanCreateAsync(It.IsAny<string>(), It.IsAny<UserContext>())).ReturnsAsync(true);
+        Directory.CreateDirectory(Path.Combine(_disk, _f.Link.RootRelativePath));
 
         _f.Link.IsDirectory = false;
     }
@@ -50,6 +64,7 @@ public sealed class PublicShareLinkPageTests : IDisposable
     public void Dispose()
     {
         _ctx.Dispose();
+        Directory.Delete(_disk, recursive: true);
         CultureInfo.CurrentUICulture = _previousCulture;
     }
 
@@ -141,6 +156,316 @@ public sealed class PublicShareLinkPageTests : IDisposable
         check.SetResult(_f.Link);
         await upload;
         Assert.False(cut.Find("input[type=file]").HasAttribute("disabled"));
+    }
+
+    // ---- One folder per name ----
+
+    private static bool AsksForName(IRenderedComponent<PublicShareLink> cut) => cut.FindAll("#public-upload-name").Count > 0;
+
+    private static void EnterName(IRenderedComponent<PublicShareLink> cut, string name)
+    {
+        cut.Find("#public-upload-name").Input(name);
+        cut.Find("button.btn-primary").Click();
+    }
+
+    [Fact]
+    public void PlainUploadLink_AsksForNoName()
+    {
+        MakeUploadLink();
+        Assert.False(AsksForName(Render()));
+    }
+
+    [Fact]
+    public void NamedUploadLink_AsksForTheNameFirst_AndUploadsIntoItsFolder()
+    {
+        MakeUploadLink(named: true);
+        var cut = Render();
+        Assert.True(AsksForName(cut));
+        Assert.Empty(cut.FindAll("input[type=file]"));
+
+        EnterName(cut, "Fritz");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[type=file]")));
+        Assert.Contains("Fritz", cut.Markup);
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("hello", "a.txt"));
+        cut.WaitForAssertion(() => _f.FileService.Verify(s => s.WriteFileAsync(
+            "projects/secret/Fritz/a.txt", It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>())));
+    }
+
+    [Fact]
+    public void NameEnteredByAnotherVisitorBefore_UploadsIntoTheSameFolder()
+    {
+        MakeUploadLink(named: true);
+        Directory.CreateDirectory(Path.Combine(_disk, _f.Link.RootRelativePath, "Fritz"));
+        var cut = Render();
+
+        EnterName(cut, "Fritz");
+
+        cut.WaitForAssertion(() => Assert.False(AsksForName(cut)));
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("hello", "a.txt"));
+        cut.WaitForAssertion(() => _f.FileService.Verify(s => s.WriteFileAsync(
+            "projects/secret/Fritz/a.txt", It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>())));
+    }
+
+    [Fact]
+    public void NameOfAFile_IsReported_AndTheVisitorCanChooseAnother()
+    {
+        MakeUploadLink(named: true);
+        File.WriteAllText(Path.Combine(_disk, _f.Link.RootRelativePath, "fritz"), "x");
+        var cut = Render();
+
+        EnterName(cut, "Fritz");
+        cut.WaitForAssertion(() => Assert.Contains("cannot be used here", cut.Find(".error-banner").TextContent));
+
+        EnterName(cut, "Fritz B");
+        cut.WaitForAssertion(() => Assert.False(AsksForName(cut)));
+    }
+
+    [Fact]
+    public void SecondTab_KeepsTheName_AlsoWhenItWasStillAsking()
+    {
+        MakeUploadLink(named: true);
+        var asking = Render();
+        var first = Render();
+        EnterName(first, "Fritz");
+        first.WaitForAssertion(() => Assert.False(AsksForName(first)));
+
+        Assert.False(AsksForName(Render()));            // a tab opened afterwards
+        EnterName(asking, "Hans");                      // a tab that was open before
+        asking.WaitForAssertion(() => Assert.False(AsksForName(asking)));
+        Assert.Contains("Fritz", asking.Markup);
+        Assert.False(Directory.Exists(Path.Combine(_disk, _f.Link.RootRelativePath, "Hans")));
+    }
+
+    [Fact]
+    public void NameBecomesRequiredDuringTheVisit_NextSelectionAsksForIt()
+    {
+        MakeUploadLink();
+        var cut = Render();
+        _f.Link.RequireUploaderName = true;
+
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("hello", "a.txt"));
+
+        cut.WaitForAssertion(() => Assert.True(AsksForName(cut)));
+        _f.Links.Verify(r => r.TryReserveUploadAsync(It.IsAny<string>(), It.IsAny<long>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(ShareLinkKind.Download)]
+    [InlineData(ShareLinkKind.Upload)]
+    public async Task UnlockedLink_StaysUnlockedInOtherTabs_UntilThePasswordChanges(ShareLinkKind kind)
+    {
+        if (kind == ShareLinkKind.Upload) MakeUploadLink();
+        _f.Link.PasswordHash = "hash-1";
+        Assert.True(AsksForPassword(Render()));
+
+        await _browser.OpenTab().SyncAsync(_f.Link.Id, v => v.Unlock(_f.Link, DateTimeOffset.UtcNow));
+        Assert.False(AsksForPassword(Render()));
+
+        _f.Link.PasswordHash = "hash-2";
+        Assert.True(AsksForPassword(Render()));
+    }
+
+    // ---- Earlier uploads ----
+
+    private static string[] ListedUploads(IRenderedComponent<PublicShareLink> cut)
+        => cut.FindAll(".public-upload-item--done .public-upload-name").Select(e => e.TextContent).ToArray();
+
+    private static void Upload(IRenderedComponent<PublicShareLink> cut, params string[] names)
+        => cut.FindComponent<InputFile>().UploadFiles(
+            names.Select(n => InputFileContent.CreateFromText("hello", n)).ToArray());
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReloadedPage_ListsTheUploadsOfThisVisitor(bool named)
+    {
+        MakeUploadLink(named);
+        var cut = Render();
+        if (named) EnterName(cut, "Fritz");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[type=file]")));
+        Upload(cut, "a.txt", "b.txt");
+        cut.WaitForAssertion(() => Assert.False(cut.Find("input[type=file]").HasAttribute("disabled")));
+
+        var reloaded = Render();
+        Assert.Equal(["b.txt", "a.txt"], ListedUploads(reloaded));
+
+        Upload(reloaded, "c.txt");                       // shown once, above the earlier ones
+        reloaded.WaitForAssertion(() => Assert.Equal(["c.txt", "b.txt", "a.txt"], ListedUploads(reloaded)));
+    }
+
+    [Fact]
+    public void FailedUpload_IsNotListedAfterAReload()
+    {
+        MakeUploadLink(named: false);
+        _f.Link.AllowedExtensions = ".pdf";
+        var cut = Render();
+        Upload(cut, "a.txt", "b.pdf");
+        cut.WaitForAssertion(() => Assert.False(cut.Find("input[type=file]").HasAttribute("disabled")));
+
+        Assert.Equal(["b.pdf"], ListedUploads(Render()));
+    }
+
+    [Fact]
+    public void EarlierUploads_AreHiddenUntilThePasswordIsEntered_AndFromOtherLinks()
+    {
+        MakeUploadLink(named: false);
+        var cut = Render();
+        Upload(cut, "a.txt");
+        cut.WaitForAssertion(() => Assert.Equal(["a.txt"], ListedUploads(cut)));
+
+        _f.Link.PasswordHash = "secret";
+        var locked = Render();
+        Assert.DoesNotContain("a.txt", locked.Markup);
+        EnterPassword(locked, "secret");
+        locked.WaitForAssertion(() => Assert.Equal(["a.txt"], ListedUploads(locked)));
+
+        _f.Links.Setup(r => r.GetByTokenAsync("other")).ReturnsAsync(new ShareLink
+        {
+            Token = "other", ShareId = _f.Share.Id, RootRelativePath = "projects/other", DisplayName = "Other",
+            CreatedByUserId = _f.Creator.Id, Kind = ShareLinkKind.Upload, IsDirectory = true,
+        });
+        locked.Render(p => p.Add(c => c.Token, "other"));
+        locked.WaitForAssertion(() => Assert.Contains("Other", locked.Markup));
+        Assert.Empty(ListedUploads(locked));
+    }
+
+    // ---- Password ----
+
+    private static bool AsksForPassword(IRenderedComponent<PublicShareLink> cut) => cut.FindAll("input[type=password]").Count > 0;
+
+    private static void EnterPassword(IRenderedComponent<PublicShareLink> cut, string password)
+    {
+        cut.Find("input[type=password]").Input(password);
+        cut.Find("button.btn-primary").Click();
+    }
+
+    private IRenderedComponent<PublicShareLink> RenderUnlocked(string password)
+    {
+        _f.Link.PasswordHash = password;
+        var cut = Render();
+        EnterPassword(cut, password);
+        cut.WaitForAssertion(() => Assert.False(AsksForPassword(cut)));
+        return cut;
+    }
+
+    /// <summary>Blazor reuses the page when only the token in the address changes.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnlockingOneLink_NeverUnlocksAnother(bool withoutCookie)
+    {
+        _browser.Offline = withoutCookie;
+        _f.Links.Setup(r => r.GetByTokenAsync("other")).ReturnsAsync(new ShareLink
+        {
+            Token = "other", ShareId = _f.Share.Id, RootRelativePath = "other.txt", DisplayName = "Other",
+            CreatedByUserId = _f.Creator.Id, PasswordHash = "other-password",
+        });
+        var cut = RenderUnlocked("secret");
+
+        cut.Render(p => p.Add(c => c.Token, "other"));
+        Assert.True(AsksForPassword(cut));
+
+        EnterPassword(cut, "secret");
+        cut.WaitForAssertion(() => Assert.Contains("Wrong password", cut.Markup));
+        EnterPassword(cut, "other-password");
+        cut.WaitForAssertion(() => Assert.False(AsksForPassword(cut)));
+    }
+
+    [Fact]
+    public async Task SecondSubmitDuringTheUnlock_IsIgnored()
+    {
+        _f.Link.PasswordHash = "secret";
+        var cut = Render();
+        var post = new TaskCompletionSource();
+        _browser.Slow = post.Task;
+
+        EnterPassword(cut, "secret");
+        Assert.True(cut.Find("button.btn-primary").HasAttribute("disabled"));
+        await cut.Find("input[type=password]").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.DoesNotContain("Wrong password", cut.Markup);
+        _f.Passwords.Verify(p => p.VerifyPassword(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        post.SetResult();
+        cut.WaitForAssertion(() => Assert.False(AsksForPassword(cut)));
+    }
+
+    [Fact]
+    public void PasswordChangedDuringTheVisit_DownloadAsksForTheNewOne()
+    {
+        var cut = RenderUnlocked("old");
+        _f.Link.PasswordHash = "new";
+
+        cut.Find("button.btn-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.True(AsksForPassword(cut)));
+        Assert.DoesNotContain(_ctx.JSInterop.Invocations, i => i.Identifier == "filePreview.downloadFromUrl");
+        EnterPassword(cut, "new");
+        cut.WaitForAssertion(() => Assert.False(AsksForPassword(cut)));
+    }
+
+    [Fact]
+    public void PasswordChangedDuringTheVisit_UploadAsksForTheNewOne()
+    {
+        MakeUploadLink(named: false);
+        var cut = RenderUnlocked("old");
+        _f.Link.PasswordHash = "new";
+
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("hello", "a.txt"));
+
+        cut.WaitForAssertion(() => Assert.True(AsksForPassword(cut)));
+        _f.Links.Verify(r => r.TryReserveUploadAsync(It.IsAny<string>(), It.IsAny<long>()), Times.Never);
+    }
+
+    [Fact]
+    public void PasswordChangedWhileThePageAsks_OnlyTheNewOneUnlocks()
+    {
+        // The store returns a new object per read, so the page still holds the old hash.
+        ShareLink Stored(string password) => new()
+        {
+            Id = _f.Link.Id, Token = PublicShareFixture.Token, ShareId = _f.Share.Id, RootRelativePath = "a.txt",
+            DisplayName = "File", CreatedByUserId = _f.Creator.Id, PasswordHash = password,
+        };
+        var current = "old";
+        _f.Links.Setup(r => r.GetByTokenAsync(PublicShareFixture.Token)).ReturnsAsync(() => Stored(current));
+        var cut = Render();
+        current = "new";
+
+        EnterPassword(cut, "old");
+        cut.WaitForAssertion(() => Assert.Contains("Wrong password", cut.Markup));
+        EnterPassword(cut, "new");
+        cut.WaitForAssertion(() => Assert.False(AsksForPassword(cut)));
+    }
+
+    [Fact]
+    public async Task PasswordChangedDuringTheVisit_FolderBrowserLeadsBackToThePassword()
+    {
+        var cut = RenderUnlocked("old");
+        _folderBrowser.Initialize(_f.Link);
+        _f.Link.PasswordHash = "new";
+
+        await _folderBrowser.LoadShareAsync(_f.Share.Name);
+
+        cut.WaitForAssertion(() => Assert.True(AsksForPassword(cut)));
+    }
+
+    [Fact]
+    public async Task LinkRevokedDuringTheVisit_FolderBrowserStillLeadsToUnavailable()
+    {
+        var cut = RenderUnlocked("old");
+        _folderBrowser.Initialize(_f.Link);
+        _f.Revoke("disabled");
+
+        await _folderBrowser.LoadShareAsync(_f.Share.Name);
+
+        cut.WaitForAssertion(() => Assert.True(ShowsUnavailable(cut)));
+    }
+
+    private void MakeUploadLink(bool named)
+    {
+        MakeUploadLink();
+        _f.Link.RequireUploaderName = named;
+        _f.Links.Setup(r => r.TryReserveUploadAsync(It.IsAny<string>(), It.IsAny<long>())).ReturnsAsync(_f.Link);
     }
 
     private void MakeUploadLink()

@@ -167,6 +167,11 @@ else
                                        placeholder="@T("Web_ShareLink_AllowedTypesPlaceholder", "e.g. pdf, jpg, png — empty = any")"
                                        @bind="_editExtensions" @bind:event="oninput" />
                             </label>
+                            <label class="storage-form-checkbox storage-wide">
+                                <span class="toggle-switch"><input type="checkbox" @bind="_editRequireName" /><span class="toggle-slider"></span></span>
+                                <span>@T("Web_ShareLink_Storage_PerName", "One folder per name")</span>
+                            </label>
+                            <p class="form-hint storage-wide">@T("Web_ShareLink_Storage_PerName_Hint", "Visitors must enter a name first. Their files go into a folder of that name; the same name leads to the same folder.")</p>
                         }
                         <label class="storage-wide">
                             <span>@T("Web_ShareLinks_NewPassword", "New password (leave empty to keep)")</span>
@@ -283,6 +288,8 @@ else
                                          Value="@($"{FormatHelper.FormatFileSize(link.UploadedBytes)} / {(link.MaxTotalBytes is { } q ? FormatHelper.FormatFileSize(q) : unlimited)}")" />
                             <PropertyRow Label="@T("Web_ShareLink_AllowedTypes", "Allowed file types")"
                                          Value="@(link.AllowedExtensionList.Count > 0 ? string.Join(", ", link.AllowedExtensionList) : T("Web_ShareLinks_AnyType", "Any"))" />
+                            <PropertyRow Label="@T("Web_ShareLink_Storage", "Where uploads are stored")"
+                                         Value="@(link.RequireUploaderName ? T("Web_ShareLink_Storage_PerName", "One folder per name") : T("Web_ShareLink_Storage_Direct", "Directly in this folder"))" />
                         }
                     </DetailSection>
 
@@ -333,6 +340,7 @@ else
     private long? _editMaxFileSizeMb;
     private long? _editMaxTotalMb;
     private string? _editExtensions;
+    private bool _editRequireName;
     private string? _editError;
 
     private const long Mb = 1024 * 1024;
@@ -432,6 +440,7 @@ else
         _editMaxFileSizeMb = link.MaxFileSizeBytes is { } fs ? Math.Max(1, fs / Mb) : null;
         _editMaxTotalMb = link.MaxTotalBytes is { } tb ? Math.Max(1, tb / Mb) : null;
         _editExtensions = link.AllowedExtensions?.Replace(";", ", ");
+        _editRequireName = link.RequireUploaderName;
     }
 
     private async Task SaveAsync()
@@ -451,6 +460,7 @@ else
             link.MaxFileSizeBytes = _editMaxFileSizeMb is > 0 ? _editMaxFileSizeMb * Mb : null;
             link.MaxTotalBytes = _editMaxTotalMb is > 0 ? _editMaxTotalMb * Mb : null;
             link.AllowedExtensions = ShareLinkService.NormalizeExtensions(_editExtensions);
+            link.RequireUploaderName = _editRequireName;
         }
 
         if (_clearPassword)
