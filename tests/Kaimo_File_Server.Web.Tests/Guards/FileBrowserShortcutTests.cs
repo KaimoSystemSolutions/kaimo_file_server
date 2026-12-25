@@ -162,6 +162,29 @@ public class FileBrowserShortcutTests
         Assert.Contains($"TryFocusAsync({reference.Groups["field"].Value}", show.Groups["body"].Value);
     }
 
+    [Fact]
+    public void FileDrop_IsAcceptedAnywhereOnThePage_ExceptWhileADialogIsOpen()
+    {
+        var script = Read("Scripts", "files", "fileUpload.ts");
+        var init = script[script.IndexOf("function initFileUpload(", StringComparison.Ordinal)..];
+
+        // The list only shows the highlight; the pointer does not have to be over it.
+        Assert.DoesNotContain(".contains(e.target", init);
+        Assert.Contains("document.querySelector('.modal-backdrop')", init);
+    }
+
+    [Fact]
+    public void PublicUploadLinkDrop_IsAcceptedAnywhereOnThePage()
+    {
+        var script = Read("Scripts", "files", "fileUpload.ts");
+        var init = Regex.Match(script, @"function initPublicDrop\(.*?\n    \}", RegexOptions.Singleline);
+
+        Assert.True(init.Success, "initPublicDrop not found");
+        Assert.DoesNotContain("zone.addEventListener(", init.Value);
+        Assert.Contains("document.addEventListener('dragover'", init.Value);
+        Assert.Contains("document.addEventListener('drop'", init.Value);
+    }
+
     private static string Read(params string[] relative)
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

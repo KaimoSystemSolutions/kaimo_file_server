@@ -175,22 +175,26 @@ window.kaimoUpload = (() => {
         picker.click();
     }
 
-    // Public upload link page: the drop label wraps its own InputFile.
+    // Public upload link page: the drop label wraps its own InputFile. Files may be dropped
+    // anywhere on the page; the label only shows the highlight.
     function initPublicDrop(dropSelector: string, inputId: string, dotNetRef: DotNetObjectReference, maxFiles: number) {
         const zone = document.querySelector<HTMLElement>(dropSelector);
         if (!zone || zone.dataset.kaimoFolderDrop) return;
         zone.dataset.kaimoFolderDrop = '1';
 
-        const isFileDrag = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
-        zone.addEventListener('dragover', e => {
+        // The listeners outlive the label (link used up, other page), so they check it is still shown.
+        const isFileDrag = (e: DragEvent) => zone.isConnected
+            && !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+        document.addEventListener('dragover', e => {
             if (!isFileDrag(e)) return;
             e.preventDefault();
             zone.classList.add('public-upload-drop--over');
         });
-        zone.addEventListener('dragleave', e => {
-            if (!zone.contains(e.relatedTarget as Node | null)) zone.classList.remove('public-upload-drop--over');
+        document.addEventListener('dragleave', e => {
+            // No related target: the drag left the window or was cancelled.
+            if (!e.relatedTarget) zone.classList.remove('public-upload-drop--over');
         });
-        zone.addEventListener('drop', e => {
+        document.addEventListener('drop', e => {
             if (!isFileDrag(e)) return;
             // Take over from the native input so dropped folders keep their structure.
             e.preventDefault();
@@ -217,14 +221,17 @@ function initFileUpload(elementSelector: string, dotNetRef: DotNetObjectReferenc
         return !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
     }
 
+    // Files may be dropped anywhere on the page; the list only shows the highlight. No target
+    // while the list is not rendered (loading, error view, other page) or a dialog is open.
+    function dropTarget() {
+        return document.querySelector('.modal-backdrop') ? null : document.querySelector(elementSelector);
+    }
+
     document.addEventListener('dragenter', e => {
         if (!isOsFileDrag(e)) return;
 
-        const el = document.querySelector(elementSelector);
         e.preventDefault();
-        if (el?.contains(e.target as Node | null)) {
-            el.classList.add('file-dragged-over');
-        }
+        dropTarget()?.classList.add('file-dragged-over');
     }, listenerOptions);
 
     document.addEventListener("dragstart", e => {
@@ -234,39 +241,33 @@ function initFileUpload(elementSelector: string, dotNetRef: DotNetObjectReferenc
     document.addEventListener('dragover', e => {
         if (!isOsFileDrag(e)) return;
 
-        const el = document.querySelector(elementSelector);
         e.preventDefault();
-
-        if (el?.contains(e.target as Node | null)) {
-            el.classList.add('file-dragged-over');
-        }
+        dropTarget()?.classList.add('file-dragged-over');
     }, listenerOptions);
 
     document.addEventListener('dragleave', e => {
         if (!isOsFileDrag(e)) return;
 
-        const el = document.querySelector(elementSelector);
-        if (el && !el.contains(e.relatedTarget as Node | null)) {
-            el.classList.remove('file-dragged-over');
-        }
+        // No related target: the drag left the window or was cancelled.
+        if (!e.relatedTarget)
+            document.querySelector(elementSelector)?.classList.remove('file-dragged-over');
     }, listenerOptions);
 
     document.addEventListener('drop', e => {
         if (!isOsFileDrag(e)) return;
 
         e.preventDefault();
-        const el = document.querySelector(elementSelector);
-        if (el?.contains(e.target as Node | null)) {
-            el.classList.remove('file-dragged-over');
-            if (dotNetRef) {
-                window.kaimoUpload.handleDrop(
-                    window.kaimoUpload.snapshotDrop(e.dataTransfer!), 'global-file-input', dotNetRef);
-                return;
-            }
-            const input = document.getElementById('global-file-input') as HTMLInputElement | null;
-            if (!input) return;
-            input.files = e.dataTransfer!.files;
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+        document.querySelector(elementSelector)?.classList.remove('file-dragged-over');
+        if (!dropTarget()) return;
+
+        if (dotNetRef) {
+            window.kaimoUpload.handleDrop(
+                window.kaimoUpload.snapshotDrop(e.dataTransfer!), 'global-file-input', dotNetRef);
+            return;
         }
+        const input = document.getElementById('global-file-input') as HTMLInputElement | null;
+        if (!input) return;
+        input.files = e.dataTransfer!.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
     }, listenerOptions);
 }
