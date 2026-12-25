@@ -498,7 +498,8 @@ public sealed partial class ExternalStorageSyncViewModel(
 
     private async Task EnsureActorAsync()
     {
-        _actor ??= await GetActorAsync();
+        // Never reuse the loaded actor: it may be an earlier user or carry outdated roles.
+        _actor = await GetActorAsync();
         if (_actor is null)
             throw new UnauthorizedAccessException(Text(
                 "Web_CloudSync_Error_NotAuthorized", "You are not authorized for this action."));

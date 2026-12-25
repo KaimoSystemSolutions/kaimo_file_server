@@ -105,6 +105,21 @@ public sealed class GlobalSearchContextMenuTests
             It.IsAny<CancellationToken>(), It.IsAny<bool>(), It.IsAny<int?>()), Times.Exactly(2)));
     }
 
+    /// <summary>Placing the menu is a convenience: a script error there must not end the circuit.</summary>
+    [Fact]
+    public void Menu_opens_even_when_the_browser_cannot_place_it()
+    {
+        using var ctx = Context(Hit("reports", true));
+        ctx.JSInterop.SetupVoid("contextMenu.reposition", _ => true).SetException(new Microsoft.JSInterop.JSException("gone"));
+        var cut = Search(ctx);
+
+        cut.Find(".search-file-results .search-result-item").ContextMenu();
+        cut.WaitForElement(".context-menu", TimeSpan.FromSeconds(3));
+
+        cut.WaitForAssertion(() => ctx.JSInterop.VerifyInvoke("contextMenu.reposition"));
+        Assert.False(ctx.Renderer.UnhandledException.IsCompleted);
+    }
+
     private IRenderedComponent<GlobalSearch> Search(BunitContext ctx)
     {
         var cut = ctx.Render<GlobalSearch>();

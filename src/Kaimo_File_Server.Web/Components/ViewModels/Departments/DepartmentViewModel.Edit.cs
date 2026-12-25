@@ -77,18 +77,19 @@ public partial class DepartmentViewModel
 
     public async Task SaveAsync()
     {
+        if (IsSaving) return;
         if (Selected is null || _actorContext is null) return;
 
-        if (!await _mgmtAuth.CanManageDepartmentAsync(
-                _actorContext, Selected.Id, ManagementPermission.EditDepartment))
-        {
-            ErrorMessage = Resources.Web_Error_NoPermission;
-            return;
-        }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            if (!await _mgmtAuth.CanManageDepartmentAsync(
+                    _actorContext, Selected.Id, ManagementPermission.EditDepartment))
+            {
+                ErrorMessage = Resources.Web_Error_NoPermission;
+                return;
+            }
+
             ErrorMessage = null;
 
             // Checked before anything is changed, so a rejected rename leaves the edit form intact.

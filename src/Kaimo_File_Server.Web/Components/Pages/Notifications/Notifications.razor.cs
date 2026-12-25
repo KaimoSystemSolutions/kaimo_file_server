@@ -84,7 +84,7 @@ public partial class Notifications
     }
 
     private async Task InsertPlaceholderAsync(string name)
-        => await JS.InvokeVoidAsync("mailTemplateEditor.insertAtCursor", _htmlEditor, VM.PlaceholderToken(name));
+        => await TryInvokeJsAsync(JS, "mailTemplateEditor.insertAtCursor", _htmlEditor, VM.PlaceholderToken(name));
 
     private async Task OnLogoSelected(InputFileChangeEventArgs e)
     {

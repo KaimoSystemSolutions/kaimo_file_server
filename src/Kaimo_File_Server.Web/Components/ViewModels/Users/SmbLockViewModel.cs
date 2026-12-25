@@ -27,6 +27,8 @@ public sealed class SmbLockViewModel(
     TimeProvider? timeProvider = null)
 {
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
+    /// <summary>The user shown in the panel. Another one can be selected while an action runs, so an
+    /// action keeps its own user and touches the panel only while <see cref="IsShown"/>.</summary>
     private User? _user;
 
     public bool CanUnlock { get; private set; }
@@ -48,10 +50,13 @@ public sealed class SmbLockViewModel(
         LockedUntilUtc = null;
         try
         {
-            CanUnlock = await MayUnlockAsync(user);
+            var canUnlock = await MayUnlockAsync(user);
             // A lock that began before the last unlock request has been lifted already.
-            LockedUntilUtc = await securityEvents.GetActiveLockUntilAsync(SecurityChannel.Smb, user.Username,
+            var lockedUntil = await securityEvents.GetActiveLockUntilAsync(SecurityChannel.Smb, user.Username,
                 user.SmbUnlockRequestedAtUtc ?? DateTime.MinValue, _time.GetUtcNow().UtcDateTime);
+            if (!IsShown(user)) return;
+            CanUnlock = canUnlock;
+            LockedUntilUtc = lockedUntil;
         }
         catch (Exception ex)
         {
@@ -61,41 +66,46 @@ public sealed class SmbLockViewModel(
 
     public async Task UnlockAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
         if (_user is not { } user) return;
-        if (!await MayUnlockAsync(user))
-        {
-            CanUnlock = false;
-            ErrorMessage = R("Web_Settings_NoPermissionChange");
-            return;
-        }
-
         IsBusy = true;
         try
         {
+            if (!await MayUnlockAsync(user))
+            {
+                if (!IsShown(user)) return;
+                CanUnlock = false;
+                ErrorMessage = R("Web_Settings_NoPermissionChange");
+                return;
+            }
+
             var now = _time.GetUtcNow().UtcDateTime;
             await users.RequestSmbUnlockAsync(user.Id, now);
             // The overview stops counting the lock; Samba's next lock is recorded as a new one.
             await securityEvents.EndActiveLocksAsync(SecurityChannel.Smb, user.Username, now);
             user.SmbUnlockRequestedAtUtc = now;
+            logger.LogInformation("SMB unlock requested for user {UserId}", user.Id);
+            if (!IsShown(user)) return;
             LockedUntilUtc = null;
             UnlockRequested = true;
-            logger.LogInformation("SMB unlock requested for user {UserId}", user.Id);
         }
         catch (ReadOnlyDemoException)
         {
-            ErrorMessage = R("Web_Demo_ReadOnlyNotice");
+            if (IsShown(user)) ErrorMessage = R("Web_Demo_ReadOnlyNotice");
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to request an SMB unlock for user {UserId}", user.Id);
-            ErrorMessage = R("Web_Error_SaveFailed");
+            if (IsShown(user)) ErrorMessage = R("Web_Error_SaveFailed");
         }
         finally
         {
             IsBusy = false;
         }
     }
+
+    private bool IsShown(User user) => _user?.Id == user.Id;
 
     private async Task<bool> MayUnlockAsync(User user)
     {

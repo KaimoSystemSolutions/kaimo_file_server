@@ -80,7 +80,7 @@
                 <button class="btn-primary" @onclick="CreateUser" disabled="@VM.IsSaving">
                     @(VM.IsSaving ? Resources.Web_Common_Creating : Resources.Web_Common_Create)
                 </button>
-                <button class="btn-secondary" @onclick="Cancel">@Resources.Web_Common_Cancel</button>
+                <button class="btn-secondary" @onclick="Cancel" disabled="@VM.IsSaving">@Resources.Web_Common_Cancel</button>
             </div>
         </div>
     }
@@ -115,7 +115,7 @@
                 <button class="btn-primary" @onclick="CreateGroup" disabled="@VM.IsSaving">
                     @(VM.IsSaving ? Resources.Web_Common_Creating : Resources.Web_Common_Create)
                 </button>
-                <button class="btn-secondary" @onclick="Cancel">@Resources.Web_Common_Cancel</button>
+                <button class="btn-secondary" @onclick="Cancel" disabled="@VM.IsSaving">@Resources.Web_Common_Cancel</button>
             </div>
         </div>
     }
@@ -141,7 +141,7 @@
                 <button class="btn-primary" @onclick="CreateRole" disabled="@VM.IsSaving">
                     @(VM.IsSaving ? Resources.Web_Common_Creating : Resources.Web_Common_Create)
                 </button>
-                <button class="btn-secondary" @onclick="Cancel">@Resources.Web_Common_Cancel</button>
+                <button class="btn-secondary" @onclick="Cancel" disabled="@VM.IsSaving">@Resources.Web_Common_Cancel</button>
             </div>
         </div>
     }

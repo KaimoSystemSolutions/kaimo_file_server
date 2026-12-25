@@ -77,6 +77,7 @@ public partial class UserListViewModel
 
     public async Task SaveGroupAsync()
     {
+        if (IsSaving) return;
         if (SelectedGroup is null || _actorContext is null) return;
 
         if (!SelectedGroupIsEditable)
@@ -85,62 +86,62 @@ public partial class UserListViewModel
             return;
         }
 
-        if (!await _mgmtAuth.CanManageGroupAsync(
-                _actorContext, SelectedGroup.Id, ManagementPermission.ManageGroupMembers))
-        {
-            ErrorMessage = Resources.Web_Error_NoPermission;
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(EditGroupName))
-        {
-            ErrorMessage = Resources.Web_Group_NameRequired;
-            return;
-        }
-
-        // Joining grants the group's roles: adding members needs the right to assign them.
-        var previousIds = (await _groupRepo.GetMembersAsync(SelectedGroup.Id)).Select(u => u.Id).ToHashSet();
-        var joining = EditGroupMembers.Where(m => m.IsChecked && !previousIds.Contains(m.Item.Id))
-            .Select(m => m.Item).DistinctBy(u => u.Id).ToList();
-        if (joining.Count > 0
-            && !await _roleAssignments.CanAddGroupMembersAsync(_actorContext, SelectedGroup.Id))
-        {
-            ErrorMessage = GroupGrantsUnassignableRolesMessage;
-            return;
-        }
-
-        // Leaving revokes the group's roles: bounded by the same authority as assigning them.
-        var selectedIds = EditGroupMembers.Where(m => m.IsChecked).Select(m => m.Item.Id).ToHashSet();
-        if (previousIds.Any(id => !selectedIds.Contains(id))
-            && !await _roleAssignments.CanRemoveGroupMembersAsync(_actorContext, SelectedGroup.Id))
-        {
-            ErrorMessage = GroupGrantsUnrevokableRolesMessage;
-            return;
-        }
-
-        // A department group only takes members of its department. Read again: the set loaded
-        // with the editor may be stale.
-        var deptMemberIds = joining.Count == 0 ? null : await SelectedGroupDepartmentMemberIdsAsync();
-        var outsiders = deptMemberIds is null ? [] : joining.Where(u => !deptMemberIds.Contains(u.Id)).ToList();
-        if (outsiders.Count > 0)
-        {
-            ErrorMessage = string.Format(Resources.Web_Group_MembersNotInDepartment,
-                GetDepartmentName(SelectedGroup.DepartmentId), string.Join(", ", outsiders.Select(u => u.Name)));
-            return;
-        }
-
-        // Admins membership mirrors the global admin role, so emptying it of enabled
-        // members would strip the last admin. Block that, mirroring the last-admin guard.
-        if (SelectedGroup.Id == WellKnownGUIDs.GROUP_ADMINS
-            && !EditGroupMembers.Any(m => m.IsChecked && m.Item.IsEnabled))
-        {
-            ErrorMessage = Resources.Web_Error_LastAdmin;
-            return;
-        }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            if (!await _mgmtAuth.CanManageGroupAsync(
+                    _actorContext, SelectedGroup.Id, ManagementPermission.ManageGroupMembers))
+            {
+                ErrorMessage = Resources.Web_Error_NoPermission;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(EditGroupName))
+            {
+                ErrorMessage = Resources.Web_Group_NameRequired;
+                return;
+            }
+
+            // Joining grants the group's roles: adding members needs the right to assign them.
+            var previousIds = (await _groupRepo.GetMembersAsync(SelectedGroup.Id)).Select(u => u.Id).ToHashSet();
+            var joining = EditGroupMembers.Where(m => m.IsChecked && !previousIds.Contains(m.Item.Id))
+                .Select(m => m.Item).DistinctBy(u => u.Id).ToList();
+            if (joining.Count > 0
+                && !await _roleAssignments.CanAddGroupMembersAsync(_actorContext, SelectedGroup.Id))
+            {
+                ErrorMessage = GroupGrantsUnassignableRolesMessage;
+                return;
+            }
+
+            // Leaving revokes the group's roles: bounded by the same authority as assigning them.
+            var selectedIds = EditGroupMembers.Where(m => m.IsChecked).Select(m => m.Item.Id).ToHashSet();
+            if (previousIds.Any(id => !selectedIds.Contains(id))
+                && !await _roleAssignments.CanRemoveGroupMembersAsync(_actorContext, SelectedGroup.Id))
+            {
+                ErrorMessage = GroupGrantsUnrevokableRolesMessage;
+                return;
+            }
+
+            // A department group only takes members of its department. Read again: the set loaded
+            // with the editor may be stale.
+            var deptMemberIds = joining.Count == 0 ? null : await SelectedGroupDepartmentMemberIdsAsync();
+            var outsiders = deptMemberIds is null ? [] : joining.Where(u => !deptMemberIds.Contains(u.Id)).ToList();
+            if (outsiders.Count > 0)
+            {
+                ErrorMessage = string.Format(Resources.Web_Group_MembersNotInDepartment,
+                    GetDepartmentName(SelectedGroup.DepartmentId), string.Join(", ", outsiders.Select(u => u.Name)));
+                return;
+            }
+
+            // Admins membership mirrors the global admin role, so emptying it of enabled
+            // members would strip the last admin. Block that, mirroring the last-admin guard.
+            if (SelectedGroup.Id == WellKnownGUIDs.GROUP_ADMINS
+                && !EditGroupMembers.Any(m => m.IsChecked && m.Item.IsEnabled))
+            {
+                ErrorMessage = Resources.Web_Error_LastAdmin;
+                return;
+            }
+
             ErrorMessage = null;
 
             // Group.Name is init-only, so a rename is applied by persisting a fresh
@@ -194,6 +195,7 @@ public partial class UserListViewModel
 
     public void StartCreateGroup()
     {
+        if (IsSaving) return;
         if (!CanManageGroups) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
         CancelEdit();
         SelectedUser = null; SelectedGroup = null; SelectedRole = null;
@@ -206,19 +208,20 @@ public partial class UserListViewModel
 
     public async Task CreateGroupAsync()
     {
+        if (IsSaving) return;
         ErrorMessage = null;
         if (string.IsNullOrWhiteSpace(CreateGroupName)) { ErrorMessage = Resources.Web_Group_NameRequired; return; }
         if (_actorContext is null) return;
 
-        // The group's department decides who manages it, so it must lie in the actor's scope;
-        // a Global group needs global authority.
-        if (!await _mgmtAuth.CanManageDepartmentAsync(
-                _actorContext, CreateGroupDepartmentId, ManagementPermission.CreateGroups))
-        { ErrorMessage = Resources.Web_Dept_NoPermissionInDept; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            // The group's department decides who manages it, so it must lie in the actor's scope;
+            // a Global group needs global authority.
+            if (!await _mgmtAuth.CanManageDepartmentAsync(
+                    _actorContext, CreateGroupDepartmentId, ManagementPermission.CreateGroups))
+            { ErrorMessage = Resources.Web_Dept_NoPermissionInDept; return; }
+
             var group = new Group(Guid.NewGuid(), CreateGroupName.Trim(), CreateGroupDepartmentId);
             await _groupRepo.CreateAsync(group);
             IsCreatingGroup = false; CreateGroupName = "";

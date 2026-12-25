@@ -75,9 +75,9 @@
 @code {
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
-    private async Task Refresh() { await VM.LoadSearchStateAsync(); StateHasChanged(); }
-    private async Task StartReindex() { await VM.StartReindexAsync(); StateHasChanged(); }
-    private void CancelReindex() { VM.CancelReindex(); StateHasChanged(); }
+    private async Task Refresh() { await VM.LoadSearchStateAsync(); }
+    private async Task StartReindex() { await VM.StartReindexAsync(); }
+    private void CancelReindex() { VM.CancelReindex(); }
     // The toggles mirror the share edit/status/recycle-bin toggles: checked + @onchange instead
     // of @bind. They only update the desired engine; it is persisted through the save banner.
     private string EsStatusLabel() => VM.SearchEsEffective ? R("Web_Settings_Search_StatusActive") : VM.SearchEsEnabled && !VM.SearchEsReachable ? R("Web_Settings_Search_StatusUnreachable") : R("Web_Settings_Search_StatusInactive");

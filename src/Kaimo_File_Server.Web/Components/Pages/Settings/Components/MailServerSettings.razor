@@ -201,13 +201,11 @@ else
 
     private async Task SaveAsync()
     {
-        StateHasChanged();
         await VM.SaveAsync();
     }
 
     private async Task TestAsync()
     {
-        StateHasChanged();
         await VM.SendTestAsync();
     }
 

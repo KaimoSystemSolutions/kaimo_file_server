@@ -170,7 +170,7 @@ public partial class FileBrowser
     {
         VM.OnStateChanged -= OnVmStateChanged;
         FileSelectionCoordinator.SelectionRequested -= OnFileSelectionRequested;
-        _ = JS.InvokeVoidAsync("fileMarquee.dispose", "#file-selection-area");
+        _ = TryInvokeJsAsync(JS, "fileMarquee.dispose", "#file-selection-area");
         _dotNetRef?.Dispose();
         UploadCoordinator.OnFilesSelected -= OnFileUploaded;
     }
@@ -185,10 +185,10 @@ public partial class FileBrowser
             _jsInitializedForId = _fileDropZone.Id;
             _dotNetRef ??= DotNetObjectReference.Create(this);
             if (VM.Capabilities.CanUpload)
-                await JS.InvokeVoidAsync("initFileUpload", "#file-drop-zone", _dotNetRef);
-            await JS.InvokeVoidAsync("fileMarquee.initialize", "#file-selection-area", _dotNetRef);
+                await TryInvokeJsAsync(JS, "initFileUpload", "#file-drop-zone", _dotNetRef);
+            await TryInvokeJsAsync(JS, "fileMarquee.initialize", "#file-selection-area", _dotNetRef);
             if (VM.Capabilities.CanMove)
-                await JS.InvokeVoidAsync("initInternalDragDrop");
+                await TryInvokeJsAsync(JS, "initInternalDragDrop");
         }
 
         // The list is only in the DOM once loading finished; until then the reference is stale.
@@ -202,7 +202,7 @@ public partial class FileBrowser
         {
             var index = _pendingScrollIndex;
             _pendingScrollIndex = -1;
-            await JS.InvokeVoidAsync(
+            await TryInvokeJsAsync(JS,
                 "fileMarquee.scrollToIndex", "#file-selection-area",
                 index, ItemHeightPx, VM.HasParent);
         }
@@ -228,7 +228,9 @@ public partial class FileBrowser
         _showCreateFolder = true;
 
         // Put the caret into the name field so the user can type right away.
+#pragma warning disable BL0012 // Also reached from the context menu or the keyboard, where this component does not re-render itself.
         StateHasChanged();
+#pragma warning restore BL0012
         await Task.Yield(); // let Blazor render the modal first
         await TryFocusAsync(_createFolderInputRef);
     }
@@ -431,8 +433,6 @@ public partial class FileBrowser
     private async Task OnVersionRestored()
     {
         await VM.LoadShareAsync(ShareName, SubPath ?? "");
-        StateHasChanged();
-
     }
 
     private FileMetadata? FindShareItem(string itemName)

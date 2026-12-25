@@ -66,7 +66,6 @@ public partial class ShareList
         {
             _activeTab = ShareDetailTab.Settings;
             VM.SelectShare(share);
-            StateHasChanged();
             return;
         }
 
@@ -92,7 +91,6 @@ public partial class ShareList
         _activeTab = ShareDetailTab.Settings;
         if (VM.IsCreating) VM.IsCreating = false;
         else VM.StartCreate();
-        StateHasChanged();
     }
 
     private void ToggleExtendedShareInfo()
@@ -106,7 +104,6 @@ public partial class ShareList
     private void HandleShareAdopted()
     {
         _activeTab = ShareDetailTab.Settings;
-        StateHasChanged();
     }
 
     private void SelectShareKind(ShareKind kind) => _shareKind = kind;
@@ -119,7 +116,6 @@ public partial class ShareList
     private void HandleShareDeleted()
     {
         _activeTab = ShareDetailTab.Settings;
-        StateHasChanged();
     }
 }
 

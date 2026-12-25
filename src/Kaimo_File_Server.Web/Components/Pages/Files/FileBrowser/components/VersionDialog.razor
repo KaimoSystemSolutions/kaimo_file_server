@@ -226,7 +226,7 @@
         }
 
         _loading = false;
-        await _dialogRef.FocusAsync();
+        await TryFocusAsync(_dialogRef);
         StateHasChanged();
     }
     
@@ -241,12 +241,11 @@
     }
 
 
-    public void Close()
+    private void Close()
     {
         _show = false;
         _restoreConfirm = null;
         _noBackupConfirm = null;
-        StateHasChanged();
     }
 
     /// <summary>
@@ -276,7 +275,6 @@
     {
         _selectedSnapshot = null;
         _folderEntries = new();
-        StateHasChanged();
     }
 
     private async Task PreviewVersion(string shareRelativePath, DateTime ts, string name, long size)
@@ -305,11 +303,12 @@
             return;
         }
 
-        await JS.InvokeVoidAsync("filePreview.downloadBytes", bytes, FileHelper.GetContentType(name), name);
+        if (!await TryInvokeJsAsync(JS, "filePreview.downloadBytes", CancellationToken.None, bytes, FileHelper.GetContentType(name), name))
+            Toast.Show(Resources.Web_Version_DownloadFailed, ToastType.Error);
     }
 
     private void AskRestore(DateTime ts) { _restoreConfirm = ts; StateHasChanged(); }
-    private void CancelRestore() { _restoreConfirm = null; StateHasChanged(); }
+    private void CancelRestore() { _restoreConfirm = null; }
 
     private async Task ConfirmRestore()
     {
@@ -319,7 +318,7 @@
         await RestoreAsync(ts, allowWithoutBackup: false);
     }
 
-    private void CancelNoBackup() { _noBackupConfirm = null; StateHasChanged(); }
+    private void CancelNoBackup() { _noBackupConfirm = null; }
 
     private async Task ConfirmNoBackup()
     {

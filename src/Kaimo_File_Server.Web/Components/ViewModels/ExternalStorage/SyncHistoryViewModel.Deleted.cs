@@ -23,8 +23,8 @@ public sealed partial class SyncHistoryViewModel
         ErrorMessage = null;
         try
         {
-            _actor ??= await GetActorAsync();
-            if (_actor is null || !await managementAuth.HasGlobalPermissionAsync(_actor, ManagementPermission.SyncAdmin))
+            var actor = await GetActorAsync();
+            if (actor is null || !await managementAuth.HasGlobalPermissionAsync(actor, ManagementPermission.SyncAdmin))
             {
                 IsDenied = true;
                 DeletedSyncs = [];
@@ -58,7 +58,7 @@ public sealed partial class SyncHistoryViewModel
     {
         ErrorMessage = null;
         SuccessMessage = null;
-        if (IsDenied || _actor is null)
+        if (IsDenied)
             return false;
         if (!IsValidRetention(ItemRetentionDays) || !IsValidRetention(RunRetentionDays))
         {
@@ -69,7 +69,8 @@ public sealed partial class SyncHistoryViewModel
         try
         {
             // Checked again here: the page may have rendered after a failed permission lookup.
-            if (!await managementAuth.HasGlobalPermissionAsync(_actor, ManagementPermission.SyncAdmin))
+            var actor = await GetActorAsync();
+            if (actor is null || !await managementAuth.HasGlobalPermissionAsync(actor, ManagementPermission.SyncAdmin))
             {
                 IsDenied = true;
                 return false;

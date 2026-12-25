@@ -210,6 +210,9 @@ public partial class UserListViewModel
 
     // -- Edit-Modus --
     public bool IsEditing { get; private set; }
+    /// <summary>While set, nothing else can be selected and no form opened or closed: the running action
+    /// reads the selection and the form again after every await, so it would otherwise hit an entry
+    /// nobody confirmed or authorized.</summary>
     public bool IsSaving { get; private set; }
 
     // ══════════════════════════════════════════
@@ -407,6 +410,7 @@ public partial class UserListViewModel
 
     public async Task SwitchTabAsync(AdminTab tab)
     {
+        if (IsSaving) return;
         ActiveTab = tab;
         EntitySearch = "";
         CancelEdit(); CancelCreate();
@@ -432,6 +436,7 @@ public partial class UserListViewModel
 
     public async Task SelectUserAsync(User user)
     {
+        if (IsSaving) return;
         CancelEdit(); CancelCreate();
         SelectedGroup = null; SelectedRole = null;
         SuccessMessage = null;
@@ -455,6 +460,7 @@ public partial class UserListViewModel
 
     public async Task SelectGroupAsync(Group group)
     {
+        if (IsSaving) return;
         CancelEdit(); CancelCreate();
         SelectedUser = null; SelectedRole = null;
         SuccessMessage = null;
@@ -472,6 +478,7 @@ public partial class UserListViewModel
 
     public async Task SelectRoleAsync(Role role)
     {
+        if (IsSaving) return;
         CancelEdit(); CancelCreate();
         SelectedUser = null; SelectedGroup = null;
         SuccessMessage = null;
@@ -493,7 +500,8 @@ public partial class UserListViewModel
 
     public void CancelEdit()
     {
-        IsEditing = false; IsSaving = false;
+        if (IsSaving) return;
+        IsEditing = false;
         IsConfirmingDelete = false; IsAddingAssignment = false;
         NewPassword = ""; ConfirmPassword = ""; CurrentPassword = "";
         _photoChanged = false;
@@ -502,6 +510,7 @@ public partial class UserListViewModel
 
     public void CancelCreate()
     {
+        if (IsSaving) return;
         IsCreatingUser = false; IsCreatingGroup = false; IsCreatingRole = false;
         IsConfirmingDelete = false;
         CreateUserName = ""; CreateUserUsername = ""; CreateUserPassword = "";

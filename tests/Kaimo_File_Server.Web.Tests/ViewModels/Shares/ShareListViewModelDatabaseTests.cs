@@ -31,12 +31,13 @@ namespace Kaimo_File_Server.Web.Tests.ViewModels.Shares;
 ///   • a delete that returns true while the row survives,
 ///   • a validation gate that lets a bad value through to the store.
 /// </summary>
-public class ShareListViewModelDatabaseTests : DatabaseTestBase
+public partial class ShareListViewModelDatabaseTests : DatabaseTestBase
 {
     private readonly Mock<IManagementAuthService> _mgmtAuth = new();
     private readonly Mock<IAclService> _aclService = new();
     private readonly Mock<IFileVersionService> _versions = new();
     private readonly ShareLockManager _lockManager = new();
+    private readonly Kaimo_File_Server.Web.Services.Ui.ToastService _toasts = new();
     private readonly string _storagePath;
     private readonly IReadOnlyList<string> _storagePools;
 
@@ -117,7 +118,8 @@ public class ShareListViewModelDatabaseTests : DatabaseTestBase
             poolMove: new SharePoolMoveService(
                 ShareRepo(), _lockManager, NullLogger<SharePoolMoveService>.Instance,
                 cloudSyncOperations: cloudSyncOperations)
-            { DisableGracePeriod = TimeSpan.Zero });
+            { DisableGracePeriod = TimeSpan.Zero },
+            toasts: _toasts);
     }
 
     private async Task<(ShareListViewModel Sut, ShareDefinition Share)> LoadAndSelectAsync(

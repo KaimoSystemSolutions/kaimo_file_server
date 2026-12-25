@@ -502,7 +502,6 @@
     private async Task ToggleTheme()
     {
         await Theme.ToggleAsync();
-        StateHasChanged();
     }
 
     private bool _accentOpen;
@@ -548,7 +547,8 @@
     private async Task Logout()
     {
         await AuthState.LogoutAsync();
-        Nav.NavigateTo("/login", forceLoad: false);
+        // A full load ends the circuit with the user's state (clipboard, undo, listings), as in RedirectToLogin.
+        Nav.NavigateTo("/login", forceLoad: true);
     }
 
     private static string GetInitials(string name)

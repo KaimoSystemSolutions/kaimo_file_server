@@ -176,7 +176,7 @@ public class PropertiesDialogPermissionsTests
         cut.FindAll(".properties-tab")[0].Click();
         Assert.Single(ctx.JSInterop.Invocations["kaimoSmoothResize.observe"]);
 
-        await cut.InvokeAsync(cut.Instance.Close);
+        cut.Find(".modal-backdrop").Click();
         await cut.InvokeAsync(() => cut.Instance.OpenPermissions(Folder));
         Assert.Equal(2, ctx.JSInterop.Invocations["kaimoSmoothResize.observe"].Count);
     }

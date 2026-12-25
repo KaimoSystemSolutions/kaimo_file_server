@@ -96,6 +96,7 @@ internal static class ViewModelSetup
                     sp.GetRequiredService<ICloudSyncOperationCoordinator>(),
                 config: sp.GetRequiredService<IConfigRepository>(),
                 departmentRepo: sp.GetRequiredService<IDepartmentRepository>(),
-                poolMove: sp.GetRequiredService<Kaimo_File_Server.Infrastructure.Services.Pools.SharePoolMoveService>()));
+                poolMove: sp.GetRequiredService<Kaimo_File_Server.Infrastructure.Services.Pools.SharePoolMoveService>(),
+                toasts: sp.GetRequiredService<Kaimo_File_Server.Web.Services.Ui.ToastService>()));
     }
 }

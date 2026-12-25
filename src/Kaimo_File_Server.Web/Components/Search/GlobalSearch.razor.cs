@@ -579,20 +579,16 @@ public partial class GlobalSearch : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        try
+        if (_menuHit is not null && _menuNeedsReposition)
         {
-            if (_menuHit is not null && _menuNeedsReposition)
-            {
-                _menuNeedsReposition = false;
-                // Keeps a menu opened near the viewport edge fully on screen (same helper as the browser).
-                await JS.InvokeVoidAsync("contextMenu.reposition", _menuRef);
-            }
-            if (!_revealActive)
-                return;
-            _revealActive = false;
-            await JS.InvokeVoidAsync("kaimoGlobalSearch.revealActive");
+            _menuNeedsReposition = false;
+            // Keeps a menu opened near the viewport edge fully on screen (same helper as the browser).
+            await TryInvokeJsAsync(JS, "contextMenu.reposition", _menuRef);
         }
-        catch (JSDisconnectedException) { }
+        if (!_revealActive)
+            return;
+        _revealActive = false;
+        await TryInvokeJsAsync(JS, "kaimoGlobalSearch.revealActive");
     }
 
     // Focus-within tracking so moving focus between the input and the scope picker
@@ -617,7 +613,6 @@ public partial class GlobalSearch : IDisposable
         if (!_focusWithin)
         {
             _dropdownVisible = false;
-            StateHasChanged();
         }
     }
 

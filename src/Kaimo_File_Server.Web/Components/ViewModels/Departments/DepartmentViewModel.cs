@@ -59,6 +59,9 @@ public partial class DepartmentViewModel
 
     public bool IsLoading { get; private set; }
     public bool IsEditing { get; private set; }
+    /// <summary>While set, nothing else can be selected and no form opened or closed: the running action
+    /// reads the selection and the form again after every await, so it would otherwise hit a department
+    /// nobody confirmed or authorized.</summary>
     public bool IsSaving { get; private set; }
     public bool IsCreating { get; set; }
     public bool IsConfirmingDelete { get; set; }
@@ -220,6 +223,7 @@ public partial class DepartmentViewModel
 
     public async Task SelectAsync(Department dept)
     {
+        if (IsSaving) return;
         CancelEdit(); CancelCreate(); CancelAddAssignment();
         SuccessMessage = null;
 
@@ -260,6 +264,7 @@ public partial class DepartmentViewModel
 
     public void StartCreate()
     {
+        if (IsSaving) return;
         if (!CanEdit) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
         CancelEdit();
         Selected = null;
@@ -273,26 +278,27 @@ public partial class DepartmentViewModel
 
     public async Task CreateAsync()
     {
+        if (IsSaving) return;
         ErrorMessage = null;
         if (string.IsNullOrWhiteSpace(CreateName))
         { ErrorMessage = Resources.Web_Dept_NameRequired; return; }
         if (_actorContext is null) return;
 
-        if (!await _mgmtAuth.HasAnyPermissionAsync(
-                _actorContext, ManagementPermission.EditDepartment))
-        { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-
-        if (await IsNameTakenAsync(CreateName.Trim(), exceptId: null))
-        { ErrorMessage = Resources.Web_Dept_NameTaken; return; }
-
-        // "No parent" already means "directly below Global".
-        var parentId = CreateParentId == WellKnownGUIDs.DEPARTMENT_GLOBAL ? null : CreateParentId;
-        if (await ValidateNewParentAsync(parentId) is { } parentError)
-        { ErrorMessage = parentError; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            if (!await _mgmtAuth.HasAnyPermissionAsync(
+                    _actorContext, ManagementPermission.EditDepartment))
+            { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+
+            if (await IsNameTakenAsync(CreateName.Trim(), exceptId: null))
+            { ErrorMessage = Resources.Web_Dept_NameTaken; return; }
+
+            // "No parent" already means "directly below Global".
+            var parentId = CreateParentId == WellKnownGUIDs.DEPARTMENT_GLOBAL ? null : CreateParentId;
+            if (await ValidateNewParentAsync(parentId) is { } parentError)
+            { ErrorMessage = parentError; return; }
+
             var dept = new Department(
                 CreateName.Trim(),
                 string.IsNullOrWhiteSpace(CreateDescription) ? null : CreateDescription.Trim(),
@@ -333,6 +339,7 @@ public partial class DepartmentViewModel
 
     public async Task ConfirmDeleteAsync()
     {
+        if (IsSaving) return;
         if (Selected is null || _actorContext is null) return;
 
         if (Selected.Id == WellKnownGUIDs.DEPARTMENT_GLOBAL)
@@ -341,18 +348,17 @@ public partial class DepartmentViewModel
             return;
         }
 
-        // Re-read: the parent decides who may delete, and the loaded object may be stale.
-        var stored = await _departmentRepo.GetByIdAsync(Selected.Id);
-        if (stored is null || !await CanDeleteDepartmentAsync(stored))
-        { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-
-        // The department's role assignments go with it: never revoke one the actor could not hold.
-        if (!await _roleAssignments.CoversAssignmentsAtAsync(_actorContext, ScopeType.Department, stored.Id))
-        { ErrorMessage = AssignmentsBeyondOwnRightsMessage; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            // Re-read: the parent decides who may delete, and the loaded object may be stale.
+            var stored = await _departmentRepo.GetByIdAsync(Selected.Id);
+            if (stored is null || !await CanDeleteDepartmentAsync(stored))
+            { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+
+            // The department's role assignments go with it: never revoke one the actor could not hold.
+            if (!await _roleAssignments.CoversAssignmentsAtAsync(_actorContext, ScopeType.Department, stored.Id))
+            { ErrorMessage = AssignmentsBeyondOwnRightsMessage; return; }
 
             // Children, groups and shares move up to the deleted department's parent (Global for a
             // top-level department), so they stay under the authority that allowed the delete.
@@ -404,13 +410,15 @@ public partial class DepartmentViewModel
 
     public void CancelEdit()
     {
-        IsEditing = false; IsSaving = false;
+        if (IsSaving) return;
+        IsEditing = false;
         IsConfirmingDelete = false;
         ErrorMessage = null;
     }
 
     public void CancelCreate()
     {
+        if (IsSaving) return;
         IsCreating = false;
         CreateName = ""; CreateDescription = "";
         ErrorMessage = null;

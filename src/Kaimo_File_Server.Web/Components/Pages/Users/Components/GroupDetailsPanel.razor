@@ -105,9 +105,9 @@
 @code {
     [Parameter, EditorRequired] public UserListViewModel VM { get; set; } = default!;
     [Parameter] public EventCallback OnChanged { get; set; }
-    private async Task EditGroup() { await VM.StartEditGroupAsync(); StateHasChanged(); }
+    private async Task EditGroup() { await VM.StartEditGroupAsync(); }
     private async Task SaveGroup() { await VM.SaveGroupAsync(); await OnChanged.InvokeAsync(); }
-    private void CancelEdit() { VM.CancelEdit(); StateHasChanged(); }
+    private void CancelEdit() { VM.CancelEdit(); }
     private async Task ConfirmDeleteGroup() { await VM.ConfirmDeleteGroupAsync(); await OnChanged.InvokeAsync(); }
     private const int MemberPreview = 12;
 }

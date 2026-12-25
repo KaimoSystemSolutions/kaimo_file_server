@@ -5,6 +5,9 @@
     @Body
 </div>
 
+@* The public share page reports failures as toasts, e.g. from the embedded file browser. *@
+<ToastContainer />
+
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

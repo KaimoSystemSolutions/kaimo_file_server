@@ -17,6 +17,7 @@ using Kaimo_File_Server.Core.Services.Versioning;
 using Kaimo_File_Server.Core.Storage;
 using Kaimo_File_Server.Infrastructure.Configuration;
 using Kaimo_File_Server.Web.DynamicHelpers;
+using Kaimo_File_Server.Web.Services.Ui;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.RegularExpressions;
@@ -49,6 +50,7 @@ public partial class ShareListViewModel
     private readonly IConfigRepository? _config;
     private readonly IDepartmentRepository? _departmentRepo;
     private readonly SharePoolMoveService _poolMove;
+    private readonly ToastService? _toasts;
 
     // Admin-assigned pool labels (normalized path → friendly name), refreshed in
     // LoadAsync. Empty until loaded, which falls back to path-derived names.
@@ -72,8 +74,10 @@ public partial class ShareListViewModel
         ICloudSyncOperationCoordinator? cloudSyncOperations = null,
         IConfigRepository? config = null,
         IDepartmentRepository? departmentRepo = null,
-        SharePoolMoveService? poolMove = null)
+        SharePoolMoveService? poolMove = null,
+        ToastService? toasts = null)
     {
+        _toasts = toasts;
         _shareRepo = shareRepo;
         _userRepo = userRepo;
         _aclRepo = aclRepo;
@@ -123,6 +127,9 @@ public partial class ShareListViewModel
 
     // -- Edit --
 
+    /// <summary>The share shown in the panel. The list stays usable while an action runs, so an action
+    /// must keep the share it was started for in a local, never read this again after an await, and report
+    /// its end through <see cref="ShowOutcome"/>.</summary>
     public ShareDefinition? SelectedShare { get; private set; }
     public string EditShareName { get; set; } = "";
     public string EditSharePoolPath { get; set; } = "";
@@ -131,6 +138,7 @@ public partial class ShareListViewModel
     public bool ShowDeleteConfirm { get; set; }
     public bool IsRenaming { get; private set; }
     public bool IsMovingPool { get; private set; }
+    public bool IsDeleting { get; private set; }
 
     // -- Department --
 
@@ -309,6 +317,8 @@ public partial class ShareListViewModel
             }
 
             Shares = visible;
+            // Keep the panel on the reloaded instance, so later edits show up in the list too.
+            SelectedShare = visible.FirstOrDefault(s => s.Id == SelectedShare?.Id) ?? SelectedShare;
         }
         catch (Exception ex)
         {
@@ -458,6 +468,18 @@ public partial class ShareListViewModel
 
         EditErrorMessage = Resources.Web_Error_ShareStorageUnavailableReadOnly;
         return false;
+    }
+
+    private bool IsShown(ShareDefinition share) => SelectedShare?.Id == share.Id;
+
+    /// <summary>Reports how an action on <paramref name="share"/> ended: in its panel, or as a toast naming
+    /// the share when the panel shows another one (or none) by then.</summary>
+    private void ShowOutcome(ShareDefinition share, string? error = null, string? success = null)
+    {
+        if (IsShown(share))
+            (EditErrorMessage, EditSuccessMessage) = (error, success);
+        else
+            _toasts?.Show($"{share.Name}: {error ?? success}", error is null ? ToastType.Success : ToastType.Error);
     }
 
     // -- Select / Deselect --

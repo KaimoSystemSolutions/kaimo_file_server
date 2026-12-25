@@ -67,7 +67,7 @@ public partial class FileBrowser
     {
         _showUploadMenu = false;
         _dotNetRef ??= DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("kaimoUpload.pickFolder", _dotNetRef);
+        await TryInvokeJsAsync(JS, "kaimoUpload.pickFolder", _dotNetRef);
     }
 
     /// <summary>
@@ -452,7 +452,6 @@ public partial class FileBrowser
     private async Task OnConflictResolved()
     {
         await VM.LoadShareAsync(ShareName, EffectiveLoadSubPath);
-        StateHasChanged();
     }
 
     private string BuildProgressText(string currentFileName, int completedCount, int totalCount, double speedBytesPerSec)

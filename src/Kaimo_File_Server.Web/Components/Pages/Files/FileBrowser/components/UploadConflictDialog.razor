@@ -113,7 +113,7 @@
         }
         if (_resizeObserved) return;
         _resizeObserved = true;
-        await JS.InvokeVoidAsync("kaimoSmoothResize.observe", _dialogRef);
+        await TryInvokeJsAsync(JS, "kaimoSmoothResize.observe", _dialogRef);
     }
 
     protected override void OnInitialized()

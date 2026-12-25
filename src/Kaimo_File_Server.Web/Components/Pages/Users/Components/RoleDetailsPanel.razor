@@ -184,12 +184,12 @@
     private IReadOnlyList<PrincipalPickerItem> ShareItems() =>
         VM.AllShares.Select(s => new PrincipalPickerItem(s.Id, s.Name, PrincipalKind.Share)).ToList();
 
-    private async Task EditRole() { await VM.StartEditRoleAsync(); StateHasChanged(); }
+    private async Task EditRole() { await VM.StartEditRoleAsync(); }
     private async Task SaveRole() { await VM.SaveRoleAsync(); await OnChanged.InvokeAsync(); }
-    private void CancelEdit() { VM.CancelEdit(); StateHasChanged(); }
+    private void CancelEdit() { VM.CancelEdit(); }
     private async Task ConfirmDeleteRole() { await VM.ConfirmDeleteRoleAsync(); await OnChanged.InvokeAsync(); }
-    private async Task StartAddAssignment() { VM.StartAddAssignment(); await VM.LoadAssignmentFormDataAsync(); StateHasChanged(); }
-    private async Task CreateAssignment() { await VM.CreateAssignmentAsync(); StateHasChanged(); }
+    private async Task StartAddAssignment() { VM.StartAddAssignment(); await VM.LoadAssignmentFormDataAsync(); }
+    private async Task CreateAssignment() { await VM.CreateAssignmentAsync(); }
     private async Task DeleteAssignment(Guid id) { await VM.DeleteAssignmentAsync(id); StateHasChanged(); }
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
     private static string R(string key, string fallback) => Resources.ResourceManager.GetString(key) ?? fallback;

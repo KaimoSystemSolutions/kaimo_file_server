@@ -4,6 +4,7 @@ using Kaimo_File_Server.Core.Language;
 using Kaimo_File_Server.Core.Services.ExternalStorage;
 using Kaimo_File_Server.Web.Components.Shared;
 using Kaimo_File_Server.Web.Components.ViewModels;
+using Kaimo_File_Server.Web.Services.Ui;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
@@ -75,8 +76,8 @@ public partial class ConnectionAdministration
 
     private async Task CopyPublicKeyAsync()
     {
-        if (_sshPublicKey.Length > 0)
-            await JS.InvokeVoidAsync("navigator.clipboard.writeText", _sshPublicKey);
+        if (_sshPublicKey.Length > 0 && !await TryInvokeJsAsync(JS, "navigator.clipboard.writeText", _sshPublicKey))
+            Toasts.Show(R("Web_Detail_CopyFailed"), ToastType.Error);
     }
 
     private async Task DiscoverHostKeysAsync()

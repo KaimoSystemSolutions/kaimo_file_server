@@ -257,7 +257,7 @@
         if (_showContextMenu && _needsReposition)
         {
             _needsReposition = false;
-            await JS.InvokeVoidAsync("contextMenu.reposition", _menuRef);
+            await TryInvokeJsAsync(JS, "contextMenu.reposition", _menuRef);
         }
     }
 
@@ -271,7 +271,9 @@
     public void CloseContextMenu()
     {
         _showContextMenu = false;
+#pragma warning disable BL0012 // Also called by FileBrowser, outside an event of this component: closes the menu at once.
         StateHasChanged();
+#pragma warning restore BL0012
     }
 
     private void ContextNavigateTo(FileMetadata dir) { CloseContextMenu(); FileBrowser.NavigateTo(dir); }

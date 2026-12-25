@@ -123,7 +123,6 @@ public partial class Settings
         if (!HasUnsavedChanges) return;
         context.PreventNavigation();
         (_leavePending, _pendingTab, _pendingUrl) = (true, null, context.TargetLocation);
-        StateHasChanged();
     }
 
     private void StayOnTab() => (_leavePending, _pendingTab, _pendingUrl) = (false, null, null);

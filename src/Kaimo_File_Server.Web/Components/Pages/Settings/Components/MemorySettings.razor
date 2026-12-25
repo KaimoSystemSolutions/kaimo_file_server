@@ -25,5 +25,5 @@
     [Parameter, EditorRequired] public SettingsViewModel VM { get; set; } = default!;
     private static string R(string key) => Resources.ResourceManager.GetString(key) ?? key;
     private static string Pct(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
-    private void Refresh() { VM.RefreshMemoryInfo(); StateHasChanged(); }
+    private void Refresh() { VM.RefreshMemoryInfo(); }
 }

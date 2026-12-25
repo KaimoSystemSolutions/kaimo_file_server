@@ -57,7 +57,7 @@ public partial class FileBrowser
             return;
         }
 
-        await JS.InvokeVoidAsync("filePreview.downloadFromUrl", url, file.Name);
+        await StartDownloadAsync(url, file.Name);
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public partial class FileBrowser
         }
 
         var suggestedName = items.Count == 1 ? items[0].Name : "download.zip";
-        await JS.InvokeVoidAsync("filePreview.downloadFromUrl", url, suggestedName);
+        await StartDownloadAsync(url, suggestedName);
     }
 
     /// <summary>
@@ -97,7 +97,13 @@ public partial class FileBrowser
             return;
         }
 
-        await JS.InvokeVoidAsync("filePreview.downloadFromUrl", url, "download.zip");
+        await StartDownloadAsync(url, "download.zip");
+    }
+
+    private async Task StartDownloadAsync(string url, string fileName)
+    {
+        if (!await TryInvokeJsAsync(JS, "filePreview.downloadFromUrl", url, fileName))
+            Toast.Show(Resources.Web_Download_StartFailed, ToastType.Error);
     }
 
     // ========== Unzip ==========

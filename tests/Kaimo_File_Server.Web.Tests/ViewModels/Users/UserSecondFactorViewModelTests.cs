@@ -24,7 +24,7 @@ namespace Kaimo_File_Server.Web.Tests.ViewModels.Users;
 /// new recovery codes for the own account, and the administrator reset (permission-gated, never
 /// for the own account).
 /// </summary>
-public class UserSecondFactorViewModelTests : DatabaseTestBase
+public partial class UserSecondFactorViewModelTests : DatabaseTestBase
 {
     private const string Password = "correct-horse";
 

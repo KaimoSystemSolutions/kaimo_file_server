@@ -6,6 +6,7 @@
 @using Kaimo_File_Server.Web.Services
 @inherits AppComponentBase
 @inject IJSRuntime JS
+@inject ToastService Toast
 @inject ShareLinkService ShareLinks
 @inject NavigationManager Nav
 @inject DateFormatService DateFmt
@@ -251,11 +252,10 @@
     private string PreviewUrl()
         => ShareLinkService.BuildUrl(_token, _domains, Nav.BaseUri);
 
-    public void Close()
+    private void Close()
     {
         _show = false;
         _target = null;
-        StateHasChanged();
     }
 
     private async Task CreateAsync()
@@ -302,7 +302,6 @@
         finally
         {
             _busy = false;
-            StateHasChanged();
         }
     }
 
@@ -314,7 +313,11 @@
     private async Task CopyTextAsync(string text)
     {
         if (string.IsNullOrEmpty(text)) return;
-        await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+        if (!await TryInvokeJsAsync(JS, "navigator.clipboard.writeText", text))
+        {
+            Toast.Show(T("Web_Detail_CopyFailed", "Could not copy to the clipboard"), ToastType.Error);
+            return;
+        }
         _copied = true;
         StateHasChanged();
     }

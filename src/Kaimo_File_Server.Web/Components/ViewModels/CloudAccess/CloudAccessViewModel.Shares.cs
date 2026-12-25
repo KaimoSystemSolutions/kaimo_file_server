@@ -114,7 +114,7 @@ public partial class CloudAccessViewModel
     /// <summary>Local shares the actor may mount a new virtual share in (create-as-folder).</summary>
     public async Task<List<ShareDefinition>> GetMountHostSharesAsync()
     {
-        _actor ??= await GetActorAsync();
+        _actor = await GetActorAsync();
         return _mounts is null || _actor is null ? [] : await _mounts.GetHostSharesAsync(_actor);
     }
 

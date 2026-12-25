@@ -97,22 +97,23 @@ public partial class UserListViewModel
 
     public async Task CreateAssignmentAsync()
     {
+        if (IsSaving) return;
         if (_actorContext is null) return;
 
-        var role = NewAssignmentRoleId is { } roleId ? await _roleRepo.GetByIdAsync(roleId) : null;
-        if (role is null)
-        { ErrorMessage = Resources.Web_Error_SelectRole; return; }
-        if (NewAssignmentPrincipalId is null)
-        { ErrorMessage = Resources.Web_Error_SelectUserOrGroup; return; }
-        if (NewAssignmentScopeType != ScopeType.Global && NewAssignmentScopeId is null)
-        { ErrorMessage = Resources.Web_Scope_SelectScope; return; }
-
-        var scopeId = NewAssignmentScopeType == ScopeType.Global
-            ? Guid.Empty : NewAssignmentScopeId!.Value;
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            var role = NewAssignmentRoleId is { } roleId ? await _roleRepo.GetByIdAsync(roleId) : null;
+            if (role is null)
+            { ErrorMessage = Resources.Web_Error_SelectRole; return; }
+            if (NewAssignmentPrincipalId is null)
+            { ErrorMessage = Resources.Web_Error_SelectUserOrGroup; return; }
+            if (NewAssignmentScopeType != ScopeType.Global && NewAssignmentScopeId is null)
+            { ErrorMessage = Resources.Web_Scope_SelectScope; return; }
+
+            var scopeId = NewAssignmentScopeType == ScopeType.Global
+                ? Guid.Empty : NewAssignmentScopeId!.Value;
+
             ErrorMessage = null;
 
             // The shared service applies the no-privilege-elevation gate, maps the Global
@@ -136,14 +137,15 @@ public partial class UserListViewModel
 
     public async Task DeleteAssignmentAsync(Guid assignmentId)
     {
+        if (IsSaving) return;
         if (_actorContext is null) return;
 
-        var assignment = await _assignmentRepo.GetByIdAsync(assignmentId);
-        if (assignment is null) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            var assignment = await _assignmentRepo.GetByIdAsync(assignmentId);
+            if (assignment is null) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+
             ErrorMessage = null;
 
             // Elevation gate, last-admin guard and the Admins-group mirror live in the shared service.

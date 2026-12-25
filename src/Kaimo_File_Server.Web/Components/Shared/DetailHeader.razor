@@ -103,7 +103,7 @@
         if (e.Key == "Escape")
         {
             Close();
-            await _triggerRef.FocusAsync();
+            await TryFocusAsync(_triggerRef);
         }
     }
 
@@ -112,8 +112,8 @@
         if (_open && !_placed)
         {
             _placed = true;
-            await JS.InvokeVoidAsync("infoPopover.place", _menuRef, _triggerRef);
-            await _menuRef.FocusAsync();
+            if (await TryInvokeJsAsync(JS, "infoPopover.place", _menuRef, _triggerRef))
+                await TryFocusAsync(_menuRef);
         }
     }
 }

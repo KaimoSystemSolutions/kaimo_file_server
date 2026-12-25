@@ -126,7 +126,7 @@ public partial class FileBrowser
     private async Task OnResizeStart(MouseEventArgs e, int colIndex)
     {
         _dotNetRef ??= DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("columnResize.start",
+        await TryInvokeJsAsync(JS, "columnResize.start",
             _dotNetRef, colIndex, e.ClientX, ColMinWidth);
     }
 

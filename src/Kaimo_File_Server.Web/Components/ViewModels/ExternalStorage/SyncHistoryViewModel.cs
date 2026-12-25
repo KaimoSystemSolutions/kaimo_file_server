@@ -27,8 +27,6 @@ public sealed partial class SyncHistoryViewModel(
     IConfigRepository config,
     ILogger<SyncHistoryViewModel> logger)
 {
-    private UserContext? _actor;
-
     public Guid DefinitionId { get; private set; }
     public bool IsLoading { get; private set; }
     public bool IsDenied { get; private set; }
@@ -51,8 +49,8 @@ public sealed partial class SyncHistoryViewModel(
         await SelectAsync(null);
         try
         {
-            _actor ??= await GetActorAsync();
-            if (_actor is null || !await CanSeeAsync(_actor, definitionId))
+            var actor = await GetActorAsync();
+            if (actor is null || !await CanSeeAsync(actor, definitionId))
             {
                 IsDenied = true;
                 return;

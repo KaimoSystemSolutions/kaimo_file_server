@@ -105,17 +105,18 @@ public partial class DepartmentViewModel
     /// service also applies the Admins-group mirror.</summary>
     public async Task CreateAssignmentAsync()
     {
+        if (IsSaving) return;
         if (Selected is null || _actorContext is null) return;
 
-        var role = NewAssignmentRoleId is { } roleId ? await _roleRepo.GetByIdAsync(roleId) : null;
-        if (role is null)
-        { ErrorMessage = Resources.Web_Error_SelectRole; return; }
-        if (NewAssignmentPrincipalId is not { } principalId)
-        { ErrorMessage = Resources.Web_Error_SelectUserOrGroup; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            var role = NewAssignmentRoleId is { } roleId ? await _roleRepo.GetByIdAsync(roleId) : null;
+            if (role is null)
+            { ErrorMessage = Resources.Web_Error_SelectRole; return; }
+            if (NewAssignmentPrincipalId is not { } principalId)
+            { ErrorMessage = Resources.Web_Error_SelectUserOrGroup; return; }
+
             ErrorMessage = null;
             var error = await _roleAssignments.CreateAsync(
                 _actorContext, principalId, role, ScopeType.Department, Selected.Id);
@@ -138,15 +139,16 @@ public partial class DepartmentViewModel
     /// through the shared service.</summary>
     public async Task DeleteAssignmentAsync(Guid assignmentId)
     {
+        if (IsSaving) return;
         if (Selected is null || _actorContext is null) return;
 
-        var assignment = await _assignmentRepo.GetByIdAsync(assignmentId);
-        if (assignment is null || !IsOwnAssignment(assignment))
-        { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            var assignment = await _assignmentRepo.GetByIdAsync(assignmentId);
+            if (assignment is null || !IsOwnAssignment(assignment))
+            { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+
             ErrorMessage = null;
             var error = await _roleAssignments.DeleteAsync(_actorContext, assignment);
             if (error is not null) { ErrorMessage = error; return; }

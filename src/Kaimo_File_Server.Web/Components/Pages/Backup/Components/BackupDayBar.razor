@@ -151,7 +151,7 @@
         if (e.Key != "Escape" || !_open)
             return;
         await ChangeAsync(false, 0);
-        await _bar.FocusAsync();
+        await TryFocusAsync(_bar);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -159,7 +159,7 @@
         if (!_open || _placed)
             return;
         _placed = true;
-        await JS.InvokeVoidAsync("infoPopover.place", _popover, _bar);
+        await TryInvokeJsAsync(JS, "infoPopover.place", _popover, _bar);
     }
 
     public void Dispose() => _pending?.Cancel();

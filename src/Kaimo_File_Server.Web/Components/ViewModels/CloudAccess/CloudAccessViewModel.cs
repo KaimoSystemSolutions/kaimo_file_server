@@ -201,9 +201,10 @@ public sealed partial class CloudAccessViewModel
         return connection;
     }
 
+    // The checks below read the actor anew, so they never judge by an earlier user or outdated roles.
     private async Task EnsureCanManageConnectionsAsync()
     {
-        _actor ??= await GetActorAsync();
+        _actor = await GetActorAsync();
         if (_actor is null || !await _managementAuth.HasGlobalPermissionAsync(
                 _actor, ManagementPermission.ManageConnections))
             throw new UnauthorizedAccessException(R("Web_StorageConnection_ManageDenied"));
@@ -211,7 +212,7 @@ public sealed partial class CloudAccessViewModel
 
     private async Task EnsureCanUseConnectionsAsync()
     {
-        _actor ??= await GetActorAsync();
+        _actor = await GetActorAsync();
         if (_actor is null || !await _managementAuth.HasGlobalPermissionAsync(
                 _actor, ManagementPermission.UseConnections))
             throw new UnauthorizedAccessException(R("Web_StorageConnection_UseDenied"));
@@ -219,7 +220,7 @@ public sealed partial class CloudAccessViewModel
 
     private async Task EnsureCanManageDepartmentAsync(Guid departmentId)
     {
-        _actor ??= await GetActorAsync();
+        _actor = await GetActorAsync();
         if (_actor is null || !await _managementAuth.CanManageDepartmentAsync(
                 _actor, departmentId, ManagementPermission.ManageCloudAccess))
             throw new UnauthorizedAccessException(R("Web_CloudAccess_DepartmentDenied"));

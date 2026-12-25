@@ -18,7 +18,7 @@ namespace Kaimo_File_Server.Web.Tests.ViewModels.Departments;
 /// the edit diff logic (membership add/remove, group/share re-assignment) and the
 /// nullable default-permission bitmask that drives department-wide file access.
 /// </summary>
-public class DepartmentViewModelDatabaseTests : DatabaseTestBase
+public partial class DepartmentViewModelDatabaseTests : DatabaseTestBase
 {
     private readonly Mock<IManagementAuthService> _mgmtAuth = new();
 

@@ -237,7 +237,7 @@
         _dragOverId = null;
     }
 
-    private void Reset() { VM.ResetContextToDefault(); VM.ClearMessages(); StateHasChanged(); }
+    private void Reset() { VM.ResetContextToDefault(); VM.ClearMessages(); }
 
     private static string T(string key) => Resources.ResourceManager.GetString(key) ?? key;
 

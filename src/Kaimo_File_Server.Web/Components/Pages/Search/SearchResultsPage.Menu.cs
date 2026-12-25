@@ -63,22 +63,16 @@ public partial class SearchResultsPage
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        try
+        if (_menuNode is not null && _menuNeedsReposition)
         {
-            if (_menuNode is not null && _menuNeedsReposition)
-            {
-                _menuNeedsReposition = false;
-                // Keeps a menu opened near the viewport edge fully on screen (same helper as the browser).
-                await JS.InvokeVoidAsync("contextMenu.reposition", _menuRef);
-            }
-            if (_revealSelection)
-            {
-                _revealSelection = false;
-                await JS.InvokeVoidAsync("kaimoGlobalSearch.revealTreeSelection");
-            }
+            _menuNeedsReposition = false;
+            // Keeps a menu opened near the viewport edge fully on screen (same helper as the browser).
+            await TryInvokeJsAsync(JS, "contextMenu.reposition", _menuRef);
         }
-        catch (JSDisconnectedException)
+        if (_revealSelection)
         {
+            _revealSelection = false;
+            await TryInvokeJsAsync(JS, "kaimoGlobalSearch.revealTreeSelection");
         }
     }
 }

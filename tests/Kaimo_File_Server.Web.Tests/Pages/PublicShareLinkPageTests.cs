@@ -23,6 +23,7 @@ public sealed class PublicShareLinkPageTests : IDisposable
 {
     private readonly PublicShareFixture _f = new();
     private readonly BunitContext _ctx = new();
+    private readonly ToastService _toasts = new();
     private readonly CultureInfo _previousCulture = CultureInfo.CurrentUICulture;
 
     public PublicShareLinkPageTests()
@@ -41,6 +42,7 @@ public sealed class PublicShareLinkPageTests : IDisposable
             shareLinks, NullLogger<PublicUploadService>.Instance, new DemoModeOptions()));
         _ctx.Services.AddSingleton(_f.Shares.Object);
         _ctx.Services.AddSingleton(_f.CreateViewModel());
+        _ctx.Services.AddSingleton(_toasts);
 
         _f.Link.IsDirectory = false;
     }
@@ -64,6 +66,18 @@ public sealed class PublicShareLinkPageTests : IDisposable
 
         Assert.False(ShowsUnavailable(cut));
         Assert.Contains("Public folder", cut.Markup);
+    }
+
+    [Fact]
+    public void DownloadTheBrowserCannotStart_IsReported()
+    {
+        _ctx.JSInterop.SetupVoid("filePreview.downloadFromUrl", _ => true)
+            .SetException(new Microsoft.JSInterop.JSException("blocked"));
+        var cut = Render();
+
+        cut.Find("button.btn-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(ToastType.Error, Assert.Single(_toasts.Toasts).Type));
     }
 
     [Fact]
@@ -109,6 +123,24 @@ public sealed class PublicShareLinkPageTests : IDisposable
 
         cut.WaitForAssertion(() => Assert.True(ShowsUnavailable(cut)));
         _f.Links.Verify(r => r.TryReserveUploadAsync(It.IsAny<string>(), It.IsAny<long>()), Times.Never);
+    }
+
+    /// <summary>The link check runs before the upload: a second selection meanwhile must not start another batch.</summary>
+    [Fact]
+    public async Task UploadLink_IsBusy_FromTheSelectionOn()
+    {
+        MakeUploadLink();
+        var cut = Render();
+        var check = new TaskCompletionSource<ShareLink?>();
+        _f.Links.Setup(r => r.GetByTokenAsync(It.IsAny<string>())).Returns(check.Task);
+
+        var upload = cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(
+            new InputFileChangeEventArgs([])));
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find("input[type=file]").HasAttribute("disabled")));
+        check.SetResult(_f.Link);
+        await upload;
+        Assert.False(cut.Find("input[type=file]").HasAttribute("disabled"));
     }
 
     private void MakeUploadLink()

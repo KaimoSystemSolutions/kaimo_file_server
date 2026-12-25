@@ -78,7 +78,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
-            await _dialog.FocusAsync();
+            await TryFocusAsync(_dialog);
     }
 
     private RenderFragment ScopeCard(LogDownloadScope scope, string title, RenderFragment help) => __builder =>

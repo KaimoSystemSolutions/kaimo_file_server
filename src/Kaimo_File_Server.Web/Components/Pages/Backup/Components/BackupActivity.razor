@@ -307,7 +307,7 @@
             return;
         _revealSelected = false;
         if (_selectedId is { } id && _rows.TryGetValue(id, out var row))
-            await row.FocusAsync(); // also scrolls the row into view
+            await TryFocusAsync(row); // also scrolls the row into view
     }
 
     private BackupRun? Selected => VM.Runs.FirstOrDefault(r => r.Id == _selectedId);

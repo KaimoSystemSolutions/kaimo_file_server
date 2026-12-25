@@ -51,6 +51,26 @@ public class SecondFactorSettingsViewModelTests : DatabaseTestBase
         return admin;
     }
 
+    /// <summary>The mode buttons are disabled while saving; that only renders when set before the first await.</summary>
+    [Fact]
+    public async Task Save_IsMarkedRunning_FromTheStart_AndEndsWhenDenied()
+    {
+        var admin = Admin();
+        var vm = Vm(admin);
+        await vm.LoadAsync();
+        var permission = new TaskCompletionSource<bool>();
+        _mgmt.Setup(m => m.HasGlobalPermissionAsync(It.IsAny<UserContext>(), ManagementPermission.ManageSystemSettings))
+            .Returns(permission.Task);
+
+        var save = vm.SaveAsync();
+
+        Assert.True(vm.IsSaving);
+        permission.SetResult(false);
+        await save;
+        Assert.False(vm.IsSaving);
+        Assert.NotNull(vm.ErrorMessage);
+    }
+
     [Fact]
     public async Task WithoutPermission_NothingLoadsOrSaves()
     {

@@ -4,6 +4,7 @@
 @using Kaimo_File_Server.Web.DynamicHelpers
 @inherits AppComponentBase
 @inject IJSRuntime JS
+@inject ToastService Toast
 
 @*
     Compact "Create hash" dialog for a single file. Opened from the file-browser
@@ -90,12 +91,11 @@
         await Compute();
     }
 
-    public void Close()
+    private void Close()
     {
         _show = false;
         _target = null;
         _generation++;
-        StateHasChanged();
     }
 
     private async Task OnAlgorithmChanged(ChangeEventArgs e)
@@ -165,8 +165,11 @@
     private async Task CopyAsync()
     {
         if (_hash is null) return;
-        await JS.InvokeVoidAsync("navigator.clipboard.writeText", _hash);
+        if (!await TryInvokeJsAsync(JS, "navigator.clipboard.writeText", _hash))
+        {
+            Toast.Show(Resources.Web_Detail_CopyFailed, ToastType.Error);
+            return;
+        }
         _copied = true;
-        StateHasChanged();
     }
 }

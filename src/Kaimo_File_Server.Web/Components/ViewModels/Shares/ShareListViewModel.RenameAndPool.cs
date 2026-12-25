@@ -11,7 +11,8 @@ public partial class ShareListViewModel
 
     public async Task<bool> RenameShareAsync()
     {
-        if (SelectedShare is null) return false;
+        if (IsRenaming) return false;
+        if (SelectedShare is not { } share) return false;
 
         EditErrorMessage = null;
         EditSuccessMessage = null;
@@ -19,48 +20,47 @@ public partial class ShareListViewModel
         if (!EnsureSelectedShareWritable())
             return false;
 
-        // Server-side authorization guard (see DeleteShareAsync).
-        if (!await CanManageSelectedShareAsync(ManagementPermission.EditShareSettings))
-        { EditErrorMessage = Resources.Web_Error_NoPermission; return false; }
-
         var newName = EditShareName.Trim();
-        var oldName = SelectedShare.Name;
-
-        if (newName == oldName)
-        { EditErrorMessage = Resources.Web_Rename_Unchanged; return false; }
-
-        if (!ValidateShareName(newName, out var error))
-        { EditErrorMessage = error; return false; }
-
-        var existingNew = await _shareRepo.GetByNameAsync(newName);
-        if (existingNew is not null)
-        { EditErrorMessage = Resources.Web_Error_ShareExists; return false; }
-
-        var shareLock = _lockManager.GetLock(oldName);
-
+        var oldName = share.Name;
         IsRenaming = true;
         try
         {
+            // Server-side authorization guard (see DeleteShareAsync).
+            if (!await CanManageSelectedShareAsync(ManagementPermission.EditShareSettings))
+            { ShowOutcome(share, error: Resources.Web_Error_NoPermission); return false; }
+
+            if (newName == oldName)
+            { ShowOutcome(share, error: Resources.Web_Rename_Unchanged); return false; }
+
+            if (!ValidateShareName(newName, out var error))
+            { ShowOutcome(share, error: error); return false; }
+
+            var existingNew = await _shareRepo.GetByNameAsync(newName);
+            if (existingNew is not null)
+            { ShowOutcome(share, error: Resources.Web_Error_ShareExists); return false; }
+
+            var shareLock = _lockManager.GetLock(oldName);
+
             // Lock holen – wartet bis alle laufenden Ops fertig sind
             if (!await shareLock.WaitAsync(TimeSpan.FromSeconds(30)))
             {
-                EditErrorMessage = Resources.Web_Error_ShareInUse;
+                ShowOutcome(share, error: Resources.Web_Error_ShareInUse);
                 return false;
             }
 
             try
             {
                 var cloudOperation = await TryBeginCloudSafeShareMutationAsync(
-                    SelectedShare.Id);
+                    share.Id);
                 if (!cloudOperation.Acquired)
                 {
-                    EditErrorMessage = Resources.Web_Error_ShareInUse;
+                    ShowOutcome(share, error: Resources.Web_Error_ShareInUse);
                     return false;
                 }
                 await using var cloudOperationLease = cloudOperation.Lease;
                 // The persisted share path is the source of truth. Keep the
                 // current pool and only replace the final directory component.
-                var oldFullPath = Path.GetFullPath(SelectedShare.Path);
+                var oldFullPath = Path.GetFullPath(share.Path);
                 var parentPath = Path.GetDirectoryName(oldFullPath)
                     ?? throw new InvalidOperationException("Share path has no parent directory.");
                 var newFullPath = Path.Combine(parentPath, newName);
@@ -79,14 +79,14 @@ public partial class ShareListViewModel
                 try
                 {
                     await _shareRepo.UpdateLocationAsync(
-                        SelectedShare.Id, newName, newFullPath);
-                    SelectedShare.Name = newName;
-                    SelectedShare.Path = newFullPath;
+                        share.Id, newName, newFullPath);
+                    share.Name = newName;
+                    share.Path = newFullPath;
                 }
                 catch
                 {
-                    SelectedShare.Name = oldName;
-                    SelectedShare.Path = oldFullPath;
+                    share.Name = oldName;
+                    share.Path = oldFullPath;
                     if (directoryMoved && Directory.Exists(newFullPath))
                         Directory.Move(newFullPath, oldFullPath);
                     throw;
@@ -112,13 +112,14 @@ public partial class ShareListViewModel
 
                 _logger.LogInformation("Share '{OldName}' renamed to '{NewName}'", oldName, newName);
 
-                EditSuccessMessage = string.Format(Resources.Web_Share_RenamedTo, newName);
-                EditShareName = newName;
+                ShowOutcome(share, success: string.Format(Resources.Web_Share_RenamedTo, newName));
+                if (IsShown(share))
+                    EditShareName = newName;
                 await LoadAsync();
 
-                // Re-select mit neuen Daten
-                var updated = Shares.FirstOrDefault(s => s.Id == SelectedShare.Id);
-                if (updated is not null)
+                // Show the fresh data, unless another share was selected meanwhile.
+                var updated = Shares.FirstOrDefault(s => s.Id == share.Id);
+                if (updated is not null && IsShown(share))
                 {
                     SelectedShare = updated;
                     EditSharePoolPath = Path.GetDirectoryName(
@@ -135,7 +136,7 @@ public partial class ShareListViewModel
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error renaming share '{OldName}' -> '{NewName}'", oldName, newName);
-            EditErrorMessage = Resources.Web_Error_RenameFailedCheckLogs;
+            ShowOutcome(share, error: Resources.Web_Error_RenameFailedCheckLogs);
             return false;
         }
         finally
@@ -148,7 +149,8 @@ public partial class ShareListViewModel
 
     public async Task<bool> ChangeStoragePoolAsync()
     {
-        if (SelectedShare is null) return false;
+        if (IsMovingPool) return false;
+        if (SelectedShare is not { } share) return false;
 
         EditErrorMessage = null;
         EditSuccessMessage = null;
@@ -156,42 +158,42 @@ public partial class ShareListViewModel
         if (!EnsureSelectedShareWritable())
             return false;
 
-        if (!await CanManageSelectedShareAsync(ManagementPermission.EditShareSettings))
-        {
-            EditErrorMessage = Resources.Web_Error_NoPermission;
-            return false;
-        }
-
         var targetPoolPath = GetConfiguredPoolPath(EditSharePoolPath);
-        if (targetPoolPath is null)
-        {
-            EditErrorMessage = Resources.Web_Error_StoragePoolRequired;
-            return false;
-        }
-
         IsMovingPool = true;
         try
         {
-            var outcome = await _poolMove.MoveAsync(SelectedShare, targetPoolPath);
+            if (!await CanManageSelectedShareAsync(ManagementPermission.EditShareSettings))
+            {
+                ShowOutcome(share, error: Resources.Web_Error_NoPermission);
+                return false;
+            }
+
+            if (targetPoolPath is null)
+            {
+                ShowOutcome(share, error: Resources.Web_Error_StoragePoolRequired);
+                return false;
+            }
+
+            var outcome = await _poolMove.MoveAsync(share, targetPoolPath);
             if (outcome.Result == SharePoolMoveResult.Unchanged)
             {
-                EditSuccessMessage = Resources.Web_Share_StoragePoolUnchanged;
+                ShowOutcome(share, success: Resources.Web_Share_StoragePoolUnchanged);
                 return true;
             }
             if (outcome.Result != SharePoolMoveResult.Moved)
             {
-                EditErrorMessage = PoolMoveMessages.ErrorFor(outcome);
+                ShowOutcome(share, error: PoolMoveMessages.ErrorFor(outcome));
                 return false;
             }
 
-            EditSuccessMessage = string.Format(
+            ShowOutcome(share, success: string.Format(
                 Resources.Web_Share_StoragePoolChanged,
                 StoragePools.First(p => PathComparer.Equals(
-                    Path.GetFullPath(p.Path), Path.GetFullPath(targetPoolPath))).Name);
+                    Path.GetFullPath(p.Path), Path.GetFullPath(targetPoolPath))).Name));
 
             await LoadAsync();
-            var updated = Shares.FirstOrDefault(s => s.Id == SelectedShare.Id);
-            if (updated is not null)
+            var updated = Shares.FirstOrDefault(s => s.Id == share.Id);
+            if (updated is not null && IsShown(share))
             {
                 SelectedShare = updated;
                 EditSharePoolPath = targetPoolPath;

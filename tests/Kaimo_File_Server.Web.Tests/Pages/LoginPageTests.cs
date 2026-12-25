@@ -1,5 +1,7 @@
 using System.Globalization;
 using Bunit;
+using Bunit.TestDoubles;
+using Kaimo_File_Server.Core.Domain.Identity;
 using Kaimo_File_Server.Core.Security.Authentication;
 using Kaimo_File_Server.Web.Components.Pages.Auth;
 using Kaimo_File_Server.Web.Components.ViewModels;
@@ -69,7 +71,33 @@ public class LoginPageTests
         Assert.Contains("btn-primary", classes);
     }
 
-    private static BunitContext NewContext()
+    /// <summary>
+    /// Signing out keeps the circuit, and with it everything the scoped services remember about the
+    /// previous user. A full page load after the sign-in gives every session a circuit of its own.
+    /// </summary>
+    [Fact]
+    public void Login_Succeeds_LoadsTheStartPageInANewCircuit()
+    {
+        var user = new User(Guid.NewGuid(), "Bob", "bob", "hash", "nt");
+        var login = new Mock<ILoginService>();
+        login.Setup(l => l.AuthenticateAsync("bob", "secret", It.IsAny<string?>(), It.IsAny<string?>()))
+            .ReturnsAsync(LoginResult.ForSuccess(new UserContext(user, [], [], [])));
+        var js = new Mock<IJSRuntime>();
+        js.Setup(j => j.InvokeAsync<bool>("kaimoSession.post", It.IsAny<object?[]?>()))
+            .Returns(new ValueTask<bool>(true));
+        using var ctx = NewContext(login.Object, js.Object);
+        var cut = ctx.Render<Login>();
+
+        cut.Find("#login-username").Input("bob");
+        cut.Find("#login-password").Input("secret");
+        cut.Find(".login-form button").Click();
+
+        var navigation = Assert.Single(ctx.Services.GetRequiredService<BunitNavigationManager>().History);
+        Assert.Equal("/", navigation.Uri);
+        Assert.True(navigation.Options.ForceLoad);
+    }
+
+    private static BunitContext NewContext(ILoginService? login = null, IJSRuntime? js = null)
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -87,10 +115,10 @@ public class LoginPageTests
         var jwt = new JwtTokenService(config, NullLogger<JwtTokenService>.Instance);
         var scopeFactory = new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
         var authState = new JwtAuthenticationStateProvider(
-            Mock.Of<IJSRuntime>(), jwt, new WebSessionTicketStore(), scopeFactory,
+            js ?? Mock.Of<IJSRuntime>(), jwt, new WebSessionTicketStore(), scopeFactory,
             NullLogger<JwtAuthenticationStateProvider>.Instance);
         ctx.Services.AddSingleton(new LoginViewModel(
-            Mock.Of<ILoginService>(), jwt, authState, NullLogger<LoginViewModel>.Instance, new ClientConnectionInfo()));
+            login ?? Mock.Of<ILoginService>(), jwt, authState, NullLogger<LoginViewModel>.Instance, new ClientConnectionInfo()));
         return ctx;
     }
 }

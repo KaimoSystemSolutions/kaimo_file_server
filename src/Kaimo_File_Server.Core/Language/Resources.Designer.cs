@@ -3166,7 +3166,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Who changed what, when and through which channel. Entries cannot be edited or deleted; they disappear only when the retention period ends. Only global administrators see this page..
+        ///   Looks up a localized string similar to Who changed what, when and through which channel. Entries cannot be edited or deleted; they disappear only when the retention period ends. Similar file operations share one row that can be expanded. Only global administrators see this page..
         /// </summary>
         public static string Web_Audit_Description {
             get {
@@ -3202,7 +3202,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Exports all entries that match the filters.
+        ///   Looks up a localized string similar to Exports all entries that match the filters, one line for each operation.
         /// </summary>
         public static string Web_Audit_Export_Title {
             get {
@@ -11280,6 +11280,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_DomainSettings_Invalid {
             get {
                 return ResourceManager.GetString("Web_DomainSettings_Invalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The download could not be started..
+        /// </summary>
+        public static string Web_Download_StartFailed {
+            get {
+                return ResourceManager.GetString("Web_Download_StartFailed", resourceCulture);
             }
         }
         

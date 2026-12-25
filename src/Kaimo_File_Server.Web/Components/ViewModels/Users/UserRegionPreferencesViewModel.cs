@@ -51,18 +51,20 @@ public sealed class UserRegionPreferencesViewModel(
     /// <summary>Validates and stores the choices for the signed-in user; false (with <see cref="ErrorMessage"/>) otherwise.</summary>
     public async Task<bool> SaveAsync()
     {
+        if (IsSaving) return false;
         ErrorMessage = null;
-        var principal = (await authState.GetAuthenticationStateAsync()).User;
-        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
-            || !IsValid())
-        {
-            ErrorMessage = Resources.Web_Error_SaveFailed;
-            return false;
-        }
-
+        var userId = Guid.Empty;
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            var principal = (await authState.GetAuthenticationStateAsync()).User;
+            if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out userId)
+                || !IsValid())
+            {
+                ErrorMessage = Resources.Web_Error_SaveFailed;
+                return false;
+            }
+
             await users.UpdateRegionPreferencesAsync(userId,
                 Blank(Language), Blank(DateFormat), Blank(TimeFormat), Blank(TimeZone));
             return true;

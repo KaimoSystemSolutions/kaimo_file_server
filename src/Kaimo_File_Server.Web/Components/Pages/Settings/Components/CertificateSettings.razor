@@ -72,10 +72,10 @@
 
     protected override void OnParametersSet() => BuildDownloadLinks();
     private void BuildDownloadLinks() { var der = VM.GetPublicCertDerBase64(); var pem = VM.GetPublicCertPemBase64(); _crtHref = der is null ? null : $"data:application/x-x509-ca-cert;base64,{der}"; _pemHref = pem is null ? null : $"data:application/x-pem-file;base64,{pem}"; }
-    private async Task Refresh() { await VM.LoadCertificateStateAsync(); BuildDownloadLinks(); StateHasChanged(); }
-    private async Task SaveSettings() { await VM.SaveCertificateSettingsAsync(); BuildDownloadLinks(); StateHasChanged(); }
-    private async Task Regenerate() { await VM.RegenerateCertificateNowAsync(); BuildDownloadLinks(); StateHasChanged(); }
+    private async Task Refresh() { await VM.LoadCertificateStateAsync(); BuildDownloadLinks(); }
+    private async Task SaveSettings() { await VM.SaveCertificateSettingsAsync(); BuildDownloadLinks(); }
+    private async Task Regenerate() { await VM.RegenerateCertificateNowAsync(); BuildDownloadLinks(); }
     private async Task OnCertFileSelected(InputFileChangeEventArgs e) { _pendingCertName = e.File.Name; using var ms = new MemoryStream(); await e.File.OpenReadStream(MaxCertUploadSize).CopyToAsync(ms); _pendingCert = ms.ToArray(); }
     private async Task OnKeyFileSelected(InputFileChangeEventArgs e) { _pendingKeyName = e.File.Name; using var ms = new MemoryStream(); await e.File.OpenReadStream(MaxCertUploadSize).CopyToAsync(ms); _pendingKey = ms.ToArray(); }
-    private async Task Import() { if (_pendingCert is null) return; if (await VM.ImportCustomCertificateAsync(_pendingCert, _pendingKey)) { _pendingCert = null; _pendingCertName = ""; _pendingKey = null; _pendingKeyName = ""; } BuildDownloadLinks(); StateHasChanged(); }
+    private async Task Import() { if (_pendingCert is null) return; if (await VM.ImportCustomCertificateAsync(_pendingCert, _pendingKey)) { _pendingCert = null; _pendingCertName = ""; _pendingKey = null; _pendingKeyName = ""; } BuildDownloadLinks(); }
 }

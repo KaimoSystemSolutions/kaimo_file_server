@@ -136,12 +136,13 @@ public sealed class SecondFactorSettingsViewModel(
     public async Task SaveAsync()
     {
         ClearMessages();
-        if (!await HasPermissionAsync()) { ErrorMessage = R("Web_Settings_NoPermissionChange"); return; }
-
-        var policy = Build();
+        // Set before the first await, or the page never renders the mode buttons as disabled.
         IsSaving = true;
         try
         {
+            if (!await HasPermissionAsync()) { ErrorMessage = R("Web_Settings_NoPermissionChange"); return; }
+
+            var policy = Build();
             // Never require a second factor from the saving admin before they have one: the
             // next revalidation would end this session and the login would demand an enrollment.
             if (await policyService.IsRequiredAsync(_actor!, policy)

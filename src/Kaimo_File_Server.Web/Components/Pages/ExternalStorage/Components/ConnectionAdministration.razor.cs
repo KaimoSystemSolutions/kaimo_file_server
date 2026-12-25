@@ -147,12 +147,14 @@ public partial class ConnectionAdministration
     private async Task AuthorizeAsync() => await ActAsync(async () => await StartAuthorizationAsync(await VM.AuthorizeConnectionAsync(_selected!.Id)));
 
     // POSTs the single-use ticket in a form body (keeps the secret out of the URL).
+#pragma warning disable BL0016 // Both callers run inside ActAsync, which reports the failure.
     private async Task StartAuthorizationAsync(InteractiveAuthorization authorization)
         => await JS.InvokeVoidAsync(
             "kaimoPostConnect",
             $"/api/cloud-access/{authorization.Endpoint}/connect",
             authorization.ConnectionId,
             authorization.Ticket);
+#pragma warning restore BL0016
     private async Task DeleteAsync()
     {
         _confirmDelete = false;

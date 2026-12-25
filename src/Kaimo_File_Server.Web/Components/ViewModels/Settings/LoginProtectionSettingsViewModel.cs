@@ -32,7 +32,6 @@ public sealed class LoginProtectionSettingsViewModel(
 
     public bool IsLoading { get; private set; } = true;
     public bool CanManage { get; private set; }
-    public bool IsSaving { get; private set; }
     // Also raised as toasts: the tab's banners scroll out of view on long settings pages.
     public string? SuccessMessage { get; private set { field = value; if (value is not null) toasts?.Show(value, ToastType.Success); } }
     public string? ErrorMessage { get; private set { field = value; if (value is not null) toasts?.Show(value, ToastType.Error); } }
@@ -139,7 +138,6 @@ public sealed class LoginProtectionSettingsViewModel(
             return;
         }
 
-        IsSaving = true;
         try
         {
             await config.SetManyAsync(BuildValues());
@@ -161,10 +159,6 @@ public sealed class LoginProtectionSettingsViewModel(
         {
             logger.LogError(ex, "Failed to save the login protection settings");
             ErrorMessage = R("Web_Error_SaveFailed");
-        }
-        finally
-        {
-            IsSaving = false;
         }
     }
 

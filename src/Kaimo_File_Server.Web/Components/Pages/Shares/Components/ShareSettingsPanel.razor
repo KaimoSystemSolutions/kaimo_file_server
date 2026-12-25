@@ -53,7 +53,7 @@
             <div class="confirm-delete">
                 <p>@string.Format(Resources.Web_ShareList_DeleteConfirm, VM.SelectedShare.Name)</p>
                 <div class="delete-actions">
-                    <button class="btn-danger-outline" disabled="@isReadOnly"
+                    <button class="btn-danger-outline" disabled="@(isReadOnly || VM.IsDeleting)"
                             @onclick="DeleteShare">@Resources.Web_ShareList_DeletePermanently</button>
                     <button class="btn-secondary" @onclick="() => VM.ShowDeleteConfirm = false">@Resources.Web_Button_Cancel</button>
                 </div>

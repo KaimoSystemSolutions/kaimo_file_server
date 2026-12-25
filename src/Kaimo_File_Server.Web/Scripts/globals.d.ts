@@ -29,7 +29,7 @@ interface Window {
     kaimoAvatarCrop: {
         init(canvas: KaimoCropCanvas, dataUrl: string, size: number): Promise<boolean>;
         zoom(canvas: KaimoCropCanvas | null, factor: number): void;
-        result(canvas: HTMLCanvasElement): string;
+        result(canvas: KaimoCropCanvas): string | null;
     };
     kaimoInternalDragDropAbortController?: AbortController;
     filePreview: {

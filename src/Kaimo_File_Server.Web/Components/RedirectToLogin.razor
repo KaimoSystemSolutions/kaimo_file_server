@@ -1,8 +1,13 @@
 @inject NavigationManager Nav
 
 @code {
-    protected override void OnInitialized()
+    // Not in OnInitialized: the page being replaced is still there then, and its guard against
+    // losing unsaved changes would hold the redirect back.
+    protected override void OnAfterRender(bool firstRender)
     {
-        Nav.NavigateTo("/login", forceLoad: false);
+        if (!firstRender) return;
+        // Also reached when a session ends (sign-out, revoked account, another user in a second tab).
+        // A full load discards the circuit and everything its scoped services hold for that user.
+        Nav.NavigateTo("/login", forceLoad: true);
     }
 }

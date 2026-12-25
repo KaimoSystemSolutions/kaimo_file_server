@@ -170,40 +170,41 @@ public partial class UserListViewModel
 
     public async Task SaveUserAsync()
     {
+        if (IsSaving) return;
         if (SelectedUser is null || _actorContext is null) return;
 
-        if (!await _mgmtAuth.CanManageUserAsync(
-                _actorContext, SelectedUser.Id, ManagementPermission.EditUserProfiles))
-        {
-            // No full authority → only the self-service subset (own personal fields + own
-            // password) is permitted, and only on one's own record.
-            if (!IsViewingSelf) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-            await SaveSelfProfileAsync();
-            return;
-        }
-
-        // Roles are assigned through the scoped role assignments, not in this form. The only
-        // admin switch here is the Admins group, which mirrors the system-wide admin role.
-        var wasInAdminsGroup = UserGroups.Any(g => g.Id == WellKnownGUIDs.GROUP_ADMINS);
-        var leavesAdminsGroup = wasInAdminsGroup
-            && EditUserGroups.Any(g => g.Item.Id == WellKnownGUIDs.GROUP_ADMINS && !g.IsChecked);
-
-        // Group and department memberships, authorized as a whole before anything is written.
-        var (canAssignGroups, joinedGroups, leftGroups, membershipError) =
-            await AuthorizeMembershipChangesAsync(SelectedUser.Id);
-        if (membershipError is not null) { ErrorMessage = membershipError; return; }
-
-        var (mayEnableDisable, isEnabled, canChangePassword) = await ResolveSignInTogglesAsync(SelectedUser);
-        if (await WouldRemoveLastAdminAsync(SelectedUser.Id, isEnabled, leavesAdminsGroup))
-        { ErrorMessage = Resources.Web_Error_LastAdmin; return; }
-
-        // Leaving a department drops its groups and roles: warn before writing anything.
-        var leaveWarnings = await CollectLeaveWarningsAsync(SelectedUser.Id);
-        if (leaveWarnings.Count > 0) { PendingDepartmentLeaves = leaveWarnings; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            if (!await _mgmtAuth.CanManageUserAsync(
+                    _actorContext, SelectedUser.Id, ManagementPermission.EditUserProfiles))
+            {
+                // No full authority → only the self-service subset (own personal fields + own
+                // password) is permitted, and only on one's own record.
+                if (!IsViewingSelf) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+                await SaveSelfProfileAsync();
+                return;
+            }
+
+            // Roles are assigned through the scoped role assignments, not in this form. The only
+            // admin switch here is the Admins group, which mirrors the system-wide admin role.
+            var wasInAdminsGroup = UserGroups.Any(g => g.Id == WellKnownGUIDs.GROUP_ADMINS);
+            var leavesAdminsGroup = wasInAdminsGroup
+                && EditUserGroups.Any(g => g.Item.Id == WellKnownGUIDs.GROUP_ADMINS && !g.IsChecked);
+
+            // Group and department memberships, authorized as a whole before anything is written.
+            var (canAssignGroups, joinedGroups, leftGroups, membershipError) =
+                await AuthorizeMembershipChangesAsync(SelectedUser.Id);
+            if (membershipError is not null) { ErrorMessage = membershipError; return; }
+
+            var (mayEnableDisable, isEnabled, canChangePassword) = await ResolveSignInTogglesAsync(SelectedUser);
+            if (await WouldRemoveLastAdminAsync(SelectedUser.Id, isEnabled, leavesAdminsGroup))
+            { ErrorMessage = Resources.Web_Error_LastAdmin; return; }
+
+            // Leaving a department drops its groups and roles: warn before writing anything.
+            var leaveWarnings = await CollectLeaveWarningsAsync(SelectedUser.Id);
+            if (leaveWarnings.Count > 0) { PendingDepartmentLeaves = leaveWarnings; return; }
+
             ErrorMessage = null;
 
             await SaveProfileFieldsAsync(SelectedUser, mayEnableDisable, isEnabled, canChangePassword);
@@ -341,6 +342,7 @@ public partial class UserListViewModel
 
     public void StartCreateUser()
     {
+        if (IsSaving) return;
         if (!CanCreateUsers) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
         CancelEdit();
         SelectedUser = null; SelectedGroup = null; SelectedRole = null;
@@ -354,6 +356,7 @@ public partial class UserListViewModel
 
     public async Task CreateUserAsync()
     {
+        if (IsSaving) return;
         if (_actorContext == null) return;
         ErrorMessage = null;
 
@@ -363,16 +366,15 @@ public partial class UserListViewModel
         if (string.IsNullOrWhiteSpace(CreateUserName)) { ErrorMessage = Resources.Web_Error_NameRequired; return; }
         if (string.IsNullOrWhiteSpace(CreateUserPassword))
         { ErrorMessage = Resources.Web_User_PasswordMinLength; return; }
-        var createPwError = (await GetPasswordPolicyAsync()).Validate(CreateUserPassword);
-        if (createPwError is not null) { ErrorMessage = createPwError; return; }
-        if (CreateUserDepartmentId is null) { ErrorMessage = Resources.Web_Dept_SelectDepartment; return; }
-
-        if (!await _mgmtAuth.CanCreateUserInDepartmentAsync(_actorContext, CreateUserDepartmentId.Value))
-        { ErrorMessage = Resources.Web_Dept_NoPermissionInDept; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            var createPwError = (await GetPasswordPolicyAsync()).Validate(CreateUserPassword);
+            if (createPwError is not null) { ErrorMessage = createPwError; return; }
+            if (CreateUserDepartmentId is null) { ErrorMessage = Resources.Web_Dept_SelectDepartment; return; }
+
+            if (!await _mgmtAuth.CanCreateUserInDepartmentAsync(_actorContext, CreateUserDepartmentId.Value))
+            { ErrorMessage = Resources.Web_Dept_NoPermissionInDept; return; }
 
             var existing = await _userRepo.GetByUsernameAsync(CreateUserUsername.Trim());
             if (existing is not null) { ErrorMessage = Resources.Web_User_NameTaken; return; }

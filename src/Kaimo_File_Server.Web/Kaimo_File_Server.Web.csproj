@@ -14,6 +14,11 @@
 		<!-- The TypeScript package passes the sourcemap flag by default, overriding tsconfig.json. The emitted
 		     JS is the source minus types (no downleveling), so maps add nothing. -->
 		<TypeScriptSourceMap>false</TypeScriptSourceMap>
+		<!-- BL0013 asks every reader of the authentication state to subscribe to its changes. The
+		     provider answers from memory and always with the current user, and view models read it
+		     again on every load or permission check; signing in and ending a session both start a new
+		     circuit (Login.razor, RedirectToLogin.razor), so scoped services never see a second user. A subscription would add nothing. -->
+		<NoWarn>$(NoWarn);BL0013</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>

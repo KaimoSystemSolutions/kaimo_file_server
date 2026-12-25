@@ -234,21 +234,11 @@ public partial class FileBrowser
 
         // Focus the name field so the user can type right away. It carries the
         // same @onkeydown handler as the backdrop, so Enter/Escape still work.
+#pragma warning disable BL0012 // Also reached from the context menu or the keyboard, where this component does not re-render itself.
         StateHasChanged();
+#pragma warning restore BL0012
         await Task.Yield(); // let Blazor render the modal first
         await TryFocusAsync(_renameInputRef);
-    }
-
-    /// <summary>
-    /// Focuses a just-shown dialog, tolerating the render race. When the item list
-    /// re-renders as a selected entry is removed, the modal element may not be committed
-    /// to the DOM yet and <see cref="ElementReference.FocusAsync"/> throws "Unable to
-    /// focus an invalid element". Focus is only a keyboard convenience, so ignore it.
-    /// </summary>
-    private static async Task TryFocusAsync(ElementReference element, bool preventScroll = false)
-    {
-        try { await element.FocusAsync(preventScroll); }
-        catch (JSException) { /* element not focusable yet — leave focus where it is */ }
     }
 
     internal async Task DeleteSelected()
@@ -258,7 +248,9 @@ public partial class FileBrowser
         _deleteError = null;
         _showDeleteConfirm = true;
 
+#pragma warning disable BL0012 // Also reached from the context menu or the keyboard, where this component does not re-render itself.
         StateHasChanged();
+#pragma warning restore BL0012
         await Task.Yield(); // let Blazor render the modal first
         await TryFocusAsync(_deleteModalRef);
     }
@@ -354,7 +346,6 @@ public partial class FileBrowser
         }
 
         await RefreshAfterBatchAsync(batchShare, batchPath);
-        StateHasChanged();
     }
 
     private async Task AclSelected()

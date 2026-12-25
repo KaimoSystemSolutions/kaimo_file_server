@@ -7356,6 +7356,9 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   <data name="Web_Detail_Copied" xml:space="preserve">
     <value>Copied to clipboard</value>
   </data>
+  <data name="Web_Download_StartFailed" xml:space="preserve">
+    <value>The download could not be started.</value>
+  </data>
   <data name="Web_Detail_CopyFailed" xml:space="preserve">
     <value>Could not copy to the clipboard</value>
   </data>

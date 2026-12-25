@@ -75,7 +75,7 @@ public partial class SyncChangeTree : IDisposable
     {
         VM.SetDirection(direction);
         CloseFilter();
-        await _filterButton.FocusAsync();
+        await TryFocusAsync(_filterButton);
     }
 
     private async Task OnFilterKeyAsync(KeyboardEventArgs e)
@@ -83,7 +83,7 @@ public partial class SyncChangeTree : IDisposable
         if (e.Key != "Escape")
             return;
         CloseFilter();
-        await _filterButton.FocusAsync();
+        await TryFocusAsync(_filterButton);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -91,14 +91,14 @@ public partial class SyncChangeTree : IDisposable
         if (!_filterOpen || _filterPlaced)
             return;
         _filterPlaced = true;
-        await JS.InvokeVoidAsync("infoPopover.place", _filterMenu, _filterButton);
-        await _filterMenu.FocusAsync();
+        if (await TryInvokeJsAsync(JS, "infoPopover.place", _filterMenu, _filterButton))
+            await TryFocusAsync(_filterMenu);
     }
 
     private async Task OnResizeStart(MouseEventArgs e, int leftIndex)
     {
         _dotNetRef ??= DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("columnResize.start", _dotNetRef, leftIndex, e.ClientX, MinColumnWidth, ResizeOptions);
+        await TryInvokeJsAsync(JS, "columnResize.start", _dotNetRef, leftIndex, e.ClientX, MinColumnWidth, ResizeOptions);
     }
 
     /// <summary>Called by columnResize.ts with the final header widths; the path stays flexible.</summary>

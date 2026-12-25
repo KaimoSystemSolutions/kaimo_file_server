@@ -88,7 +88,7 @@ public partial class SyncAdministration
         {
             _initializedScheduleGridId = _scheduleGrid.Id;
             _schedulePaintReference ??= DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("schedulePaint.initialize", _scheduleGrid, _schedulePaintReference);
+            await TryInvokeJsAsync(JS, "schedulePaint.initialize", _scheduleGrid, _schedulePaintReference);
         }
     }
     private string? _initializedScheduleGridId;

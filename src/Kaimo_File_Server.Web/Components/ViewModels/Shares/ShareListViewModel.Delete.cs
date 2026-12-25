@@ -11,7 +11,8 @@ public partial class ShareListViewModel
 
     public async Task<bool> DeleteShareAsync()
     {
-        if (SelectedShare is null) return false;
+        if (IsDeleting) return false;
+        if (SelectedShare is not { } share) return false;
 
         EditErrorMessage = null;
 
@@ -21,45 +22,50 @@ public partial class ShareListViewModel
         // Server-side authorization: the razor hides the button when the actor
         // cannot manage this share, but the view-model method must guard too —
         // it enforces the specific DeleteShares right AND the department scope.
-        if (!await CanManageSelectedShareAsync(ManagementPermission.DeleteShares))
-        { EditErrorMessage = Resources.Web_Error_NoPermission; return false; }
-
+        IsDeleting = true;
         try
         {
+            if (!await CanManageSelectedShareAsync(ManagementPermission.DeleteShares))
+            { ShowOutcome(share, error: Resources.Web_Error_NoPermission); return false; }
+
             var cloudOperation = await TryBeginCloudSafeShareMutationAsync(
-                SelectedShare.Id);
+                share.Id);
             if (!cloudOperation.Acquired)
             {
-                EditErrorMessage = Resources.Web_Error_ShareInUse;
+                ShowOutcome(share, error: Resources.Web_Error_ShareInUse);
                 return false;
             }
             await using var cloudOperationLease = cloudOperation.Lease;
-            var name = SelectedShare.Name;
+            var name = share.Name;
             // Delete share-scoped lifecycle data before dropping the definition;
             // version cleanup also reclaims blobs that are no longer referenced.
             if (_versionService != null)
-                await _versionService.DeleteShareAsync(SelectedShare.Id);
-            await _aclService.DeleteShareMetadataAsync(SelectedShare.Id);
-            await _shareRepo.DeleteAsync(SelectedShare.Id);
+                await _versionService.DeleteShareAsync(share.Id);
+            await _aclService.DeleteShareMetadataAsync(share.Id);
+            await _shareRepo.DeleteAsync(share.Id);
             _lockManager.RemoveLock(name);
 
             _logger.LogInformation("Share '{ShareName}' deleted", name);
 
-            DeselectShare();
+            if (IsShown(share)) DeselectShare();
             await LoadAsync();
             return true;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error deleting the share");
-            EditErrorMessage = Resources.Web_Error_DeleteFailed;
+            ShowOutcome(share, error: Resources.Web_Error_DeleteFailed);
             return false;
+        }
+        finally
+        {
+            IsDeleting = false;
         }
     }
 
     public async Task DisconnectCurrentShareFromCloud()
     {
-        if(SelectedShare is null)
+        if (SelectedShare is not { } share)
             return;
 
         EditErrorMessage = null;
@@ -67,18 +73,18 @@ public partial class ShareListViewModel
             return;
 
         var cloudOperation = await TryBeginCloudSafeShareMutationAsync(
-            SelectedShare.Id);
+            share.Id);
         if (!cloudOperation.Acquired)
         {
-            EditErrorMessage = Resources.Web_Error_ShareInUse;
+            ShowOutcome(share, error: Resources.Web_Error_ShareInUse);
             return;
         }
         await using var cloudOperationLease = cloudOperation.Lease;
 
-        SelectedShare.CloudConnection?.Dispose();
-        SelectedShare.CloudSettings = new CloudSettings(new Dictionary<string, SyncedFolder>());
-        SelectedShare.CloudConnection = null;
-        await _shareRepo.UpdateAsync(SelectedShare);
+        share.CloudConnection?.Dispose();
+        share.CloudSettings = new CloudSettings(new Dictionary<string, SyncedFolder>());
+        share.CloudConnection = null;
+        await _shareRepo.UpdateAsync(share);
     }
 
     private async Task<(bool Acquired, ICloudSyncOperationLease? Lease)>

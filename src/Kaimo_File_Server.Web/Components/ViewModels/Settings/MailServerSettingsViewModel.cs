@@ -33,7 +33,6 @@ public sealed class MailServerSettingsViewModel(
 
     public bool IsLoading { get; private set; } = true;
     public bool CanManage { get; private set; }
-    public bool IsSaving { get; private set; }
     public bool IsTesting { get; private set; }
 
     /// <summary>The edited settings; <see cref="SmtpSettings.EncryptedPassword"/> is kept as loaded.</summary>
@@ -99,7 +98,6 @@ public sealed class MailServerSettingsViewModel(
         var error = Validate();
         if (error is not null) { ErrorMessage = error; return; }
 
-        IsSaving = true;
         try
         {
             var toSave = Settings with { };
@@ -130,27 +128,25 @@ public sealed class MailServerSettingsViewModel(
             logger.LogError(ex, "Failed to save the mail server settings");
             ErrorMessage = R("Web_Error_SaveFailed");
         }
-        finally
-        {
-            IsSaving = false;
-        }
     }
 
     /// <summary>Sends a test mail with the settings as currently entered (saved or not).</summary>
     public async Task SendTestAsync()
     {
+        if (IsTesting) return;
         ClearMessages();
         TestResult = null;
-        if (!await HasPermissionAsync()) { ErrorMessage = R("Web_Settings_NoPermissionChange"); return; }
-        if (!NotificationRecipientResolver.TryNormalizeAddress(TestAddress, out var to))
-        {
-            ErrorMessage = R("Web_MailServer_TestAddressInvalid");
-            return;
-        }
-
+        // Set before the first await: the button renders its state right after the click, then only at the end.
         IsTesting = true;
         try
         {
+            if (!await HasPermissionAsync()) { ErrorMessage = R("Web_Settings_NoPermissionChange"); return; }
+            if (!NotificationRecipientResolver.TryNormalizeAddress(TestAddress, out var to))
+            {
+                ErrorMessage = R("Web_MailServer_TestAddressInvalid");
+                return;
+            }
+
             var environment = await composer.LoadEnvironmentAsync();
             var language = environment.DefaultLanguage;
             var mail = await composer.RenderAsync(

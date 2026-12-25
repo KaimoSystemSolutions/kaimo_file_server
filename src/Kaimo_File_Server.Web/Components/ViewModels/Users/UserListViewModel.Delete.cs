@@ -19,19 +19,20 @@ public partial class UserListViewModel
 
     public async Task ConfirmDeleteUserAsync()
     {
+        if (IsSaving) return;
         if (SelectedUser is null || _actorContext is null) return;
-        if (!await _mgmtAuth.CanManageUserAsync(_actorContext, SelectedUser.Id, ManagementPermission.DeleteUsers))
-        { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-
-        // Last-admin protection: deleting the user removes their assignments and group
-        // memberships too, so refuse if this user is the sole enabled global admin.
-        var adminUserIds = await GetEnabledGlobalAdminUserIdsAsync();
-        if (adminUserIds.Count == 1 && adminUserIds.Contains(SelectedUser.Id))
-        { ErrorMessage = Resources.Web_Error_LastAdmin; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            if (!await _mgmtAuth.CanManageUserAsync(_actorContext, SelectedUser.Id, ManagementPermission.DeleteUsers))
+            { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+
+            // Last-admin protection: deleting the user removes their assignments and group
+            // memberships too, so refuse if this user is the sole enabled global admin.
+            var adminUserIds = await GetEnabledGlobalAdminUserIdsAsync();
+            if (adminUserIds.Count == 1 && adminUserIds.Contains(SelectedUser.Id))
+            { ErrorMessage = Resources.Web_Error_LastAdmin; return; }
+
             await _userRepo.DeleteAsync(SelectedUser.Id, _actorContext.User.Username);
             InvalidateCachedWebDavLogins(SelectedUser.Id);
             SelectedUser = null; IsConfirmingDelete = false;
@@ -48,15 +49,16 @@ public partial class UserListViewModel
 
     public async Task ConfirmDeleteGroupAsync()
     {
+        if (IsSaving) return;
         if (SelectedGroup is null || _actorContext is null) return;
         if (WellKnownGUIDs.PROTECTED_GROUPS.Contains(SelectedGroup.Id))
         { ErrorMessage = Resources.Web_Error_SystemGroupUndeletable; return; }
-        if (!await _mgmtAuth.CanManageGroupAsync(_actorContext, SelectedGroup.Id, ManagementPermission.DeleteGroups))
-        { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            if (!await _mgmtAuth.CanManageGroupAsync(_actorContext, SelectedGroup.Id, ManagementPermission.DeleteGroups))
+            { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+
             await _groupRepo.DeleteAsync(SelectedGroup.Id);
             SelectedGroup = null; IsConfirmingDelete = false;
             await LoadTabDataAsync();
@@ -72,6 +74,7 @@ public partial class UserListViewModel
 
     public async Task ConfirmDeleteRoleAsync()
     {
+        if (IsSaving) return;
         if (SelectedRole is null || _actorContext is null) return;
 
         try

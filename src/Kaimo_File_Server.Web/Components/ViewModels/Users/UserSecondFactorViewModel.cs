@@ -31,6 +31,8 @@ public sealed class UserSecondFactorViewModel(
     ILogger<UserSecondFactorViewModel> logger,
     JwtTokenService? jwt = null)
 {
+    /// <summary>The user shown in the panel. Another one can be selected while an action runs, so an
+    /// action keeps its own user (see <see cref="RunAsync"/>) and never reads this again after an await.</summary>
     private User? _user;
 
     public SecondFactorStatus? Status { get; private set; }
@@ -61,10 +63,14 @@ public sealed class UserSecondFactorViewModel(
         try
         {
             var actor = await GetActorAsync();
-            IsSelf = actor?.User.Id == user.Id;
-            var target = IsSelf ? actor : await userContextFactory.CreateByUserIdAsync(user.Id);
-            Status = target is null ? null : await secondFactor.GetStatusAsync(target);
-            CanReset = await MayResetAsync(actor);
+            var isSelf = actor?.User.Id == user.Id;
+            var target = isSelf ? actor : await userContextFactory.CreateByUserIdAsync(user.Id);
+            var status = target is null ? null : await secondFactor.GetStatusAsync(target);
+            var canReset = await MayResetAsync(actor, user, status);
+            if (!IsShown(user)) return;
+            IsSelf = isSelf;
+            Status = status;
+            CanReset = canReset;
         }
         catch (Exception ex)
         {
@@ -91,40 +97,43 @@ public sealed class UserSecondFactorViewModel(
     /// <summary>Checks the password, then shows the QR code.</summary>
     public async Task BeginSetupAsync()
     {
-        if (Mode != SecondFactorPanelMode.Setup || _user is null) return;
-        await RunAsync(async () =>
+        if (Mode != SecondFactorPanelMode.Setup) return;
+        await RunAsync(async user =>
         {
             var password = Password;
             Password = "";
-            var result = await loginService.AuthenticateAsync(_user.Username, password, client.RemoteAddress, client.Host);
-            if (result.Outcome != LoginOutcome.Success || result.UserContext?.User.Id != _user.Id)
+            var result = await loginService.AuthenticateAsync(user.Username, password, client.RemoteAddress, client.Host);
+            if (!IsShown(user)) return;
+            if (result.Outcome != LoginOutcome.Success || result.UserContext?.User.Id != user.Id)
             {
                 ErrorMessage = result.Outcome == LoginOutcome.LockedOut
                     ? string.Format(R("Web_User_CurrentPasswordLockedOut"), Math.Max(1, (int)Math.Ceiling(result.RetryAfter.TotalMinutes)))
                     : R("Web_User_CurrentPasswordWrong");
                 return;
             }
-            Enrollment = await secondFactor.BeginEnrollmentAsync(_user);
+            var enrollment = await secondFactor.BeginEnrollmentAsync(user);
+            if (IsShown(user)) Enrollment = enrollment;
         });
     }
 
     /// <summary>Activates the factor with the first code and keeps the own session alive.</summary>
     public async Task ConfirmSetupAsync()
     {
-        if (Mode != SecondFactorPanelMode.Setup || Enrollment is null || _user is null) return;
-        await RunAsync(async () =>
+        if (Mode != SecondFactorPanelMode.Setup || Enrollment is null) return;
+        await RunAsync(async user =>
         {
-            var result = await secondFactor.ConfirmEnrollmentAsync(_user, Enrollment.Secret, Code, client.RemoteAddress);
-            Code = "";
-            if (result.Outcome != SecondFactorCheck.Success)
+            var result = await secondFactor.ConfirmEnrollmentAsync(user, Enrollment.Secret, Code, client.RemoteAddress);
+            if (IsShown(user))
             {
-                ErrorMessage = CheckError(result);
-                return;
+                Code = "";
+                RecoveryCodes = result.RecoveryCodes;
+                if (result.Outcome != SecondFactorCheck.Success)
+                    ErrorMessage = CheckError(result);
             }
-            RecoveryCodes = result.RecoveryCodes;
+            if (result.Outcome != SecondFactorCheck.Success) return;
             // From now on only sessions confirmed with a second factor are valid; renew this one.
-            await RenewOwnSessionAsync();
-            await ReloadStatusAsync();
+            await RenewOwnSessionAsync(user);
+            if (!await ReloadStatusAsync(user)) return;
             Mode = SecondFactorPanelMode.None;
             Enrollment = null;
         });
@@ -133,15 +142,17 @@ public sealed class UserSecondFactorViewModel(
     /// <summary>Removes the factor or creates new recovery codes, after a valid code.</summary>
     public async Task SubmitCodeAsync()
     {
-        if (_user is null || Mode is not (SecondFactorPanelMode.Disable or SecondFactorPanelMode.Regenerate)) return;
-        await RunAsync(async () =>
+        if (Mode is not (SecondFactorPanelMode.Disable or SecondFactorPanelMode.Regenerate)) return;
+        var (mode, code) = (Mode, Code);
+        await RunAsync(async user =>
         {
             var self = await GetActorAsync();
-            if (self?.User.Id != _user.Id) return;
+            if (self?.User.Id != user.Id) return;
 
-            var result = Mode == SecondFactorPanelMode.Disable
-                ? await secondFactor.DisableAsync(self, Code, client.RemoteAddress)
-                : await secondFactor.RegenerateRecoveryCodesAsync(_user, Code, client.RemoteAddress);
+            var result = mode == SecondFactorPanelMode.Disable
+                ? await secondFactor.DisableAsync(self, code, client.RemoteAddress)
+                : await secondFactor.RegenerateRecoveryCodesAsync(user, code, client.RemoteAddress);
+            if (!IsShown(user)) return;
             Code = "";
             if (result.Outcome != SecondFactorCheck.Success)
             {
@@ -149,7 +160,7 @@ public sealed class UserSecondFactorViewModel(
                 return;
             }
             RecoveryCodes = result.RecoveryCodes;
-            await ReloadStatusAsync();
+            if (!await ReloadStatusAsync(user)) return;
             Mode = SecondFactorPanelMode.None;
         });
     }
@@ -157,20 +168,23 @@ public sealed class UserSecondFactorViewModel(
     /// <summary>Administrator reset of another user's factor.</summary>
     public async Task ResetAsync()
     {
-        if (_user is null) return;
-        await RunAsync(async () =>
+        var status = Status;
+        await RunAsync(async user =>
         {
             var actor = await GetActorAsync();
-            if (!await MayResetAsync(actor))
+            if (!await MayResetAsync(actor, user, status))
             {
+                if (!IsShown(user)) return;
                 CanReset = false;
                 ErrorMessage = R("Web_Settings_NoPermissionChange");
                 return;
             }
-            if (!await secondFactor.ResetAsync(_user, actor!.User.Id))
+            var wasReset = await secondFactor.ResetAsync(user, actor!.User.Id);
+            if (!IsShown(user)) return;
+            if (!wasReset)
                 ErrorMessage = R("Web_SecondFactor_ResetNothingToReset"); // e.g. another administrator was faster
             ConfirmingReset = false;
-            await ReloadStatusAsync();
+            if (!await ReloadStatusAsync(user)) return;
             CanReset = false;
         });
     }
@@ -182,22 +196,27 @@ public sealed class UserSecondFactorViewModel(
         Mode = mode;
     }
 
-    private async Task RunAsync(Func<Task> action)
+    private bool IsShown(User user) => _user?.Id == user.Id;
+
+    /// <summary>Runs <paramref name="action"/> for the user shown at the click. The action finishes for
+    /// that user, but touches the panel only while <see cref="IsShown"/>.</summary>
+    private async Task RunAsync(Func<User, Task> action)
     {
+        if (_user is not { } user) return;
         ErrorMessage = null;
         IsBusy = true;
         try
         {
-            await action();
+            await action(user);
         }
         catch (ReadOnlyDemoException)
         {
-            ErrorMessage = R("Web_Demo_ReadOnlyNotice");
+            if (IsShown(user)) ErrorMessage = R("Web_Demo_ReadOnlyNotice");
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Second-factor action failed for user {UserId}", _user?.Id);
-            ErrorMessage = R("Web_Error_SaveFailed");
+            logger.LogError(ex, "Second-factor action failed for user {UserId}", user.Id);
+            if (IsShown(user)) ErrorMessage = R("Web_Error_SaveFailed");
         }
         finally
         {
@@ -205,22 +224,25 @@ public sealed class UserSecondFactorViewModel(
         }
     }
 
-    private async Task ReloadStatusAsync()
+    /// <summary>False when another user was selected meanwhile; the panel then belongs to that one.</summary>
+    private async Task<bool> ReloadStatusAsync(User user)
     {
-        var target = await userContextFactory.CreateByUserIdAsync(_user!.Id);
-        if (target is not null)
-            Status = await secondFactor.GetStatusAsync(target);
+        var target = await userContextFactory.CreateByUserIdAsync(user.Id);
+        var status = target is null ? null : await secondFactor.GetStatusAsync(target);
+        if (!IsShown(user)) return false;
+        Status = status ?? Status;
+        return true;
     }
 
-    private async Task<bool> MayResetAsync(UserContext? actor)
-        => actor is not null && _user is not null && actor.User.Id != _user.Id
-           && Status is { IsEnrolled: true }
-           && await mgmtAuth.CanManageUserAsync(actor, _user.Id, ManagementPermission.ResetSecondFactor);
+    private async Task<bool> MayResetAsync(UserContext? actor, User user, SecondFactorStatus? status)
+        => actor is not null && actor.User.Id != user.Id
+           && status is { IsEnrolled: true }
+           && await mgmtAuth.CanManageUserAsync(actor, user.Id, ManagementPermission.ResetSecondFactor);
 
-    private async Task RenewOwnSessionAsync()
+    private async Task RenewOwnSessionAsync(User user)
     {
         if (jwt is null || authState is not JwtAuthenticationStateProvider provider) return;
-        var context = await userContextFactory.CreateByUserIdAsync(_user!.Id);
+        var context = await userContextFactory.CreateByUserIdAsync(user.Id);
         if (context is null) return;
 
         var token = jwt.GenerateToken(context.User.Id, context.User.Username, context.User.Name,

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Kaimo_File_Server.Web.Services.Ui;
+using Microsoft.JSInterop;
 
 namespace Kaimo_File_Server.Web.Components;
 
@@ -42,6 +43,97 @@ public abstract class AppComponentBase : ComponentBase
             RefreshLoggerFactory.CreateLogger(GetType())
                 .LogError(ex, "Background refresh of {Component} failed", GetType().Name);
         }
+    }
+
+    /// <summary>
+    /// Calls a JS function without letting a failure end the circuit. Returns false when the call did
+    /// not succeed: a script error or timeout is logged, a browser that is already gone is ignored.
+    /// </summary>
+    protected async Task<bool> TryInvokeJsAsync(IJSRuntime js, string identifier, params object?[] args)
+    {
+        try
+        {
+            await js.InvokeVoidAsync(identifier, args);
+            return true;
+        }
+        catch (Exception ex) when (IsJsFailure(ex, identifier))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Like <see cref="TryInvokeJsAsync(IJSRuntime, string, object?[])"/> for a function with a result;
+    /// returns null when the call did not succeed.
+    /// </summary>
+    protected async Task<T?> TryInvokeJsAsync<T>(IJSRuntime js, string identifier, params object?[] args) where T : class
+    {
+        try
+        {
+            return await js.InvokeAsync<T>(identifier, args);
+        }
+        catch (Exception ex) when (IsJsFailure(ex, identifier))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Focuses an element, tolerating that it is not there: not committed to the DOM yet, or already
+    /// removed because the user closed the dialog meanwhile (<see cref="ElementReference"/> then throws
+    /// "Unable to focus an invalid element"). Focus is only a keyboard convenience, so this is ignored.
+    /// </summary>
+    protected static async Task TryFocusAsync(ElementReference element, bool preventScroll = false)
+    {
+        try { await element.FocusAsync(preventScroll); }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException
+                                       or OperationCanceledException or InvalidOperationException) { }
+    }
+
+    /// <summary>
+    /// Like <see cref="TryInvokeJsAsync(IJSRuntime, string, object?[])"/>, but bound to
+    /// <paramref name="cancellationToken"/> instead of the default timeout of one minute. Pass
+    /// <see cref="CancellationToken.None"/> when the arguments carry file content, whose transfer
+    /// takes as long as the connection needs.
+    /// </summary>
+    protected async Task<bool> TryInvokeJsAsync(
+        IJSRuntime js, string identifier, CancellationToken cancellationToken, params object?[] args)
+    {
+        try
+        {
+            await js.InvokeVoidAsync(identifier, cancellationToken, args);
+            return true;
+        }
+        catch (Exception ex) when (IsJsFailure(ex, identifier))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Like the overload above, for a function with a result; null when the call did not succeed.</summary>
+    protected async Task<T?> TryInvokeJsAsync<T>(
+        IJSRuntime js, string identifier, CancellationToken cancellationToken, params object?[] args) where T : class
+    {
+        try
+        {
+            return await js.InvokeAsync<T>(identifier, cancellationToken, args);
+        }
+        catch (Exception ex) when (IsJsFailure(ex, identifier))
+        {
+            return null;
+        }
+    }
+
+    private bool IsJsFailure(Exception ex, string identifier)
+    {
+        if (ex is JSDisconnectedException)
+            return true;
+        if (ex is not (JSException or OperationCanceledException))
+            return false;
+        RefreshLoggerFactory.CreateLogger(GetType()).LogWarning(ex, ex is JSException
+            ? "Browser call {Identifier} of {Component} failed"
+            : "Browser call {Identifier} of {Component} got no answer in time", identifier, GetType().Name);
+        return true;
     }
 }
 

@@ -714,6 +714,33 @@ public sealed class MailNotificationTests : DatabaseTestBase
         Assert.Equal("smtp.example.test", cut.Find("#smtp-host").GetAttribute("value"));
     }
 
+    /// <summary>
+    /// The button renders once after the click and again at the end, so the running state must be set
+    /// before the first await (the permission check); otherwise it stays clickable meanwhile.
+    /// </summary>
+    [Fact]
+    public async Task MailServerTab_TestMail_ShowsTheRunningState_FromTheClickOn()
+    {
+        await _smtp.SetAsync(new SmtpSettings { Enabled = true, Host = "smtp.example.test", FromAddress = "files@example.test" });
+        using var ctx = PageContext(ManagementPermission.ManageMailServer);
+        var cut = ctx.Render<Kaimo_File_Server.Web.Components.Pages.Settings.Components.MailServerSettings>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#smtp-host")), TimeSpan.FromSeconds(5));
+        AngleSharp.Dom.IElement TestButton(string key) => cut.FindAll("button.btn-secondary").Single(b => b.TextContent.Trim()
+            == Kaimo_File_Server.Core.Language.Resources.ResourceManager.GetString(key));
+        var permission = new TaskCompletionSource<ManagementPermission>();
+        Mock.Get(ctx.Services.GetRequiredService<IManagementAuthService>())
+            .Setup(m => m.GetEffectivePermissionsAtAsync(It.IsAny<UserContext>(), ScopeType.Global, Guid.Empty))
+            .Returns(permission.Task);
+
+        var click = TestButton("Web_MailServer_SendTest").ClickAsync(new());
+
+        Assert.True(TestButton("Web_MailServer_Testing").HasAttribute("disabled"));
+
+        permission.SetResult(ManagementPermission.None); // denied: the early return must end the state too
+        await click;
+        Assert.False(TestButton("Web_MailServer_SendTest").HasAttribute("disabled"));
+    }
+
     [Fact]
     public async Task NotificationsPage_RendersAllTabs()
     {

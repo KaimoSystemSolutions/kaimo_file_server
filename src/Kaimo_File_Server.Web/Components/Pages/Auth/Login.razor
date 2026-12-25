@@ -125,8 +125,10 @@
 
     private async Task NavigateWhen(Task<bool> signIn)
     {
+        // A full load starts a new circuit, so nothing the scoped services remember about a
+        // previously signed-in user (cached actor, clipboard, undo, listings) reaches this session.
         if (await signIn)
-            Nav.NavigateTo("/", forceLoad: false);
+            Nav.NavigateTo("/", forceLoad: true);
     }
 
     private static async Task OnEnter(KeyboardEventArgs e, Func<Task> action)

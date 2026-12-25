@@ -76,8 +76,9 @@ window.kaimoAvatarCrop = (function () {
             draw(canvas);
         },
 
-        result: function (canvas: HTMLCanvasElement) {
-            return canvas.toDataURL('image/jpeg', 0.9);
+        // null while no image is loaded: an empty canvas would export as a valid, black JPEG.
+        result: function (canvas: KaimoCropCanvas) {
+            return canvas._crop ? canvas.toDataURL('image/jpeg', 0.9) : null;
         }
     };
 })();

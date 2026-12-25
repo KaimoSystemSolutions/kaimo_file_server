@@ -117,9 +117,7 @@
 
     private async Task CreateNow()
     {
-        StateHasChanged();               // show the disabled/creating state immediately
         await VM.CreateBackupNowAsync();
-        StateHasChanged();
     }
 
     // The URL carries a single-use token, so it is created per click, never

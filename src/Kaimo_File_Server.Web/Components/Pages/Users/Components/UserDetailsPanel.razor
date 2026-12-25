@@ -5,6 +5,7 @@
 @using Kaimo_File_Server.Core.Security.Management
 @using Kaimo_File_Server.Web.Components.ViewModels
 @using Kaimo_File_Server.Web.DynamicHelpers
+@inherits AppComponentBase
 @inject AssetProvider Icons
 @inject IJSRuntime JS
 
@@ -553,7 +554,7 @@
     private enum EditTab { General, Security, Services, Assignment }
     private EditTab _editTab = EditTab.General;
 
-    private async Task EditUser() { await VM.StartEditUserAsync(); _editTab = EditTab.General; StateHasChanged(); }
+    private async Task EditUser() { await VM.StartEditUserAsync(); _editTab = EditTab.General; }
     private async Task SaveUser() { await VM.SaveUserAsync(); await OnChanged.InvokeAsync(); }
     private async Task ConfirmDepartmentLeave() { await VM.ConfirmDepartmentLeaveAsync(); await OnChanged.InvokeAsync(); }
 
@@ -569,18 +570,17 @@
         var file = e.File;
         if (file is null) return;
         if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-        { VM.ReportError(Resources.Web_Admin_Photo_InvalidType); StateHasChanged(); return; }
+        { VM.ReportError(Resources.Web_Admin_Photo_InvalidType); return; }
         // The source may be larger than the stored cap; we downscale it in the crop step,
         // so allow a generous ceiling here (still bounded to avoid loading huge files).
         if (file.Size > 12 * 1024 * 1024)
-        { VM.ReportError(Resources.Web_Admin_Photo_TooLarge); StateHasChanged(); return; }
+        { VM.ReportError(Resources.Web_Admin_Photo_TooLarge); return; }
 
         using var ms = new MemoryStream();
         await file.OpenReadStream(12 * 1024 * 1024).CopyToAsync(ms);
         _cropSourceUri = $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
         _cropInited = false;
         _cropOpen = true;
-        StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -588,16 +588,31 @@
         if (_cropOpen && !_cropInited && _cropSourceUri is not null)
         {
             _cropInited = true;
-            await JS.InvokeVoidAsync("kaimoAvatarCrop.init", _cropCanvas, _cropSourceUri, CropSize);
+            var source = _cropSourceUri;
+            var loaded = await TryInvokeJsAsync(JS, "kaimoAvatarCrop.init", _cropCanvas, source, CropSize);
+            // The browser cannot decode the image (e.g. HEIC, damaged file): there is nothing to crop.
+            // Skipped when the user has closed the dialog or chosen another image meanwhile.
+            if (!loaded && ReferenceEquals(source, _cropSourceUri))
+            {
+                VM.ReportError(Resources.Web_Admin_Photo_InvalidType);
+                CloseCrop();
+                StateHasChanged();
+            }
         }
     }
 
     private async Task ZoomCrop(double factor)
-        => await JS.InvokeVoidAsync("kaimoAvatarCrop.zoom", _cropCanvas, factor);
+        => await TryInvokeJsAsync(JS, "kaimoAvatarCrop.zoom", _cropCanvas, factor);
 
     private async Task ConfirmCrop()
     {
-        var dataUrl = await JS.InvokeAsync<string>("kaimoAvatarCrop.result", _cropCanvas);
+        var dataUrl = await TryInvokeJsAsync<string>(JS, "kaimoAvatarCrop.result", _cropCanvas);
+        if (dataUrl is null)
+        {
+            VM.ReportError(Resources.Web_Error_SaveFailed);
+            CloseCrop();
+            return;
+        }
         var comma = dataUrl.IndexOf(',');
         if (comma > 0)
         {
@@ -612,11 +627,10 @@
         _cropOpen = false;
         _cropInited = false;
         _cropSourceUri = null;
-        StateHasChanged();
     }
 
-    private void RemovePhoto() { VM.ClearEditPhoto(); StateHasChanged(); }
-    private void CancelEdit() { VM.CancelEdit(); StateHasChanged(); }
+    private void RemovePhoto() { VM.ClearEditPhoto(); }
+    private void CancelEdit() { VM.CancelEdit(); }
     private async Task ConfirmDeleteUser() { await VM.ConfirmDeleteUserAsync(); await OnChanged.InvokeAsync(); }
     private async Task DeleteAssignment(Guid id) { await VM.DeleteAssignmentAsync(id); StateHasChanged(); }
     private async Task StartAddAssignment()
@@ -625,9 +639,8 @@
         VM.NewAssignmentPrincipalId = VM.SelectedUser?.Id;
         VM.NewAssignmentScopeType = ScopeType.Department;
         await VM.LoadAssignmentFormDataAsync();
-        StateHasChanged();
     }
-    private async Task CreateAssignment() { await VM.CreateAssignmentAsync(); StateHasChanged(); }
+    private async Task CreateAssignment() { await VM.CreateAssignmentAsync(); }
     private IReadOnlyList<PrincipalPickerItem> ShareItems() =>
         VM.AllShares.Select(s => new PrincipalPickerItem(s.Id, s.Name, PrincipalKind.Share)).ToList();
     private static string DisplayName(string? name, string username) => string.IsNullOrWhiteSpace(name) ? username : name;

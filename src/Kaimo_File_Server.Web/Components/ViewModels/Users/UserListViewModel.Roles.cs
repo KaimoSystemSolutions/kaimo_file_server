@@ -190,37 +190,38 @@ public partial class UserListViewModel
 
     public async Task SaveRoleAsync()
     {
+        if (IsSaving) return;
         if (SelectedRole is null || _actorContext is null) return;
 
-        // Role definitions are GLOBAL objects: editing a role's bitmask changes it in every
-        // scope the role is assigned. Mutation therefore requires Global AssignRoles, and neither
-        // the resulting set nor a removed bit may exceed the actor's own global permissions;
-        // demoting the last admin role is refused (see RoleAssignmentService).
-        if (!await _mgmtAuth.HasGlobalPermissionAsync(_actorContext, ManagementPermission.AssignRoles))
-        {
-            ErrorMessage = Resources.Web_Error_NoPermission;
-            return;
-        }
-
-        if (!SelectedRole.IsSystemRole)
-        {
-            var stored = await _roleRepo.GetByIdAsync(SelectedRole.Id) ?? SelectedRole;
-            if (await _roleAssignments.AuthorizeRoleChangeAsync(_actorContext, stored, EditRolePermissions) is { } error)
-            {
-                ErrorMessage = error;
-                return;
-            }
-        }
-
-        if (!SelectedRole.IsSystemRole && string.IsNullOrWhiteSpace(EditRoleName))
-        {
-            ErrorMessage = Resources.Web_Role_NameRequired;
-            return;
-        }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            // Role definitions are GLOBAL objects: editing a role's bitmask changes it in every
+            // scope the role is assigned. Mutation therefore requires Global AssignRoles, and neither
+            // the resulting set nor a removed bit may exceed the actor's own global permissions;
+            // demoting the last admin role is refused (see RoleAssignmentService).
+            if (!await _mgmtAuth.HasGlobalPermissionAsync(_actorContext, ManagementPermission.AssignRoles))
+            {
+                ErrorMessage = Resources.Web_Error_NoPermission;
+                return;
+            }
+
+            if (!SelectedRole.IsSystemRole)
+            {
+                var stored = await _roleRepo.GetByIdAsync(SelectedRole.Id) ?? SelectedRole;
+                if (await _roleAssignments.AuthorizeRoleChangeAsync(_actorContext, stored, EditRolePermissions) is { } error)
+                {
+                    ErrorMessage = error;
+                    return;
+                }
+            }
+
+            if (!SelectedRole.IsSystemRole && string.IsNullOrWhiteSpace(EditRoleName))
+            {
+                ErrorMessage = Resources.Web_Role_NameRequired;
+                return;
+            }
+
             ErrorMessage = null;
 
             if (!SelectedRole.IsSystemRole)
@@ -254,6 +255,7 @@ public partial class UserListViewModel
 
     public void StartCreateRole()
     {
+        if (IsSaving) return;
         if (!CanManageRoles) { ErrorMessage = Resources.Web_Error_NoPermission; return; }
         CancelEdit();
         SelectedUser = null; SelectedGroup = null; SelectedRole = null;
@@ -264,17 +266,18 @@ public partial class UserListViewModel
 
     public async Task CreateRoleAsync()
     {
+        if (IsSaving) return;
         ErrorMessage = null;
         if (string.IsNullOrWhiteSpace(CreateRoleName)) { ErrorMessage = Resources.Web_Role_NameRequired; return; }
         if (_actorContext is null) return;
 
-        // Creating a (global) role definition requires Global AssignRoles.
-        if (!await _mgmtAuth.HasGlobalPermissionAsync(_actorContext, ManagementPermission.AssignRoles))
-        { ErrorMessage = Resources.Web_Error_NoPermission; return; }
-
+        IsSaving = true;
         try
         {
-            IsSaving = true;
+            // Creating a (global) role definition requires Global AssignRoles.
+            if (!await _mgmtAuth.HasGlobalPermissionAsync(_actorContext, ManagementPermission.AssignRoles))
+            { ErrorMessage = Resources.Web_Error_NoPermission; return; }
+
             var role = new Role(Guid.NewGuid(), CreateRoleName.Trim());
             await _roleRepo.CreateAsync(role);
             IsCreatingRole = false; CreateRoleName = "";

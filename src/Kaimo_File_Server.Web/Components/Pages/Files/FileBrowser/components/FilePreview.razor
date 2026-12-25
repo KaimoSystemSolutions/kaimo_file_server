@@ -186,8 +186,8 @@
         _previewKind = kind;
 
         var sw = Stopwatch.StartNew();
-        var urls = await JS.InvokeAsync<PreviewUrls>(
-            "filePreview.preparePreview", data, contentType, kind.ToString());
+        var urls = await TryInvokeJsAsync<PreviewUrls>(
+            JS, "filePreview.preparePreview", CancellationToken.None, data, contentType, kind.ToString()) ?? new PreviewUrls();
         sw.Stop();
 
         _downloadUrl = providerDownloadUrl ?? urls.DownloadUrl ?? "";
@@ -198,7 +198,7 @@
             _previewKind = PreviewKind.Unsupported;
 
         _previewLoading = false;
-        await _previewRef.FocusAsync();
+        await TryFocusAsync(_previewRef);
 
         StateHasChanged();
     }
@@ -224,8 +224,8 @@
         _previewLoading = true;
         StateHasChanged();
 
-        var urls = await JS.InvokeAsync<PreviewUrls>(
-            "filePreview.preparePreview", data, contentType, kind.ToString());
+        var urls = await TryInvokeJsAsync<PreviewUrls>(
+            JS, "filePreview.preparePreview", CancellationToken.None, data, contentType, kind.ToString()) ?? new PreviewUrls();
 
         _downloadUrl = urls.DownloadUrl ?? "";
         _displayUrl = urls.DisplayUrl ?? "";
@@ -240,11 +240,11 @@
     private async Task RevokeUrlsAsync()
     {
         if (!string.IsNullOrEmpty(_displayUrl))
-            await JS.InvokeVoidAsync("filePreview.revokeBlob", _displayUrl);
+            await TryInvokeJsAsync(JS, "filePreview.revokeBlob", _displayUrl);
 
         // Display and download URLs are the same blob for media/pdf — avoid a double revoke.
         if (!string.IsNullOrEmpty(_downloadUrl) && _downloadUrl != _displayUrl)
-            await JS.InvokeVoidAsync("filePreview.revokeBlob", _downloadUrl);
+            await TryInvokeJsAsync(JS, "filePreview.revokeBlob", _downloadUrl);
     }
 
     private sealed record PreviewUrls

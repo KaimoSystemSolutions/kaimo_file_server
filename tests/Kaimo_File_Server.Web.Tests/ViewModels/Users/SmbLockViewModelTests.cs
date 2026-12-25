@@ -146,6 +146,65 @@ public sealed class SmbLockViewModelTests : DatabaseTestBase
         Assert.Null((await ReloadAnnaAsync()).SmbUnlockRequestedAtUtc);
     }
 
+    /// <summary>The unlock finishes for the user it was clicked for, but the panel shows another one by then.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Unlock_WhileAnotherUserIsSelected_LeavesThePanelOfTheOtherAlone(bool allowed)
+    {
+        var bert = await SeedLockedBertAsync();
+        var vm = Create();
+        await vm.LoadAsync(_anna);
+        var permission = PendingPermissionFor(_anna);
+
+        var unlock = vm.UnlockAsync();
+        await vm.LoadAsync(bert);
+        permission.SetResult(allowed);
+        await unlock;
+
+        Assert.Equal(allowed ? Now : (DateTime?)null, (await ReloadAnnaAsync()).SmbUnlockRequestedAtUtc);
+        Assert.Null((await _users.GetByIdAsync(bert.Id))!.SmbUnlockRequestedAtUtc);
+        Assert.Equal(Now.AddMinutes(13), vm.LockedUntilUtc);
+        Assert.True(vm.CanUnlock);
+        Assert.False(vm.UnlockRequested);
+        Assert.Null(vm.ErrorMessage);
+        Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
+    public async Task Load_FinishingAfterTheNextOne_DoesNotReplaceItsState()
+    {
+        var bert = await SeedLockedBertAsync();
+        var vm = Create();
+        var permission = PendingPermissionFor(_anna);
+
+        var first = vm.LoadAsync(_anna);
+        await vm.LoadAsync(bert);
+        permission.SetResult(false);
+        await first;
+
+        Assert.True(vm.CanUnlock);
+        Assert.Equal(Now.AddMinutes(13), vm.LockedUntilUtc);
+    }
+
+    private async Task<User> SeedLockedBertAsync()
+    {
+        var bert = new User(Guid.NewGuid(), "Bert", "bert", "pw", "nt");
+        await using var db = NewContext();
+        db.Users.Add(bert);
+        await db.SaveChangesAsync();
+        await LockAsync(SecurityChannel.Smb, Now.AddMinutes(-2), Now.AddMinutes(13), user: "bert");
+        return bert;
+    }
+
+    private TaskCompletionSource<bool> PendingPermissionFor(User user)
+    {
+        var permission = new TaskCompletionSource<bool>();
+        _mgmtAuth.Setup(m => m.CanManageUserAsync(It.IsAny<UserContext>(), user.Id, ManagementPermission.EnableDisableUsers))
+            .Returns(permission.Task);
+        return permission;
+    }
+
     [Fact]
     public async Task WithoutPermission_OrForTheOwnAccount_NoUnlockIsOffered()
     {

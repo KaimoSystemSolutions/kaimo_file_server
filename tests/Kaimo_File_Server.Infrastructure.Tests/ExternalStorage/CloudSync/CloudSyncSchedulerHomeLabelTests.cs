@@ -36,7 +36,7 @@ public sealed class CloudSyncSchedulerHomeLabelTests
             LocalPath = localPath,
             RemotePath = "/remote",
             Mode = SyncMode.Push,
-            DisplayName = displayName,
+            DisplayName = displayName ?? string.Empty,
             RunAsUserId = _actor.User.Id,
             Schedule = new CloudSyncSchedule
             {

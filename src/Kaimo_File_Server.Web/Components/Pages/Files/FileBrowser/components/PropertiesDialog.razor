@@ -193,7 +193,7 @@
     {
         if (!_show || _resizeObserved) return;
         _resizeObserved = true;
-        await JS.InvokeVoidAsync("kaimoSmoothResize.observe", _dialogRef);
+        await TryInvokeJsAsync(JS, "kaimoSmoothResize.observe", _dialogRef);
     }
 
     private bool _show;
@@ -323,7 +323,7 @@
         StateHasChanged();
     }
 
-    public void Close()
+    private void Close()
     {
         _show = false;
         _targets = new();
@@ -331,7 +331,6 @@
         _mount = null;
         _virtualShareId = null;
         _resizeObserved = false;
-        StateHasChanged();
     }
 
     private async Task OnMountGrantsSaved()
