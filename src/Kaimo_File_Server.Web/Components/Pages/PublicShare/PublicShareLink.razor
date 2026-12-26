@@ -155,7 +155,7 @@ else if (_state == State.Upload)
                     {
                         <li class="public-upload-item public-upload-item--@item.Tone">
                             <span class="public-upload-name" title="@item.Name">@item.Name</span>
-                            <span class="public-upload-state">@item.StateText</span>
+                            <span class="public-upload-state">@(item.Tone == "running" ? ProgressText(item) : item.StateText)</span>
                             @if (item.Tone == "running")
                             {
                                 <span class="public-upload-bar"><span style="width: @(item.Percent)%"></span></span>
@@ -185,9 +185,13 @@ else if (_state == State.Upload)
     private sealed class UploadItem(string name)
     {
         public string Name { get; } = name;
-        public int Percent { get; set; }
+        public int Sent { get; set; }       // percent the browser has sent
+        public int Received { get; set; }   // percent the server has read
+        // Once all is sent, only the server's count still moves: a proxy may hold the file, or the link's rate limit slow it down.
+        public int Percent => Sent < 100 ? Math.Max(Sent, Received) : Received;
         public string Tone { get; set; } = "queued";   // queued / running / done / error
         public string StateText { get; set; } = "";
+        public bool RenderPending { get; set; }
     }
 
     private const string PublicUploadInputId = "public-upload-input";
@@ -202,6 +206,7 @@ else if (_state == State.Upload)
 
     private readonly List<UploadItem> _uploads = new();
     private CancellationTokenSource? _uploadCts;
+    private (int Index, UploadItem Item)? _sending;
     private bool _busy;
     private long _maxFileSize;
     private State _state = State.Loading;
@@ -447,6 +452,40 @@ else if (_state == State.Upload)
     public Task OnUploadSelectionTooLarge()
         => ShowUploadErrorAsync(T("Web_Upload_SelectionTooLarge", "The selection is too large (too many files or too long paths). Please upload it in smaller parts."));
 
+    /// <summary>
+    /// How much of a file the browser has sent. The server's own count is not enough: a reverse proxy may
+    /// hold the file back until it is complete, so the server would see nothing and then everything at once.
+    /// </summary>
+    [JSInvokable]
+    public void OnFileSent(int index, int percent)
+    {
+        if (_sending is { } sending && sending.Index == index && sending.Item is { Tone: "running" } item)
+        {
+            if (percent <= item.Sent) return;
+            item.Sent = Math.Min(percent, 100);
+            RenderProgress(item);
+        }
+    }
+
+    // Writing a large file to disk goes on for seconds after its last byte arrived.
+    private static string ProgressText(UploadItem item)
+        => item.Received == 100 ? T("Web_PublicUpload_Saving", "Saving...")
+            : item.Sent == 100 ? string.Format(T("Web_PublicUpload_Transferring", "Transferring... {0} %"), item.Received)
+            : $"{item.Percent} %";
+
+    // At most every 200 ms, but the latest state always gets shown: the next change may be minutes away.
+    private void RenderProgress(UploadItem item)
+    {
+        if (item.RenderPending) return;
+        item.RenderPending = true;
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(200);
+            item.RenderPending = false;
+            StateHasChanged();
+        });
+    }
+
     private Task ShowUploadErrorAsync(string message)
         => InvokeAsync(() =>
         {
@@ -523,20 +562,23 @@ else if (_state == State.Upload)
                 }
 
                 item.Tone = "running";
-                item.StateText = "0 %";
+                _sending = (index, item);
                 StateHasChanged();
 
                 // The reserved size becomes the stream's hard cap (see PublicUploadService).
-                var lastRender = DateTime.UtcNow;
                 var result = await Uploads.UploadAsync(_link!, file.Name, file.Size,
                     max => new ProgressStream(new HttpUploadStream(UploadTickets, file.Size,
-                        ticket => SendFileAsync(inputId, index, file, ticket), () => file.OpenReadStream(max, ct)), file.Size, (read, total) =>
+                        ticket => SendFileAsync(inputId, index, file, ticket), () =>
+                        {
+                            item.Sent = 0;   // what the refused request had sent does not count
+                            RenderProgress(item);
+                            return file.OpenReadStream(max, ct);
+                        }), file.Size, (read, total) =>
                     {
-                        item.Percent = total > 0 ? (int)(read * 100 / total) : 100;
-                        item.StateText = $"{item.Percent} %";
-                        if ((DateTime.UtcNow - lastRender).TotalMilliseconds < 400) return;
-                        lastRender = DateTime.UtcNow;
-                        _ = InvokeAsync(StateHasChanged);
+                        var percent = total > 0 ? (int)(read * 100 / total) : 100;
+                        if (percent == item.Received) return;
+                        item.Received = percent;
+                        RenderProgress(item);
                     }),
                     ct,
                     dir,
@@ -561,6 +603,7 @@ else if (_state == State.Upload)
         {
             _uploadCts?.Dispose();
             _uploadCts = null;
+            _sending = null;
             await RememberUploadsAsync(linkId, unsaved);
         }
     }
@@ -569,12 +612,11 @@ else if (_state == State.Upload)
     // transfer takes as long as the connection needs.
     private Task SendFileAsync(string inputId, int index, IBrowserFile file, string ticket)
         => InvokeAsync(() => TryInvokeJsAsync(JS, "kaimoUpload.sendFile", CancellationToken.None,
-            inputId, index, file.Name, file.Size, ticket));
+            inputId, index, file.Name, file.Size, ticket, _dotNetRef ??= DotNetObjectReference.Create(this)));
 
     private void SetResult(UploadItem item, PublicUploadStatus status, string? storedName = null)
     {
         item.Tone = status == PublicUploadStatus.Uploaded ? "done" : "error";
-        if (status == PublicUploadStatus.Uploaded) item.Percent = 100;
         item.StateText = status switch
         {
             PublicUploadStatus.Uploaded when storedName is not null && storedName != item.Name

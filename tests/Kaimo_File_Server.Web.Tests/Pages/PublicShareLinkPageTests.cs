@@ -8,6 +8,7 @@ using Kaimo_File_Server.Web.Components.ViewModels;
 using Kaimo_File_Server.Web.Services.Security;
 using Kaimo_File_Server.Web.Services.ShareLinks;
 using Kaimo_File_Server.Web.Services.Ui;
+using Kaimo_File_Server.Web.Services.Uploads;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +50,7 @@ public sealed class PublicShareLinkPageTests : IDisposable
         _ctx.Services.AddSingleton(_f.Shares.Object);
         _ctx.Services.AddSingleton(_folderBrowser = _f.CreateViewModel());
         _ctx.Services.AddSingleton(_toasts);
-        _ctx.Services.AddSingleton(new Kaimo_File_Server.Web.Services.Uploads.HttpUploadTicketStore());
+        _ctx.Services.AddSingleton(new HttpUploadTicketStore());
         _ctx.Services.AddTransient(_ => _browser.OpenTab());
 
         _f.FileService.Setup(s => s.ToAbsolutePath(It.IsAny<string>())).Returns<string>(p => Path.Combine(_disk, p));
@@ -287,6 +288,121 @@ public sealed class PublicShareLinkPageTests : IDisposable
         Assert.Equal("hello", stored["projects/secret/b.txt"]);
         Assert.Equal([(0, "a.txt", 5L), (1, "b.txt", 5L)], _ctx.JSInterop.Invocations["kaimoUpload.sendFile"]
             .Select(i => ((int)i.Arguments[1]!, (string)i.Arguments[2]!, (long)i.Arguments[3]!)));
+    }
+
+    private static (string Text, string Bar) Progress(IRenderedComponent<PublicShareLink> cut)
+        => (cut.Find(".public-upload-item--running .public-upload-state").TextContent,
+            cut.Find(".public-upload-bar > span").GetAttribute("style")!);
+
+    /// <summary>A reverse proxy may pass the file on only once it holds all of it: until then only the browser knows the progress.</summary>
+    [Fact]
+    public async Task FileHeldBackByAProxy_ShowsWhatTheBrowserHasSent()
+    {
+        MakeUploadLink(named: false);
+        var request = _ctx.JSInterop.SetupVoid("kaimoUpload.sendFile", _ => true);
+        _f.FileService.Setup(s => s.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .Returns<string, Stream, UserContext, CancellationToken>((_, data, _, ct) => data.CopyToAsync(Stream.Null, ct));
+        var cut = Render();
+        var upload = Task.Run(() => Upload(cut, "a.txt"));   // returns only when the upload is done
+        cut.WaitForAssertion(() => Assert.Single(_ctx.JSInterop.Invocations["kaimoUpload.sendFile"]));
+
+        await cut.InvokeAsync(() => cut.Instance.OnFileSent(0, 40));
+        cut.WaitForAssertion(() => Assert.Equal(("40 %", "width: 40%"), Progress(cut)));
+
+        await cut.InvokeAsync(() => cut.Instance.OnFileSent(1, 90));   // not the file being sent
+        await cut.InvokeAsync(() => cut.Instance.OnFileSent(0, 30));   // never backwards
+        Assert.Equal(("40 %", "width: 40%"), Progress(cut));
+
+        await cut.InvokeAsync(() => cut.Instance.OnFileSent(0, 100));   // the server has read nothing yet
+        cut.WaitForAssertion(() => Assert.Equal(("Transferring... 0 %", "width: 0%"), Progress(cut)));
+
+        request.SetVoidResult();
+        await upload;
+        Assert.Equal(["a.txt"], ListedUploads(cut));
+    }
+
+    /// <summary>Writing a large file to disk takes seconds after its last byte arrived; the bar used to stop short of the end.</summary>
+    [Fact]
+    public async Task ReceivedFile_ShowsThatItIsBeingSaved()
+    {
+        MakeUploadLink(named: false);
+        var flushed = new TaskCompletionSource();
+        _f.FileService.Setup(s => s.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .Returns<string, Stream, UserContext, CancellationToken>(async (_, data, _, ct) =>
+            {
+                await data.CopyToAsync(Stream.Null, ct);
+                await flushed.Task;
+            });
+        var cut = Render();
+
+        var upload = Task.Run(() => Upload(cut, "a.txt"));
+
+        cut.WaitForAssertion(() => Assert.Equal(("Saving...", "width: 100%"), Progress(cut)));
+        flushed.SetResult();
+        await upload;
+        Assert.Equal(["a.txt"], ListedUploads(cut));
+    }
+
+    /// <summary>A rate-limited link reads for minutes what a proxy took from the browser in seconds.</summary>
+    [Fact]
+    public async Task FileSentButNotYetRead_ShowsWhatTheServerHasRead()
+    {
+        MakeUploadLink(named: false);
+        _ctx.JSInterop.SetupVoid("kaimoUpload.sendFile", _ => true);
+        var (rest, flushed) = (new TaskCompletionSource(), new TaskCompletionSource());
+        _f.FileService.Setup(s => s.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .Returns<string, Stream, UserContext, CancellationToken>(async (_, data, _, ct) =>
+            {
+                await data.ReadExactlyAsync(new byte[2], ct);
+                await rest.Task;
+                await data.CopyToAsync(Stream.Null, ct);
+                await flushed.Task;
+            });
+        var cut = Render();
+        var upload = Task.Run(() => Upload(cut, "a.txt"));
+        cut.WaitForAssertion(() => Assert.Single(_ctx.JSInterop.Invocations["kaimoUpload.sendFile"]));
+
+        await cut.InvokeAsync(() => cut.Instance.OnFileSent(0, 100));
+        var ticket = (string)_ctx.JSInterop.Invocations["kaimoUpload.sendFile"].Single().Arguments[4]!;
+        Assert.True(_ctx.Services.GetRequiredService<HttpUploadTicketStore>().TryConsume(ticket, out var stream));
+        var request = stream!.ReceiveAsync(new MemoryStream("hello"u8.ToArray()));
+
+        cut.WaitForAssertion(() => Assert.Equal(("Transferring... 40 %", "width: 40%"), Progress(cut)));
+        rest.SetResult();
+        cut.WaitForAssertion(() => Assert.Equal(("Saving...", "width: 100%"), Progress(cut)));
+
+        flushed.SetResult();
+        await upload;
+        Assert.True(await request);
+        Assert.Equal(["a.txt"], ListedUploads(cut));
+    }
+
+    /// <summary>The circuit starts the file over, so what the refused request had sent must be gone from the page at once.</summary>
+    [Fact]
+    public async Task RefusedRequest_StartsTheProgressOver()
+    {
+        MakeUploadLink(named: false);
+        var request = _ctx.JSInterop.SetupVoid("kaimoUpload.sendFile", _ => true);
+        var opened = new TaskCompletionSource();
+        _f.FileService.Setup(s => s.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .Returns<string, Stream, UserContext, CancellationToken>(async (_, data, _, ct) =>
+            {
+                _ = await data.ReadAsync(Memory<byte>.Empty, ct);   // opens the source, reads nothing
+                await opened.Task;
+                await data.CopyToAsync(Stream.Null, ct);
+            });
+        var cut = Render();
+        var upload = Task.Run(() => Upload(cut, "a.txt"));
+        cut.WaitForAssertion(() => Assert.Single(_ctx.JSInterop.Invocations["kaimoUpload.sendFile"]));
+        await cut.InvokeAsync(() => cut.Instance.OnFileSent(0, 60));
+        cut.WaitForAssertion(() => Assert.Equal(("60 %", "width: 60%"), Progress(cut)));
+
+        request.SetVoidResult();
+
+        cut.WaitForAssertion(() => Assert.Equal(("0 %", "width: 0%"), Progress(cut)));
+        opened.SetResult();
+        await upload;
+        Assert.Equal(["a.txt"], ListedUploads(cut));
     }
 
     // ---- Photos and videos (phones) ----

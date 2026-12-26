@@ -391,7 +391,33 @@ with `0` (static configuration, here for an entrypoint named `websecure`):
 **nginx** additionally needs the WebSocket
 upgrade headers, a raised `client_max_body_size` (the largest upload you allow, e.g.
 `31g` for the 30 GiB maximum of upload links) and `proxy_request_buffering off`.
-With a lower limit upload links still work, but much slower.
+With a lower limit upload links still work, but much slower. If the proxy offers HTTP/2,
+also set `client_body_buffer_size 4m`: without request buffering nginx otherwise accepts
+only 64 KB per round trip, about 3 MB/s at 20 ms latency.
+
+**Nginx Proxy Manager** passes the `Host` and `X-Forwarded-*` headers by itself.
+Create a proxy host with these settings, and list the fixed address of its container
+in `ForwardedHeaders__KnownProxies__0`:
+
+- **Details:** scheme `http`, forward hostname `web`, port `8080` (both containers in
+  the same Docker network), **Websockets Support** switched on.
+- **SSL:** a certificate for the domain, **Force SSL** switched on.
+- **Advanced:**
+
+  ```nginx
+  client_max_body_size 31g;
+  proxy_request_buffering off;
+  client_body_buffer_size 4m;
+  ```
+
+Without the first two lines under **Advanced** its defaults apply (the third one matters
+with **HTTP/2 Support**, see nginx above):
+
+- Request bodies over 2000 MB are refused. Upload links then fall back to the slower
+  transfer over the page's own connection.
+- Every other upload request is first stored completely in the proxy container and only
+  then passed on. It takes longer, needs free space for the whole file there, and the
+  rate limit of an upload link no longer slows down the visitor's connection.
 
 Checklist for every proxy (details in
 [Behind a reverse proxy](#-behind-a-reverse-proxy) and

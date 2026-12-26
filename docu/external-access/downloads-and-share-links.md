@@ -129,7 +129,10 @@ Upload links implement a drop box (`src/Kaimo_File_Server.Web/Services/ShareLink
    did all the checks above. If the request does not arrive, for example because a proxy limits the
    body size, the file is read over the circuit (`InputFile`) instead, which is several times slower.
    Either way the upload streams with the claimed size as a hard cap and the
-   link's rate limit applied.
+   link's rate limit applied. The progress shown is the higher of what the browser reports as sent and
+   what the server has read, because a buffering proxy passes the file on only once it is complete.
+   Once the browser has sent everything, the page shows how much the server has read ("Transferring"),
+   then "Saving" until the file is stored.
 5. The target name is the first free `name (n).ext`; existing files are never overwritten.
 6. `IFileService.WriteFileAsync` writes under the creator's identity (ACL check, versioning, change
    log). The storage layer publishes only complete files.

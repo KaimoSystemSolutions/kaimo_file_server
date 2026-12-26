@@ -18286,6 +18286,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Saving....
+        /// </summary>
+        public static string Web_PublicUpload_Saving {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Saving", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} space left.
         /// </summary>
         public static string Web_PublicUpload_SpaceLeft {
@@ -18318,6 +18327,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_PublicUpload_TooManyFiles {
             get {
                 return ResourceManager.GetString("Web_PublicUpload_TooManyFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Transferring... {0} %.
+        /// </summary>
+        public static string Web_PublicUpload_Transferring {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Transferring", resourceCulture);
             }
         }
         

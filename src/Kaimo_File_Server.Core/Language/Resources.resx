@@ -5047,6 +5047,9 @@ Files checked: {1} ({2} of {3})</value>
   <data name="Web_PublicUpload_FilesLeft" xml:space="preserve">
     <value>{0} more file(s) allowed</value>
   </data>
+  <data name="Web_PublicUpload_Saving" xml:space="preserve">
+    <value>Saving...</value>
+  </data>
   <data name="Web_PublicUpload_SpaceLeft" xml:space="preserve">
     <value>{0} space left</value>
   </data>
@@ -5064,6 +5067,9 @@ Files checked: {1} ({2} of {3})</value>
   </data>
   <data name="Web_PublicUpload_InvalidName" xml:space="preserve">
     <value>Invalid file name</value>
+  </data>
+  <data name="Web_PublicUpload_Transferring" xml:space="preserve">
+    <value>Transferring... {0} %</value>
   </data>
   <data name="Web_PublicUpload_TypeNotAllowed" xml:space="preserve">
     <value>File type not allowed</value>

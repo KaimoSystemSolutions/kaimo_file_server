@@ -204,27 +204,30 @@ window.kaimoUpload = (() => {
         });
     }
 
-    let sending: AbortController | null = null;
+    let sending: XMLHttpRequest | null = null;
 
     // Posts one selected file of an InputFile as a plain HTTP request (HttpUploadStream). Ends with
     // the request, whatever its outcome: .NET knows whether the ticket arrived and otherwise reads
-    // the file over the circuit.
-    async function sendFile(inputId: string, index: number, name: string, size: number, ticket: string) {
+    // the file over the circuit. XMLHttpRequest, because fetch does not report upload progress.
+    async function sendFile(inputId: string, index: number, name: string, size: number, ticket: string, dotNetRef: DotNetObjectReference) {
         const file = (document.getElementById(inputId) as HTMLInputElement | null)?.files?.[index];
         if (!file || file.name !== name || file.size !== size) return;
-        sending = new AbortController();
-        try {
-            await fetch('/api/public/upload', {
-                method: 'POST',
-                credentials: 'same-origin',
-                cache: 'no-store',
-                headers: { 'Content-Type': 'application/octet-stream', 'X-Upload-Ticket': ticket },
-                body: file,
-                signal: sending.signal,
-            });
-        } catch {
-            // Refused, cancelled or connection lost.
-        }
+        const request = sending = new XMLHttpRequest();
+        let reported = 0;
+        request.upload.onprogress = e => {
+            const percent = Math.floor(e.loaded * 100 / (e.total || 1));
+            if (percent <= reported) return;
+            reported = percent;
+            dotNetRef.invokeMethodAsync('OnFileSent', index, percent).catch(() => { /* page closed */ });
+        };
+        await new Promise<void>(resolve => {
+            // Also when refused, cancelled or the connection is lost.
+            request.onloadend = () => resolve();
+            request.open('POST', '/api/public/upload');
+            request.setRequestHeader('Content-Type', 'application/octet-stream');
+            request.setRequestHeader('X-Upload-Ticket', ticket);
+            request.send(file);
+        });
     }
 
     // Stops the running request also while a proxy still holds it back from the server.

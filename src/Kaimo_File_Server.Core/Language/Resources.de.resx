@@ -5047,6 +5047,9 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   <data name="Web_PublicUpload_FilesLeft" xml:space="preserve">
     <value>Noch {0} Datei(en) erlaubt</value>
   </data>
+  <data name="Web_PublicUpload_Saving" xml:space="preserve">
+    <value>Wird gespeichert...</value>
+  </data>
   <data name="Web_PublicUpload_SpaceLeft" xml:space="preserve">
     <value>Noch {0} frei</value>
   </data>
@@ -5064,6 +5067,9 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   </data>
   <data name="Web_PublicUpload_InvalidName" xml:space="preserve">
     <value>Ungültiger Dateiname</value>
+  </data>
+  <data name="Web_PublicUpload_Transferring" xml:space="preserve">
+    <value>Wird übertragen... {0} %</value>
   </data>
   <data name="Web_PublicUpload_TypeNotAllowed" xml:space="preserve">
     <value>Dateityp nicht erlaubt</value>
