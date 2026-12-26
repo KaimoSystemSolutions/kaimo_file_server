@@ -220,6 +220,24 @@ public class FileHelper
     public static string GetContentType(string fileName)
         => ContentTypeMap.GetValueOrDefault(getExt(fileName), "application/octet-stream");
 
+    /// <summary>
+    /// The <c>accept</c> value of a photo/video picker: all media, or only the media types among
+    /// <paramref name="allowedExtensions"/>. Null when these contain none. Any non-media entry
+    /// would make phones open the general file dialog instead of their photo library.
+    /// </summary>
+    public static string? GetMediaAccept(IReadOnlyCollection<string> allowedExtensions)
+    {
+        if (allowedExtensions.Count == 0) return "image/*,video/*";
+
+        // HEIC/HEIF (phone cameras) stay out of ContentTypeMap: browsers cannot preview them.
+        var types = allowedExtensions
+            .Select(e => e is ".heic" or ".heif" ? $"image/{e[1..]}" : GetContentType(e))
+            .Where(t => t.StartsWith("image/") || t.StartsWith("video/"))
+            .Distinct()
+            .ToList();
+        return types.Count > 0 ? string.Join(",", types) : null;
+    }
+
 
     public static bool IsArchive(string fileName)
         => ArchiveFileEndings.Contains(getExt(fileName));

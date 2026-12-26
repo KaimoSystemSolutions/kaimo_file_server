@@ -2790,6 +2790,9 @@
   <data name="Web_Upload_FilesCount" xml:space="preserve">
     <value>{0} Dateien</value>
   </data>
+  <data name="Web_PublicUpload_ChoosePhotos" xml:space="preserve">
+    <value>Fotos und Videos</value>
+  </data>
   <data name="Web_PublicUpload_ChooseFolder" xml:space="preserve">
     <value>Ordner hochladen</value>
   </data>

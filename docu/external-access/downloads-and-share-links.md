@@ -151,6 +151,10 @@ name first, and their files go into `{link folder}/{name}`:
   second tab uses the same folder. Someone who lost the cookie enters the same name again.
 - The upload service refuses files without a claimed folder (`NameRequired`).
 
+Touch devices also show a "Photos and videos" button. It is a second file input that accepts only
+media (narrowed to `AllowedExtensions`, hidden if these contain no media type), because phones offer
+their photo library only for such an input.
+
 Visitors never see the folder's existing content. Each accepted upload is logged and can raise the
 `sharelink.upload_received` notification.
 

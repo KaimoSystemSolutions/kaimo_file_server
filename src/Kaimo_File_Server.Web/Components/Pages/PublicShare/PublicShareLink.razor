@@ -111,11 +111,22 @@ else if (_state == State.Upload)
             }
 
             <label class="public-upload-drop @(_busy ? "public-upload-drop--busy" : "")">
-                <InputFile multiple id="@PublicUploadInputId" class="public-upload-input" disabled="@_busy" OnChange="OnFilesSelected"
+                <InputFile multiple id="@PublicUploadInputId" class="public-upload-input" disabled="@_busy" OnChange="e => OnFilesSelected(e, PublicUploadInputId)"
                            accept="@(_link.AllowedExtensionList.Count > 0 ? string.Join(",", _link.AllowedExtensionList) : null)" />
                 @Assets.SVG("upload.svg", new SvgOptions(Width: 22, Height: 22, Color: "var(--accent)"))
                 <span>@(_busy ? T("Web_PublicUpload_Busy", "Uploading...") : T("Web_PublicUpload_Drop", "Drop files here or click to choose"))</span>
             </label>
+            @* Touch devices only: phones offer their photo library just for inputs that accept nothing but media.
+               A native input, because iOS ignores a file dialog opened from the circuit. *@
+            @if (FileHelper.GetMediaAccept(_link.AllowedExtensionList) is { } mediaAccept)
+            {
+                <label class="btn-secondary public-upload-photos">
+                    <InputFile multiple id="@PublicPhotoInputId" disabled="@_busy" accept="@mediaAccept"
+                               OnChange="e => OnFilesSelected(e, PublicPhotoInputId)" />
+                    @Assets.SVG("file_image.svg", new SvgOptions(Width: 16, Height: 16))
+                    <span>@T("Web_PublicUpload_ChoosePhotos", "Photos and videos")</span>
+                </label>
+            }
             <button type="button" class="btn-secondary public-upload-folder" disabled="@_busy" @onclick="ChooseFolderAsync">
                 @Assets.SVG("folder.svg", new SvgOptions(Width: 16, Height: 16, Color: "var(--folder-stroke)", Fill: "var(--folder-fill)"))
                 <span>@T("Web_PublicUpload_ChooseFolder", "Upload a folder")</span>
@@ -180,6 +191,7 @@ else if (_state == State.Upload)
     }
 
     private const string PublicUploadInputId = "public-upload-input";
+    private const string PublicPhotoInputId = "public-upload-photos";
 
     // Folder of each file of the next selection, registered by fileUpload.js right before it
     // hands the files to the InputFile (same order as the files).
@@ -442,7 +454,7 @@ else if (_state == State.Upload)
             StateHasChanged();
         });
 
-    private async Task OnFilesSelected(InputFileChangeEventArgs e)
+    private async Task OnFilesSelected(InputFileChangeEventArgs e, string inputId)
     {
         // Always take the registered folders so they can never leak into a later selection.
         var pending = Interlocked.Exchange(ref _pendingUploadPaths, null);
@@ -450,11 +462,11 @@ else if (_state == State.Upload)
 
         // Set before the first await, so a second selection during the link check starts no other batch.
         _busy = true;
-        try { await UploadSelectionAsync(e, pending); }
+        try { await UploadSelectionAsync(e, pending, inputId); }
         finally { _busy = false; }
     }
 
-    private async Task UploadSelectionAsync(InputFileChangeEventArgs e, PendingUploadPaths? pending)
+    private async Task UploadSelectionAsync(InputFileChangeEventArgs e, PendingUploadPaths? pending, string inputId)
     {
         // The link may have been used up, disabled or expired since the page opened.
         if (await CheckLinkAsync() is { } denied)
@@ -518,7 +530,7 @@ else if (_state == State.Upload)
                 var lastRender = DateTime.UtcNow;
                 var result = await Uploads.UploadAsync(_link!, file.Name, file.Size,
                     max => new ProgressStream(new HttpUploadStream(UploadTickets, file.Size,
-                        ticket => SendFileAsync(index, file, ticket), () => file.OpenReadStream(max, ct)), file.Size, (read, total) =>
+                        ticket => SendFileAsync(inputId, index, file, ticket), () => file.OpenReadStream(max, ct)), file.Size, (read, total) =>
                     {
                         item.Percent = total > 0 ? (int)(read * 100 / total) : 100;
                         item.StateText = $"{item.Percent} %";
@@ -555,9 +567,9 @@ else if (_state == State.Upload)
 
     // Has the browser post a file of the current selection; ends with that request. No timeout: the
     // transfer takes as long as the connection needs.
-    private Task SendFileAsync(int index, IBrowserFile file, string ticket)
+    private Task SendFileAsync(string inputId, int index, IBrowserFile file, string ticket)
         => InvokeAsync(() => TryInvokeJsAsync(JS, "kaimoUpload.sendFile", CancellationToken.None,
-            PublicUploadInputId, index, file.Name, file.Size, ticket));
+            inputId, index, file.Name, file.Size, ticket));
 
     private void SetResult(UploadItem item, PublicUploadStatus status, string? storedName = null)
     {

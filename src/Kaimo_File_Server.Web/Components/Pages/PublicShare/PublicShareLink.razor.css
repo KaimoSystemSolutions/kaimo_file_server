@@ -96,7 +96,8 @@
 }
 
 /* The native file input covers the whole zone, so clicking and dropping files both work. */
-.public-upload-drop ::deep input[type="file"] {
+.public-upload-drop ::deep input[type="file"],
+.public-upload-photos ::deep input[type="file"] {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -110,6 +111,35 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
+}
+
+/* A mouse user picks photos through the drop zone like any other file. */
+.public-upload-photos {
+    display: none;
+    position: relative;
+    align-items: center;
+    gap: 7px;
+}
+
+.public-upload-photos:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.public-upload-photos:has(:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+    .public-upload-photos {
+        display: inline-flex;
+    }
+
+    .public-upload-photos,
+    .public-upload-folder {
+        min-height: 44px;
+    }
 }
 
 .public-upload-limits {

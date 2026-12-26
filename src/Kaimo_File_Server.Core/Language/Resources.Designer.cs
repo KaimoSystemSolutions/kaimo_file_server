@@ -18124,6 +18124,15 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Photos and videos.
+        /// </summary>
+        public static string Web_PublicUpload_ChoosePhotos {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_ChoosePhotos", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Uploaded.
         /// </summary>
         public static string Web_PublicUpload_Done {

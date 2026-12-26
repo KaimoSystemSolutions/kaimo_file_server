@@ -186,7 +186,7 @@ public sealed class PublicShareLinkPageTests : IDisposable
 
         EnterName(cut, "Fritz");
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[type=file]")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("#public-upload-input")));
         Assert.Contains("Fritz", cut.Markup);
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("hello", "a.txt"));
         cut.WaitForAssertion(() => _f.FileService.Verify(s => s.WriteFileAsync(
@@ -289,6 +289,38 @@ public sealed class PublicShareLinkPageTests : IDisposable
             .Select(i => ((int)i.Arguments[1]!, (string)i.Arguments[2]!, (long)i.Arguments[3]!)));
     }
 
+    // ---- Photos and videos (phones) ----
+
+    /// <summary>Phones offer their photo library only for an input that accepts nothing but media.</summary>
+    [Theory]
+    [InlineData(null, "image/*,video/*")]
+    [InlineData(".pdf,.jpg", "image/jpeg")]
+    [InlineData(".pdf", null)]
+    public void PhotoInput_AcceptsOnlyTheMediaTheLinkAllows(string? allowed, string? accept)
+    {
+        MakeUploadLink();
+        _f.Link.AllowedExtensions = allowed;
+
+        var cut = Render();
+
+        Assert.Equal(accept, cut.FindAll("#public-upload-photos").SingleOrDefault()?.GetAttribute("accept"));
+    }
+
+    [Fact]
+    public void PickedPhoto_IsPostedFromThePhotoInput()
+    {
+        MakeUploadLink(named: false);
+        // The browser is asked for the file only once the storage reads it.
+        _f.FileService.Setup(s => s.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .Returns<string, Stream, UserContext, CancellationToken>((_, data, _, ct) => data.CopyToAsync(Stream.Null, ct));
+        var cut = Render();
+
+        cut.FindComponents<InputFile>()[1].UploadFiles(InputFileContent.CreateFromText("hello", "a.jpg"));
+
+        cut.WaitForAssertion(() => Assert.Equal(["a.jpg"], ListedUploads(cut)));
+        Assert.Equal("public-upload-photos", Assert.Single(_ctx.JSInterop.Invocations["kaimoUpload.sendFile"]).Arguments[0]);
+    }
+
     // ---- Earlier uploads ----
 
     private static string[] ListedUploads(IRenderedComponent<PublicShareLink> cut)
@@ -306,7 +338,7 @@ public sealed class PublicShareLinkPageTests : IDisposable
         MakeUploadLink(named);
         var cut = Render();
         if (named) EnterName(cut, "Fritz");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[type=file]")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("#public-upload-input")));
         Upload(cut, "a.txt", "b.txt");
         cut.WaitForAssertion(() => Assert.False(cut.Find("input[type=file]").HasAttribute("disabled")));
 
