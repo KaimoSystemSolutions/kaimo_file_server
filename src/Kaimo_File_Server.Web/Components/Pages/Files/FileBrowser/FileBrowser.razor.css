@@ -60,6 +60,7 @@
         color: var(--text-tertiary);
         border-bottom: 1px solid var(--border);
         position: relative;
+        -webkit-user-select: none;
         user-select: none;
         overflow: hidden;
         white-space: nowrap;
@@ -84,10 +85,13 @@
 .file-grid-row {
     display: grid;
     grid-template-columns: var(--grid-cols);
+    /* A double tap opens the entry instead of zooming the page (iOS). */
+    touch-action: manipulation;
 }
 
     .file-grid-row > div {
         padding: 8px 12px;
+        -webkit-user-select: none;
         user-select: none;
         font-size: 13px;
         color: var(--text-secondary);
@@ -206,6 +210,7 @@
 .file-marquee-active,
 .file-marquee-active * {
     cursor: crosshair;
+    -webkit-user-select: none;
     user-select: none;
 }
 

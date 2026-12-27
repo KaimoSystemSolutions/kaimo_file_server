@@ -35,7 +35,8 @@ public sealed record CreateShareLinkRequest(
     long? MaxFileSizeBytes = null,
     long? MaxTotalBytes = null,
     string? AllowedExtensions = null,
-    bool RequireUploaderName = false);
+    bool RequireUploaderName = false,
+    bool AllowOverwrite = false);
 
 /// <summary>
 /// Circuit-side coordination for public share links: settings, URL building, creation
@@ -170,6 +171,7 @@ public sealed class ShareLinkService(
             link.MaxTotalBytes = request.MaxTotalBytes is > 0 ? request.MaxTotalBytes : null;
             link.AllowedExtensions = NormalizeExtensions(request.AllowedExtensions);
             link.RequireUploaderName = request.RequireUploaderName;
+            link.AllowOverwrite = request.AllowOverwrite;
         }
         // Stored encrypted so the link can be shown again; the repository adds the lookup hash.
         link.ProtectedToken = tokenProtector?.Protect(link.Token);

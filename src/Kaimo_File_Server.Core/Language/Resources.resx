@@ -5065,6 +5065,18 @@ Files checked: {1} ({2} of {3})</value>
   <data name="Web_PublicUpload_DoneRenamed" xml:space="preserve">
     <value>Uploaded as {0}</value>
   </data>
+  <data name="Web_PublicUpload_Conflict_Body" xml:space="preserve">
+    <value>Some of the selected files already exist. What should happen to them? Your choice applies to all of them.</value>
+  </data>
+  <data name="Web_PublicUpload_Conflict_Skip" xml:space="preserve">
+    <value>Do not upload</value>
+  </data>
+  <data name="Web_PublicUpload_Conflict_Title" xml:space="preserve">
+    <value>Files already exist</value>
+  </data>
+  <data name="Web_PublicUpload_Finished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
   <data name="Web_PublicUpload_InvalidName" xml:space="preserve">
     <value>Invalid file name</value>
   </data>
@@ -9359,6 +9371,12 @@ NT_HASH_ENCRYPTION_KEY, .env) separately - they are not part of any backup.
   </data>
   <data name="Web_Audit_Group_More" xml:space="preserve">
     <value>{0} older entries are not shown here. The export contains all of them.</value>
+  </data>
+  <data name="Web_ShareLink_AllowOverwrite" xml:space="preserve">
+    <value>Allow overwriting</value>
+  </data>
+  <data name="Web_ShareLink_AllowOverwrite_Hint" xml:space="preserve">
+    <value>Visitors can choose to replace files that already exist with the same name. When off, such files are renamed or not uploaded.</value>
   </data>
   <data name="Web_ShareLink_Storage" xml:space="preserve">
     <value>Where uploads are stored</value>

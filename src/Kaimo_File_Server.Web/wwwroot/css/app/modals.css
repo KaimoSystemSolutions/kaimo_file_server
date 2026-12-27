@@ -394,6 +394,14 @@
     z-index: 900;
 }
 
+/* iOS reports taps on plain elements reliably only when they look clickable. */
+@media (pointer: coarse) {
+    .context-menu-backdrop,
+    .file-grid-row {
+        cursor: pointer;
+    }
+}
+
 .context-menu {
     position: fixed;
     z-index: 910;

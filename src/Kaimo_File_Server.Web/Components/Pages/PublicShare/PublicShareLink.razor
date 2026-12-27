@@ -7,6 +7,7 @@
 @using Kaimo_File_Server.Core.Language
 @using Kaimo_File_Server.Core.Repositories.Shares
 @using Kaimo_File_Server.Web.Components.Pages.Files.FileBrowser
+@using Kaimo_File_Server.Web.Components.Pages.PublicShare.Components
 @using Kaimo_File_Server.Web.DynamicHelpers
 @using Kaimo_File_Server.Web.Services.Uploads
 
@@ -171,6 +172,10 @@ else if (_state == State.Upload)
             }
         </div>
     </div>
+    @if (_conflictChoice is not null)
+    {
+        <PublicUploadConflictDialog AllowOverwrite="_link!.AllowOverwrite" OnChoice="ChooseForExisting" />
+    }
 }
 
 @code {
@@ -553,11 +558,19 @@ else if (_state == State.Upload)
         var lastSave = DateTime.UtcNow;
         try
         {
+            var existing = await ResolveExistingAsync(batch.Select(b => (b.File.Name, b.Dir)).ToList(), ct);
+
             foreach (var (file, index, dir, item) in batch)
             {
                 if (ct.IsCancellationRequested)
                 {
                     SetResult(item, PublicUploadStatus.Cancelled);
+                    continue;
+                }
+
+                if (existing.Skips(index))
+                {
+                    SetFinished(item);
                     continue;
                 }
 
@@ -582,12 +595,15 @@ else if (_state == State.Upload)
                     }),
                     ct,
                     dir,
-                    _visitor.Folder);
+                    _visitor.Folder,
+                    existing.Overwrites(index));
 
-                SetResult(item, result.Status, result.StoredName);
+                if (existing.SkipsAny && result.Status == PublicUploadStatus.Uploaded) SetFinished(item);
+                else SetResult(item, result.Status, result.VisitorName);
                 StateHasChanged();
 
-                if (result is { Status: PublicUploadStatus.Uploaded, StoredName: { } stored }) unsaved.Add(stored);
+                // Not when files were left out: the list after a reload would tell which.
+                if (!existing.SkipsAny && result is { Status: PublicUploadStatus.Uploaded, VisitorName: { } name }) unsaved.Add(name);
                 if (DateTime.UtcNow - lastSave > TimeSpan.FromSeconds(3))
                 {
                     await RememberUploadsAsync(linkId, unsaved);

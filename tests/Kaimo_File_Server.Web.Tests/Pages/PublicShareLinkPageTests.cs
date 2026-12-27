@@ -501,6 +501,135 @@ public sealed class PublicShareLinkPageTests : IDisposable
         Assert.Empty(ListedUploads(locked));
     }
 
+    // ---- Name conflicts ----
+
+    private const string ConflictDialog = ".public-upload-conflict-dialog";
+
+    /// <summary>Lets the link folder hold these files, allows overwriting them and collects what is written.</summary>
+    private List<string> FolderHolds(params string[] names)
+    {
+        _f.Link.AllowOverwrite = true;
+        var files = names.ToList();
+        var written = new List<string>();
+        _f.FileService.Setup(s => s.ListAsync("projects/secret", It.IsAny<UserContext>()))
+            .ReturnsAsync(() => files.Select(n => new FileMetadata { Name = n }).ToList());
+        _f.FileService.Setup(s => s.WriteFileAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<UserContext>(), It.IsAny<CancellationToken>()))
+            .Callback<string, Stream, UserContext, CancellationToken>((path, _, _, _) =>
+            {
+                var name = path["projects/secret/".Length..];
+                written.Add(name);
+                files.Add(name);
+            })
+            .Returns(Task.CompletedTask);
+        return written;
+    }
+
+    private static async Task UploadAndChooseAsync(IRenderedComponent<PublicShareLink> cut, string choice, params string[] names)
+    {
+        var upload = Task.Run(() => Upload(cut, names));   // returns only when the upload is done
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(ConflictDialog)));
+        await cut.InvokeAsync(() => cut.FindAll($"{ConflictDialog} button").Single(b => b.TextContent.Trim() == choice).Click());
+        await upload;
+        Assert.Empty(cut.FindAll(ConflictDialog));
+    }
+
+    [Fact]
+    public void NewNames_AreUploadedWithoutAQuestion()
+    {
+        MakeUploadLink(named: false);
+        var written = FolderHolds("other.txt");
+        var cut = Render();
+
+        Upload(cut, "a.txt", "a.txt");   // phones may name several photos alike
+
+        cut.WaitForAssertion(() => Assert.Equal(["a.txt", "a (2).txt"], written));
+        Assert.Empty(cut.FindAll(ConflictDialog));
+    }
+
+    [Theory]
+    [InlineData("Overwrite", "old.txt", "new.txt")]
+    [InlineData("Rename", "old (2).txt", "new.txt")]
+    [InlineData("Do not upload", "new.txt")]
+    public async Task TakenNames_AreHandledAsChosenForAllOfThem(string choice, params string[] expected)
+    {
+        MakeUploadLink(named: false);
+        var written = FolderHolds("old.txt");
+        var cut = Render();
+
+        await UploadAndChooseAsync(cut, choice, "old.txt", "new.txt");
+
+        Assert.Equal(expected, written);
+    }
+
+    [Fact]
+    public async Task Overwrite_IsOfferedOnlyWhenTheLinkAllowsIt()
+    {
+        MakeUploadLink(named: false);
+        var written = FolderHolds("old.txt");
+        _f.Link.AllowOverwrite = false;
+        var cut = Render();
+
+        var upload = Task.Run(() => Upload(cut, "old.txt"));
+        cut.WaitForAssertion(() => Assert.Equal(["Do not upload", "Rename"],
+            cut.FindAll($"{ConflictDialog} button").Select(b => b.TextContent.Trim())));
+        await cut.InvokeAsync(() => cut.FindAll($"{ConflictDialog} button").Last().Click());
+        await upload;
+
+        Assert.Equal(["old (2).txt"], written);
+    }
+
+    /// <summary>Two selected files of the same name must not replace each other.</summary>
+    [Fact]
+    public async Task Overwrite_ReplacesAnExistingFileOnlyOncePerSelection()
+    {
+        MakeUploadLink(named: false);
+        var written = FolderHolds("image.jpg");
+        var cut = Render();
+
+        await UploadAndChooseAsync(cut, "Overwrite", "image.jpg", "image.jpg");
+
+        Assert.Equal(["image.jpg", "image (2).jpg"], written);
+    }
+
+    /// <summary>Neither the question nor the list afterwards tells which files were there already.</summary>
+    [Theory]
+    [InlineData("Overwrite")]
+    [InlineData("Rename")]
+    [InlineData("Do not upload")]
+    public async Task TakenNames_AreNeverTold(string choice)
+    {
+        MakeUploadLink(named: false);
+        FolderHolds("old.txt");
+        var cut = Render();
+        var upload = Task.Run(() => Upload(cut, "old.txt", "new.txt"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(ConflictDialog)));
+        Assert.DoesNotContain(".txt", cut.Find(ConflictDialog).TextContent);
+        Assert.DoesNotMatch(@"\d", cut.Find(ConflictDialog).TextContent);
+
+        await cut.InvokeAsync(() => cut.FindAll($"{ConflictDialog} button").Single(b => b.TextContent.Trim() == choice).Click());
+        await upload;
+
+        Assert.Equal(["old.txt", "new.txt"], ListedUploads(cut));
+        Assert.Single(cut.FindAll(".public-upload-state").Select(e => e.TextContent).Distinct());
+        // After a reload either both are listed or none.
+        Assert.Contains(ListedUploads(Render()).Length, new[] { 0, 2 });
+    }
+
+    [Fact]
+    public async Task PageClosedDuringTheQuestion_UploadsNothing()
+    {
+        MakeUploadLink(named: false);
+        var written = FolderHolds("old.txt");
+        var cut = Render();
+        var upload = Task.Run(() => Upload(cut, "old.txt", "new.txt"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(ConflictDialog)));
+
+        await cut.InvokeAsync(cut.Instance.Dispose);
+        await upload;
+
+        Assert.Empty(written);
+    }
+
     // ---- Password ----
 
     private static bool AsksForPassword(IRenderedComponent<PublicShareLink> cut) => cut.FindAll("input[type=password]").Count > 0;

@@ -63,6 +63,7 @@ links; both share one entity, repository and policy code.
 | `MaxBytesPerSecond` | Download rate | Upload rate |
 | `MaxFileSizeBytes`, `MaxTotalBytes`, `UploadedBytes`, `AllowedExtensions` | – | Per-file limit (empty = 4 GiB, or the global ceiling if lower), byte quota, allowed types |
 | `RequireUploaderName` | – | One folder per entered name (see [One folder per name](#one-folder-per-name)); default off |
+| `AllowOverwrite` | – | Visitors may replace existing files (see [Name conflicts](#name-conflicts)); default off |
 | `BaseAddress` | Legacy, ignored (see [Link URL](#link-url)) | Same |
 
 ### Link URL
@@ -133,10 +134,28 @@ Upload links implement a drop box (`src/Kaimo_File_Server.Web/Services/ShareLink
    what the server has read, because a buffering proxy passes the file on only once it is complete.
    Once the browser has sent everything, the page shows how much the server has read ("Transferring"),
    then "Saving" until the file is stored.
-5. The target name is the first free `name (n).ext`; existing files are never overwritten.
+5. The target name is the first free `name (n).ext`. An existing file is overwritten only when the link
+   allows it and the visitor chose to, see [Name conflicts](#name-conflicts).
 6. `IFileService.WriteFileAsync` writes under the creator's identity (ACL check, versioning, change
    log). The storage layer publishes only complete files.
 7. On failure or cancellation, `ReleaseUploadAsync` returns the reservation.
+
+#### Name conflicts
+
+Before a selection is uploaded, `FindExistingAsync` looks for files of the same name in the target folder
+(ignoring case). If there are any, the page asks once for all of them: do not upload, rename
+(`name (2).ext`) or, only with `AllowOverwrite`, overwrite. Visitors should learn as little as possible about the folder:
+
+- The question names no file and no count, and a renamed file is listed under its original name.
+- After "do not upload", uploaded and skipped files are both listed as "Finished", and the selection is not
+  added to the visitor cookie. What cannot be hidden is that a selection contains an existing name, and hints
+  such as the progress shown or the number of files left.
+- `AllowOverwrite` is checked again on the server for every file, so switching it off takes effect at once, also
+  for pages that are already open.
+- Overwriting uses the link creator's permissions and follows the share's versioning settings. It replaces an
+  existing file at most once per selection, so selected files of the same name never replace each other.
+- Without a question (new names, a folder the creator cannot list, a name taken after the check) files are
+  renamed, never overwritten.
 
 #### One folder per name
 
@@ -146,7 +165,7 @@ name first, and their files go into `{link folder}/{name}`:
 - `ClaimVisitorFolderAsync` turns the name into one valid folder name (at most 64 characters, no
   leading dots, invalid characters become `_`) and creates the folder if it is missing.
 - The same name leads to the same folder, whatever its upper/lower case and whoever created it.
-  Visitors sharing a folder do not see each other's files, and nothing is overwritten (`name (2).ext`).
+  Visitors sharing a folder do not see each other's files, but share its [name conflicts](#name-conflicts).
   Refused are only the name of an existing file and a folder the link creator cannot write to.
 - One connection (an IPv4 address or an IPv6 /64 network) can create at most 100 folders per link and
   hour, all connections together at most 1000; using an existing one does not count.

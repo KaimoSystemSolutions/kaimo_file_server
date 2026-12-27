@@ -121,6 +121,19 @@ public sealed class ShareLinkListPageTests : DatabaseTestBase, IDisposable
         Assert.Equal(3 * GiB, (await _links.GetByIdAsync(id))!.MaxFileSizeBytes);
     }
 
+    [Fact]
+    public async Task Edit_OverwritingIsOffUntilItIsSwitchedOn()
+    {
+        var (page, id) = await OpenAsync();
+        Assert.False((await _links.GetByIdAsync(id))!.AllowOverwrite);
+        page.FindAll("button").Single(b => b.TextContent.Trim() == "Edit").Click();
+
+        page.Find("#sharelink-allow-overwrite").Change(true);
+        await page.Find(".detail-actions .btn-primary").ClickAsync(new());
+
+        Assert.True((await _links.GetByIdAsync(id))!.AllowOverwrite);
+    }
+
     /// <summary>The ceiling may be lowered later; the link's other fields must stay editable.</summary>
     [Fact]
     public async Task Edit_UntouchedSizeAboveTheCeiling_DoesNotBlockSaving()

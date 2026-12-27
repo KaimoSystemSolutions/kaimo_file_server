@@ -1,0 +1,16 @@
+/* Focused only so that keyboard and screen reader start inside the dialog. */
+.public-upload-conflict-dialog:focus {
+    outline: none;
+}
+
+/* Phones: full-width buttons that are easy to hit, the recommended one on top. */
+@media (max-width: 620px) {
+    .modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    .modal-actions .btn {
+        justify-content: center;
+        min-height: 44px;
+    }
+}

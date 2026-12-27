@@ -146,6 +146,7 @@ public sealed class ShareLinkListViewModel(
                 stored.MaxTotalBytes = link.MaxTotalBytes;
                 stored.AllowedExtensions = link.AllowedExtensions;
                 stored.RequireUploaderName = link.RequireUploaderName;
+                stored.AllowOverwrite = link.AllowOverwrite;
             }
             await repo.UpdateAsync(stored);
             await ReloadRowAsync(link.Id);

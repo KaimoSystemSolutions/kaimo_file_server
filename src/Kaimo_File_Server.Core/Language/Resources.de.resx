@@ -5065,6 +5065,18 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   <data name="Web_PublicUpload_DoneRenamed" xml:space="preserve">
     <value>Hochgeladen als {0}</value>
   </data>
+  <data name="Web_PublicUpload_Conflict_Body" xml:space="preserve">
+    <value>Einige der ausgewählten Dateien sind bereits vorhanden. Was soll mit ihnen passieren? Deine Auswahl gilt für alle.</value>
+  </data>
+  <data name="Web_PublicUpload_Conflict_Skip" xml:space="preserve">
+    <value>Nicht hochladen</value>
+  </data>
+  <data name="Web_PublicUpload_Conflict_Title" xml:space="preserve">
+    <value>Dateien bereits vorhanden</value>
+  </data>
+  <data name="Web_PublicUpload_Finished" xml:space="preserve">
+    <value>Abgeschlossen</value>
+  </data>
   <data name="Web_PublicUpload_InvalidName" xml:space="preserve">
     <value>Ungültiger Dateiname</value>
   </data>
@@ -9298,6 +9310,12 @@ Geprüfte Dateien: {1} ({2} von {3})</value>
   </data>
   <data name="Web_Audit_Group_More" xml:space="preserve">
     <value>{0} ältere Einträge werden hier nicht angezeigt. Der Export enthält alle.</value>
+  </data>
+  <data name="Web_ShareLink_AllowOverwrite" xml:space="preserve">
+    <value>Überschreiben erlauben</value>
+  </data>
+  <data name="Web_ShareLink_AllowOverwrite_Hint" xml:space="preserve">
+    <value>Besucher können vorhandene Dateien mit gleichem Namen ersetzen. Ist der Schalter aus, werden solche Dateien umbenannt oder nicht hochgeladen.</value>
   </data>
   <data name="Web_ShareLink_Storage" xml:space="preserve">
     <value>Speicherort der Uploads</value>

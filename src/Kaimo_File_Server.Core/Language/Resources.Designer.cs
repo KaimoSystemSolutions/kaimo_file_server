@@ -18133,6 +18133,33 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Some of the selected files already exist. What should happen to them? Your choice applies to all of them..
+        /// </summary>
+        public static string Web_PublicUpload_Conflict_Body {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Conflict_Body", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do not upload.
+        /// </summary>
+        public static string Web_PublicUpload_Conflict_Skip {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Conflict_Skip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Files already exist.
+        /// </summary>
+        public static string Web_PublicUpload_Conflict_Title {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Conflict_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Uploaded.
         /// </summary>
         public static string Web_PublicUpload_Done {
@@ -18174,6 +18201,15 @@ namespace Kaimo_File_Server.Core.Language {
         public static string Web_PublicUpload_FilesLeft {
             get {
                 return ResourceManager.GetString("Web_PublicUpload_FilesLeft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Finished.
+        /// </summary>
+        public static string Web_PublicUpload_Finished {
+            get {
+                return ResourceManager.GetString("Web_PublicUpload_Finished", resourceCulture);
             }
         }
         
@@ -24163,6 +24199,24 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Allow overwriting.
+        /// </summary>
+        public static string Web_ShareLink_AllowOverwrite {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_AllowOverwrite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Visitors can choose to replace files that already exist with the same name. When off, such files are renamed or not uploaded..
+        /// </summary>
+        public static string Web_ShareLink_AllowOverwrite_Hint {
+            get {
+                return ResourceManager.GetString("Web_ShareLink_AllowOverwrite_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Copied.
         /// </summary>
         public static string Web_ShareLink_Copied {
@@ -24829,7 +24883,7 @@ namespace Kaimo_File_Server.Core.Language {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The highest limit a link can be given, up to {0}. A new link starts with {1}.
+        ///   Looks up a localized string similar to The highest limit a link can be given, up to {0}. A new link starts with {1}..
         /// </summary>
         public static string Web_ShareLinkSettings_MaxUploadSizeHint {
             get {

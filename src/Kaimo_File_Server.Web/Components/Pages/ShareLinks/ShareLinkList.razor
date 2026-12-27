@@ -173,6 +173,11 @@ else
                                 <span>@T("Web_ShareLink_Storage_PerName", "One folder per name")</span>
                             </label>
                             <p class="form-hint storage-wide">@T("Web_ShareLink_Storage_PerName_Hint", "Visitors must enter a name first. Their files go into a folder of that name; the same name leads to the same folder.")</p>
+                            <label class="storage-form-checkbox storage-wide">
+                                <span class="toggle-switch"><input type="checkbox" id="sharelink-allow-overwrite" @bind="_editAllowOverwrite" /><span class="toggle-slider"></span></span>
+                                <span>@T("Web_ShareLink_AllowOverwrite", "Allow overwriting")</span>
+                            </label>
+                            <p class="form-hint storage-wide">@T("Web_ShareLink_AllowOverwrite_Hint", "Visitors can choose to replace files that already exist with the same name. When off, such files are renamed or not uploaded.")</p>
                         }
                         <label class="storage-wide">
                             <span>@T("Web_ShareLinks_NewPassword", "New password (leave empty to keep)")</span>
@@ -295,6 +300,8 @@ else
                                          Value="@(link.AllowedExtensionList.Count > 0 ? string.Join(", ", link.AllowedExtensionList) : T("Web_ShareLinks_AnyType", "Any"))" />
                             <PropertyRow Label="@T("Web_ShareLink_Storage", "Where uploads are stored")"
                                          Value="@(link.RequireUploaderName ? T("Web_ShareLink_Storage_PerName", "One folder per name") : T("Web_ShareLink_Storage_Direct", "Directly in this folder"))" />
+                            <PropertyRow Label="@T("Web_ShareLink_AllowOverwrite", "Allow overwriting")"
+                                         Value="@(link.AllowOverwrite ? Resources.Web_Common_Yes : Resources.Web_Common_No)" />
                         }
                     </DetailSection>
 
@@ -346,6 +353,7 @@ else
     private long? _editMaxTotal;
     private string? _editExtensions;
     private bool _editRequireName;
+    private bool _editAllowOverwrite;
     private string? _editError;
 
     private ShareLinkRow? SelectedRow
@@ -444,6 +452,7 @@ else
         _editMaxTotal = link.MaxTotalBytes;
         _editExtensions = link.AllowedExtensions?.Replace(";", ", ");
         _editRequireName = link.RequireUploaderName;
+        _editAllowOverwrite = link.AllowOverwrite;
     }
 
     // An untouched size never blocks saving: the ceiling may have been lowered since it was set.
@@ -470,6 +479,7 @@ else
             link.MaxTotalBytes = _editMaxTotal;
             link.AllowedExtensions = ShareLinkService.NormalizeExtensions(_editExtensions);
             link.RequireUploaderName = _editRequireName;
+            link.AllowOverwrite = _editAllowOverwrite;
         }
 
         if (_clearPassword)

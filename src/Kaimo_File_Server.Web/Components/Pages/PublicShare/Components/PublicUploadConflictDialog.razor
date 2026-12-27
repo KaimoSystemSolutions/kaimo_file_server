@@ -1,0 +1,41 @@
+@using Kaimo_File_Server.Core.Language
+@inherits AppComponentBase
+
+@*
+    Asks once how to handle all selected files whose name is taken. It deliberately names no file and
+    no count: visitors of an upload link must not learn what the folder contains.
+*@
+<div class="modal-backdrop">
+    <div class="modal-dialog public-upload-conflict-dialog" role="dialog" aria-modal="true" tabindex="-1" @ref="_dialog"
+         aria-labelledby="public-upload-conflict-title" aria-describedby="public-upload-conflict-text">
+        <h3 id="public-upload-conflict-title" class="modal-title">@T("Web_PublicUpload_Conflict_Title", "Files already exist")</h3>
+        <p id="public-upload-conflict-text" class="modal-text">@T("Web_PublicUpload_Conflict_Body", "Some of the selected files already exist. What should happen to them? Your choice applies to all of them.")</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary"
+                    @onclick="() => OnChoice.InvokeAsync(FileBrowserViewModel.UploadConflictAction.Discard)">@T("Web_PublicUpload_Conflict_Skip", "Do not upload")</button>
+            @if (AllowOverwrite)
+            {
+                <button type="button" class="btn btn-secondary"
+                        @onclick="() => OnChoice.InvokeAsync(FileBrowserViewModel.UploadConflictAction.Overwrite)">@Resources.Web_UploadConflict_Overwrite</button>
+            }
+            <button type="button" class="btn btn-primary"
+                    @onclick="() => OnChoice.InvokeAsync(FileBrowserViewModel.UploadConflictAction.Rename)">@Resources.Web_Action_Rename</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>Whether the owner of the link lets visitors replace existing files.</summary>
+    [Parameter, EditorRequired] public bool AllowOverwrite { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback<FileBrowserViewModel.UploadConflictAction> OnChoice { get; set; }
+
+    private ElementReference _dialog;
+
+    private static string T(string key, string fallback) => Resources.ResourceManager.GetString(key) ?? fallback;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await TryFocusAsync(_dialog);
+    }
+}

@@ -199,6 +199,7 @@
     min-height: 34px;
     padding: 0 var(--space-4) 0 calc(var(--space-2) + var(--tree-depth, 0) * var(--tree-toggle-size));
     cursor: pointer;
+    -webkit-user-select: none;
     user-select: none;
 }
 

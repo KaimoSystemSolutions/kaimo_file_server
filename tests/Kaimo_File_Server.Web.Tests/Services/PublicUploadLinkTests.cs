@@ -273,6 +273,112 @@ public sealed class PublicUploadLinkTests
         _fs.Verify(f => f.WriteFileAsync("inbox/a (3).txt", It.IsAny<Stream>(), _creator, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    /// <summary>The visitor must not learn that the name was taken.</summary>
+    [Fact]
+    public async Task Upload_RenamedFile_ReportsTheRequestedNameForTheVisitor()
+    {
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync([new FileMetadata { Name = "a_b.txt" }]);
+
+        var result = await Uploader().UploadAsync(_link, "a:b.txt", 1, _ => new MemoryStream(new byte[1]));
+
+        Assert.Equal("a_b (2).txt", result.StoredName);
+        Assert.Equal("a_b.txt", result.VisitorName);
+    }
+
+    // ---- Name conflicts ----
+
+    /// <summary>Names are one file for Windows clients whatever their case; the existing spelling stays.</summary>
+    [Theory]
+    [InlineData("a.txt")]
+    [InlineData("A.TXT")]
+    public async Task Upload_Overwrite_ReplacesTheExistingFile(string existing)
+    {
+        _link.AllowOverwrite = true;
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync([new FileMetadata { Name = existing }]);
+
+        var result = await Uploader().UploadAsync(_link, "a.txt", 1, _ => new MemoryStream(new byte[1]), overwrite: true);
+
+        Assert.Equal(PublicUploadStatus.Uploaded, result.Status);
+        _fs.Verify(f => f.WriteFileAsync($"inbox/{existing}", It.IsAny<Stream>(), _creator, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Upload_Overwrite_NeverReplacesAFolder()
+    {
+        _link.AllowOverwrite = true;
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync([new FileMetadata { Name = "a.txt", IsDirectory = true }]);
+
+        var result = await Uploader().UploadAsync(_link, "a.txt", 1, _ => new MemoryStream(new byte[1]), overwrite: true);
+
+        Assert.Equal("a (2).txt", result.StoredName);
+    }
+
+    /// <summary>The owner decides, not the page: the visitor's choice alone replaces nothing.</summary>
+    [Fact]
+    public async Task Upload_Overwrite_IsRenamed_WhenTheLinkDoesNotAllowIt()
+    {
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync([new FileMetadata { Name = "a.txt" }]);
+
+        var result = await Uploader().UploadAsync(_link, "a.txt", 1, _ => new MemoryStream(new byte[1]), overwrite: true);
+
+        Assert.Equal("a (2).txt", result.StoredName);
+    }
+
+    /// <summary>The page may hold a link loaded before the owner switched overwriting off.</summary>
+    [Fact]
+    public async Task Upload_Overwrite_UsesTheStoredLink_NotTheOneOfThePage()
+    {
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync([new FileMetadata { Name = "a.txt" }]);
+        _link.AllowOverwrite = true;
+        _links.Setup(r => r.TryReserveUploadAsync(_link.Token, It.IsAny<long>())).ReturnsAsync(new ShareLink { AllowOverwrite = false });
+
+        var result = await Uploader().UploadAsync(_link, "a.txt", 1, _ => new MemoryStream(new byte[1]), overwrite: true);
+
+        Assert.Equal("a (2).txt", result.StoredName);
+    }
+
+    [Fact]
+    public async Task FindExisting_ReportsOnlyTakenFileNames_InTheirOwnFolder()
+    {
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync(
+            [new FileMetadata { Name = "A.txt" }, new FileMetadata { Name = "x_y.txt" }, new FileMetadata { Name = "folder", IsDirectory = true }]);
+        _fs.Setup(f => f.ListAsync("inbox/Photos", _creator)).ReturnsAsync([new FileMetadata { Name = "b.jpg" }]);
+        _fs.Setup(f => f.ListAsync("inbox/New", _creator)).ThrowsAsync(new DirectoryNotFoundException());
+
+        var existing = await Uploader().FindExistingAsync(_link,
+        [
+            ("a.txt", ""), ("x:y.txt", ""), ("folder", ""), ("b.jpg", ""),
+            ("b.jpg", "Photos"), ("a.txt", "New"), ("a.txt", "../outside"), ("..", ""),
+        ]);
+
+        Assert.Equal([0, 1, 4], existing.Keys.Order());
+        Assert.Equal("inbox/Photos/b.jpg", existing[4]);
+        _fs.Verify(f => f.ListAsync("inbox", _creator), Times.Once);
+    }
+
+    /// <summary>A file the link refuses anyway must not raise the question.</summary>
+    [Fact]
+    public async Task FindExisting_IgnoresDisallowedTypes()
+    {
+        _link.AllowedExtensions = ".pdf";
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync([new FileMetadata { Name = "a.txt" }]);
+
+        Assert.Empty(await Uploader().FindExistingAsync(_link, [("a.txt", "")]));
+    }
+
+    [Fact]
+    public async Task FindExisting_LooksOnlyIntoTheVisitorsFolder()
+    {
+        _link.RequireUploaderName = true;
+        _fs.Setup(f => f.ListAsync("inbox", _creator)).ReturnsAsync([new FileMetadata { Name = "a.txt" }]);
+        _fs.Setup(f => f.ListAsync("inbox/Fritz", _creator)).ReturnsAsync([new FileMetadata { Name = "b.txt" }]);
+
+        var existing = await Uploader().FindExistingAsync(_link, [("a.txt", ""), ("b.txt", "")], "Fritz");
+
+        Assert.Equal([1], existing.Keys);
+        Assert.Empty(await Uploader().FindExistingAsync(_link, [("a.txt", "")]));
+    }
+
     [Fact]
     public async Task Upload_RejectsDisallowedTypeAndOversize_WithoutReserving()
     {
@@ -544,6 +650,19 @@ public sealed class PublicUploadLinkTests
         Assert.False((await LinkService().CreateAsync(Request(isDirectory: true)))!.RequireUploaderName);
         Assert.True((await LinkService().CreateAsync(named))!.RequireUploaderName);
         Assert.False((await LinkService().CreateAsync(named with { Kind = ShareLinkKind.Download }))!.RequireUploaderName);
+    }
+
+    [Fact]
+    public async Task Create_AllowOverwrite_IsOffByDefault_AndForUploadLinksOnly()
+    {
+        _mgmtAuth.Setup(m => m.CanManageShareAsync(_creator, _share.Id, It.IsAny<ManagementPermission>())).ReturnsAsync(true);
+        _fs.Setup(f => f.CanCreateAsync("inbox/upload.probe", _creator)).ReturnsAsync(true);
+        _links.Setup(r => r.CreateAsync(It.IsAny<ShareLink>())).ReturnsAsync((ShareLink l) => l);
+        var overwriting = Request(isDirectory: true) with { AllowOverwrite = true };
+
+        Assert.False((await LinkService().CreateAsync(Request(isDirectory: true)))!.AllowOverwrite);
+        Assert.True((await LinkService().CreateAsync(overwriting))!.AllowOverwrite);
+        Assert.False((await LinkService().CreateAsync(overwriting with { Kind = ShareLinkKind.Download }))!.AllowOverwrite);
     }
 
     [Fact]

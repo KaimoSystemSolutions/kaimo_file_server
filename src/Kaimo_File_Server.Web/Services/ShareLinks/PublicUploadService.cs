@@ -25,14 +25,17 @@ public enum PublicUploadStatus
     NameRequired,
 }
 
-/// <summary>Result of <see cref="PublicUploadService.UploadAsync"/>; <paramref name="StoredName"/> is the final file name.</summary>
-public sealed record PublicUploadResult(PublicUploadStatus Status, string? StoredName = null);
+/// <summary>
+/// Result of <see cref="PublicUploadService.UploadAsync"/>. <paramref name="StoredName"/> is the final file
+/// name; a number in it tells that the name was taken, so visitors are only shown <paramref name="VisitorName"/>.
+/// </summary>
+public sealed record PublicUploadResult(PublicUploadStatus Status, string? StoredName = null, string? VisitorName = null);
 
 /// <summary>
 /// Writes files uploaded by an anonymous visitor through an upload link (<see cref="ShareLinkKind.Upload"/>).
 /// Every file is validated (name, extension, size), atomically reserves one file slot and its
 /// bytes of quota, and is written under the link creator's identity through the ACL-enforcing
-/// <see cref="IFileService"/> into the link's folder — never overwriting an existing file.
+/// <see cref="IFileService"/> into the link's folder — overwriting an existing file only when the link allows it and the visitor chose to.
 /// </summary>
 public sealed partial class PublicUploadService(
     IShareLinkRepository links,
@@ -65,10 +68,12 @@ public sealed partial class PublicUploadService(
     /// <paramref name="visitorFolder"/> is the folder claimed with <see cref="ClaimVisitorFolderAsync"/>;
     /// required by, and only used for, links with <see cref="ShareLink.RequireUploaderName"/>. The
     /// returned name is relative to it.
+    /// <paramref name="overwrite"/> replaces a file of the same name instead of storing "name (2).ext",
+    /// if the link allows it (<see cref="ShareLink.AllowOverwrite"/>).
     /// </summary>
     public async Task<PublicUploadResult> UploadAsync(
         ShareLink link, string fileName, long size, Func<long, Stream> openStream, CancellationToken ct = default,
-        string? relativeDir = null, string? visitorFolder = null)
+        string? relativeDir = null, string? visitorFolder = null, bool overwrite = false)
     {
         // The read-only demo never accepts writes, anonymous ones least of all.
         if (demo?.ReadOnly == true || link.Kind != ShareLinkKind.Upload || string.IsNullOrEmpty(link.Token))
@@ -78,15 +83,10 @@ public sealed partial class PublicUploadService(
         if (!settings.AllowUploadLinks)
             return new(PublicUploadStatus.Unavailable);
 
-        // Only the leaf name of fileName counts. A visitor can choose a sub-path only through
-        // relativeDir, which rejects "." and ".." — so it always stays inside the link folder.
-        // Names Windows cannot use are renamed ("a:b" → "a_b").
-        // Not Path.GetFileName: on Windows it treats "a:" in "a:b.txt" as a drive and drops it.
-        var rawName = (fileName ?? string.Empty).Replace('\\', '/');
-        var name = rawName[(rawName.LastIndexOf('/') + 1)..].Trim();
-        if (name.Length == 0 || name is "." or "..")
+        // A visitor can choose a sub-path only through relativeDir, which rejects "." and ".." —
+        // so it always stays inside the link folder.
+        if (!TryNormalizeFileName(fileName, out var name))
             return new(PublicUploadStatus.InvalidName);
-        name = WindowsFileNameHelper.Sanitize(name);
         if (!UploadFolderPath.TryNormalize(relativeDir, out var subDir, MaxFolderDepth))
             return new(PublicUploadStatus.InvalidName);
 
@@ -119,7 +119,7 @@ public sealed partial class PublicUploadService(
 
         var fs = fileServices.CreateForShare(share);
         var linkFolder = ShareRelativePath.Normalize(link.RootRelativePath);
-        var targetDir = string.Join('/', new[] { ownFolder, subDir }.Where(d => d.Length > 0));
+        var targetDir = JoinFolders(ownFolder, subDir);
         var folder = targetDir.Length == 0 ? linkFolder : Combine(linkFolder, targetDir);
         string? target = null;
         List<string> createdFolders = [];
@@ -129,7 +129,7 @@ public sealed partial class PublicUploadService(
             // created, and ones created here are removed again if the file fails.
             createdFolders = await UploadFolderPath.EnsureFoldersAsync(fs, linkFolder, targetDir, creator, ct);
 
-            target = await ClaimFreeNameAsync(share.Id, fs, folder, name, creator);
+            target = await ClaimTargetAsync(share.Id, fs, folder, name, creator, overwrite && reserved.AllowOverwrite);
 
             await using (var stream = RateLimitedStream.Wrap(openStream(size), link.MaxBytesPerSecond))
                 await fs.WriteFileAsync(target, stream, creator, ct);
@@ -144,7 +144,7 @@ public sealed partial class PublicUploadService(
                 await notifications.PublishAsync(Core.Services.Notifications.NotificationEvents.UploadReceived(
                     link.Id, link.DisplayName, link.CreatedByUserId,
                     ownFolder.Length == 0 ? stored : $"{ownFolder}/{stored}", size), CancellationToken.None);
-            return new(PublicUploadStatus.Uploaded, stored);
+            return new(PublicUploadStatus.Uploaded, stored, subDir.Length == 0 ? name : $"{subDir}/{name}");
         }
         catch (Exception ex)
         {
@@ -179,22 +179,20 @@ public sealed partial class PublicUploadService(
     /// Picks "name.ext", else "name (2).ext", … — the first name that neither exists in the folder
     /// nor is being written by another upload — and claims it. When the folder cannot be listed
     /// (write-only drop box), a unique random suffix guarantees nothing is overwritten.
+    /// With <paramref name="overwrite"/> an existing file of that name is claimed instead, unless
+    /// another upload is writing it right now.
     /// </summary>
-    private static async Task<string> ClaimFreeNameAsync(
-        Guid shareId, IFileService fs, string folder, string name, Core.Domain.Identity.UserContext creator)
+    private static async Task<string> ClaimTargetAsync(
+        Guid shareId, IFileService fs, string folder, string name, Core.Domain.Identity.UserContext creator, bool overwrite)
     {
-        HashSet<string>? existing;
-        try
+        var entries = await ListFolderAsync(fs, folder, creator);
+        if (overwrite && FindFile(entries, name) is { } old)
         {
-            existing = (await fs.ListAsync(folder, creator))
-                .Select(f => f.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            existing = null;
+            var path = Combine(folder, old.Name);
+            if (InFlight.TryAdd(Key(shareId, path), 0)) return path;
         }
 
+        var existing = entries?.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var stem = Path.GetFileNameWithoutExtension(name);
         var ext = Path.GetExtension(name);
 

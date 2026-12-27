@@ -177,7 +177,7 @@ public sealed class ShareLinkListViewModelAuthorizationTests : DatabaseTestBase
     }
 
     [Fact]
-    public async Task RequireUploaderName_IsSaved_ForUploadLinksOnly()
+    public async Task UploadOptions_AreSaved_ForUploadLinksOnly()
     {
         var upload = SeedLink(_manager, kind: ShareLinkKind.Upload);
         var download = SeedLink(_manager);
@@ -188,11 +188,14 @@ public sealed class ShareLinkListViewModelAuthorizationTests : DatabaseTestBase
         {
             var edited = Copy(link);
             edited.RequireUploaderName = true;
+            edited.AllowOverwrite = true;
             Assert.True(await sut.SaveAsync(edited));
         }
 
-        Assert.True((await StoredAsync(upload.Id)).RequireUploaderName);
-        Assert.False((await StoredAsync(download.Id)).RequireUploaderName);
+        Assert.Equal((true, true), Options(await StoredAsync(upload.Id)));
+        Assert.Equal((false, false), Options(await StoredAsync(download.Id)));
+
+        static (bool, bool) Options(ShareLink link) => (link.RequireUploaderName, link.AllowOverwrite);
     }
 
     [Fact]

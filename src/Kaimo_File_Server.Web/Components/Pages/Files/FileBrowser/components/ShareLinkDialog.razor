@@ -121,6 +121,15 @@
                             @StorageCard(true, T("Web_ShareLink_Storage_PerName", "One folder per name"),
                                 T("Web_ShareLink_Storage_PerName_Hint", "Visitors must enter a name first. Their files go into a folder of that name; the same name leads to the same folder."))
                         </fieldset>
+
+                        <div class="toggle-row">
+                            <label class="toggle-label-text" for="sharelink-allow-overwrite">@T("Web_ShareLink_AllowOverwrite", "Allow overwriting")</label>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="sharelink-allow-overwrite" aria-describedby="sharelink-allow-overwrite-hint" @bind="_allowOverwrite" />
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="form-hint" id="sharelink-allow-overwrite-hint">@T("Web_ShareLink_AllowOverwrite_Hint", "Visitors can choose to replace files that already exist with the same name. When off, such files are renamed or not uploaded.")</div>
                     }
 
                     <label class="hash-field-label">@T("Web_ShareLink_Url", "Public link")</label>
@@ -201,6 +210,7 @@
     private long? _maxTotal;
     private string? _allowedExtensions;
     private bool _requireUploaderName;
+    private bool _allowOverwrite;
 
     private string? _createdUrl;
     private bool _copied;
@@ -217,6 +227,7 @@
         _maxTotal = null;
         _allowedExtensions = null;
         _requireUploaderName = false;
+        _allowOverwrite = false;
         _name = "";
         _password = null;
         _showPassword = false;
@@ -284,7 +295,8 @@
             MaxFileSizeBytes: IsUpload ? _maxFileSize : null,
             MaxTotalBytes: IsUpload ? _maxTotal : null,
             AllowedExtensions: IsUpload ? _allowedExtensions : null,
-            RequireUploaderName: IsUpload && _requireUploaderName);
+            RequireUploaderName: IsUpload && _requireUploaderName,
+            AllowOverwrite: IsUpload && _allowOverwrite);
 
         try
         {

@@ -123,6 +123,12 @@ public sealed class ShareLink
     /// </summary>
     public bool RequireUploaderName { get; set; }
 
+    /// <summary>
+    /// Upload link only: visitors may replace files that already exist. False = such files are renamed or
+    /// left out, so nothing in the target can be lost through the link.
+    /// </summary>
+    public bool AllowOverwrite { get; set; }
+
     /// <summary>Admin/creator on-off switch, independent of the time window.</summary>
     public bool IsEnabled { get; set; } = true;
 

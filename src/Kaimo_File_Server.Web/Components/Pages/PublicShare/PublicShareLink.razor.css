@@ -1,5 +1,6 @@
 .public-share-shell {
     min-height: 100vh;
+    min-height: 100dvh; /* without the part behind the phone browser's toolbar */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -40,6 +41,13 @@
     width: 100%;
 }
 
+/* iOS zooms into a focused field with a smaller font and stays zoomed. */
+@media (pointer: coarse) {
+    .public-share-card .edit-input {
+        font-size: 16px;
+    }
+}
+
 .public-share-card .btn-primary {
     width: 100%;
 }
@@ -48,6 +56,7 @@
    file browser gets its normal gutters instead of sitting flush against the edges. */
 .public-share-browser {
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
