@@ -107,51 +107,49 @@ public partial class FileBrowserViewModel
         return paths;
     }
 
-    /// <summary>
-    /// Whether the entry carries a public share link, or lives beneath a shared folder — so the
-    /// browser can flag it (and everything under a shared folder) as shared.
-    /// </summary>
-    public bool IsShared(FileMetadata entry)
-    {
-        if (_sharedRoots.Count == 0) return false;
+    private async Task<List<(string Root, Guid LinkId, ShareLinkKind Kind)>> QuerySharedRootsAsync(Guid shareId)
+        => (await _shareLinkRepo.ListForSharesAsync([shareId]))
+            .Where(l => l.IsEnabled)
+            .GroupBy(l => (Root: ShareRelativePath.Normalize(l.RootRelativePath), l.Kind))
+            .Select(g => (Root: g.Key.Root, LinkId: g.First().Id, g.Key.Kind))
+            .ToList();
 
-        var rel = ShareRelativePath.Normalize(ShareRelativeOf(entry));
-        foreach (var (root, _, _) in _sharedRoots)
+    /// <inheritdoc />
+    public async Task ReloadShareLinksAsync()
+    {
+        if (CurrentShare is not { } share || !AllowShareLinkManagement)
+            return;
+        try
         {
-            if (string.Equals(rel, root, StringComparison.OrdinalIgnoreCase)) return true;
-            if (root.Length == 0 || rel.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase)) return true;
+            var roots = await QuerySharedRootsAsync(share.Id);
+            if (CurrentShare?.Id == share.Id) // the user may have switched shares meanwhile
+                _sharedRoots = roots;
         }
-        return false;
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to reload public links for share {ShareId}", share.Id);
+        }
     }
 
     /// <inheritdoc />
-    public Guid? GetShareLinkId(FileMetadata entry) => FindShareLink(entry)?.LinkId;
-
-    /// <inheritdoc />
-    public ShareLinkKind? GetShareLinkKind(FileMetadata entry) => FindShareLink(entry)?.Kind;
-
-    /// <inheritdoc />
-    public Guid? GetShareLinkId(FileMetadata entry, ShareLinkKind kind) => FindShareLink(entry, kind)?.LinkId;
-
-    // The nearest (longest-root) link covering the entry, optionally of one kind only, or null.
-    private (Guid LinkId, ShareLinkKind Kind)? FindShareLink(FileMetadata entry, ShareLinkKind? onlyKind = null)
+    public Guid? GetShareLinkId(FileMetadata entry, ShareLinkKind kind)
     {
         if (_sharedRoots.Count == 0) return null;
 
         var rel = ShareRelativePath.Normalize(ShareRelativeOf(entry));
-        (Guid LinkId, ShareLinkKind Kind)? best = null;
+        Guid? best = null;
         var bestLength = -1;
         // Nearest (longest) matching root wins, so an entry with its own link jumps to that
         // link rather than an ancestor's.
-        foreach (var (root, linkId, kind) in _sharedRoots)
+        foreach (var (root, linkId, linkKind) in _sharedRoots)
         {
-            if (onlyKind is not null && kind != onlyKind) continue;
+            if (linkKind != kind) continue;
             var matches = string.Equals(rel, root, StringComparison.OrdinalIgnoreCase)
                           || root.Length == 0
                           || rel.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase);
             if (matches && root.Length > bestLength)
             {
-                best = (linkId, kind);
+                best = linkId;
                 bestLength = root.Length;
             }
         }

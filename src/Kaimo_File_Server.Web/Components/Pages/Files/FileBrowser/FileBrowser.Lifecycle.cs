@@ -514,9 +514,9 @@ public partial class FileBrowser
         Nav.NavigateTo($"/external-storage?sync={marker.SyncId}");
     }
 
-    /// <summary>Jump to the share-link overview, selecting the link behind this emblem.</summary>
     private static readonly ShareLinkKind[] ShareLinkEmblemOrder = [ShareLinkKind.Download, ShareLinkKind.Upload];
 
+    /// <summary>Jump to the share-link overview, selecting the link behind this emblem.</summary>
     private void OpenShareLinkOverview(Guid linkId, ShareLinkKind kind)
     {
         if (!CanManageLink(kind)) return;

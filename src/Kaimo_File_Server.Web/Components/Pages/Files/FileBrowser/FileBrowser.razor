@@ -664,7 +664,7 @@ else
 <HashDialog @ref="_hashDialogComponent" VM="VM"/>
 
 @* -- Share-as-public-link dialog -- *@
-<ShareLinkDialog @ref="_shareLinkDialogComponent" VM="VM"/>
+<ShareLinkDialog @ref="_shareLinkDialogComponent" VM="VM" OnCreated="VM.ReloadShareLinksAsync"/>
 
 <SyncDialog @ref="_syncDialogComponent" />
 

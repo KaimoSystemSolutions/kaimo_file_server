@@ -185,6 +185,9 @@
 @code {
     [Parameter, EditorRequired] public IFileBrowserViewModel VM { get; set; } = default!;
 
+    /// <summary>Raised after a link was created (the browser's link emblems are stale).</summary>
+    [Parameter] public EventCallback OnCreated { get; set; }
+
     private bool _show;
     public bool IsOpen => _show;
 
@@ -316,6 +319,9 @@
         {
             _busy = false;
         }
+
+        if (_createdUrl is not null)
+            await OnCreated.InvokeAsync();
     }
 
     private async Task CopyTextAsync(string text)

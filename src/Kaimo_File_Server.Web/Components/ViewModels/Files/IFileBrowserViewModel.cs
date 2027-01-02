@@ -151,27 +151,19 @@ public interface IFileBrowserViewModel
     /// </summary>
     ClientSyncMarker? GetClientSyncMarker(FileMetadata entry) => null;
 
-    /// <summary>Whether the entry is shared via a public link (or lives beneath a shared folder).</summary>
-    bool IsShared(FileMetadata entry) => false;
-
     /// <summary>
-    /// The public share link responsible for an entry's shared emblem (its own link, or the
-    /// nearest shared ancestor); <c>null</c> when none applies. Lets the browser jump to the
-    /// link's overview entry.
-    /// </summary>
-    Guid? GetShareLinkId(FileMetadata entry) => null;
-
-    /// <summary>
-    /// Kind (download/upload) of the link returned by <see cref="GetShareLinkId"/>, so the emblem
-    /// can show the matching icon; <c>null</c> when none applies.
-    /// </summary>
-    ShareLinkKind? GetShareLinkKind(FileMetadata entry) => null;
-
-    /// <summary>
-    /// The nearest public link of the given kind covering an entry, so download and upload
-    /// links on the same folder can each show their own emblem; <c>null</c> when none applies.
+    /// The public link of the given kind covering an entry (its own link, or the nearest shared
+    /// ancestor's), so download and upload links on the same folder can each show their own emblem
+    /// and jump to their overview entry; <c>null</c> when none applies.
     /// </summary>
     Guid? GetShareLinkId(FileMetadata entry, ShareLinkKind kind) => null;
+
+    /// <summary>
+    /// Re-reads the public links of the open share after one was created, so its emblem appears
+    /// without reloading the listing. Never throws: a failed read keeps the known emblems.
+    /// </summary>
+    Task ReloadShareLinksAsync() => Task.CompletedTask;
+
     IEnumerable<FileMetadata> Directories { get; }
     IEnumerable<FileMetadata> Files { get; }
     bool HasParent { get; }

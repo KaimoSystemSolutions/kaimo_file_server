@@ -264,7 +264,6 @@ public partial class FileBrowserViewModel : IFileBrowserViewModel, IDisposable
             CanManageSyncs = false;
             CanManageShareLinks = false;
             CanManageUploadLinks = false;
-            CanManageUploadLinks = false;
             Interlocked.Increment(ref _syncLoadGeneration);
             _shareSyncs = [];
             _activeSyncPaths = [];
@@ -350,11 +349,7 @@ public partial class FileBrowserViewModel : IFileBrowserViewModel, IDisposable
             // Which items in this share carry a public link, so the browser can mark them.
             // Skipped for the public browser (AllowShareLinkManagement == false).
             _sharedRoots = AllowShareLinkManagement
-                ? (await _shareLinkRepo.ListForSharesAsync(new[] { CurrentShare.Id }))
-                    .Where(l => l.IsEnabled)
-                    .GroupBy(l => (Root: ShareRelativePath.Normalize(l.RootRelativePath), l.Kind))
-                    .Select(g => (Root: g.Key.Root, LinkId: g.First().Id, g.Key.Kind))
-                    .ToList()
+                ? await QuerySharedRootsAsync(CurrentShare.Id)
                 : [];
 
             await LoadClientSyncsAsync(CurrentShare.Id, userContext);

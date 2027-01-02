@@ -31,6 +31,7 @@ public sealed class ShareLinkDialogTests : IDisposable
     private readonly BunitContext _ctx = new();
     private readonly CultureInfo _previousUi = CultureInfo.CurrentUICulture;
     private readonly Mock<IFileBrowserViewModel> _vm = new();
+    private readonly Mock<IShareLinkRepository> _links = new();
     private ShareLink? _created;
 
     public ShareLinkDialogTests()
@@ -44,8 +45,7 @@ public sealed class ShareLinkDialogTests : IDisposable
         _vm.Setup(v => v.ShareRelativeOf(It.IsAny<FileMetadata>())).Returns("inbox");
         _vm.Setup(v => v.DisplayNameOf(It.IsAny<FileMetadata>())).Returns("inbox");
 
-        var links = new Mock<IShareLinkRepository>();
-        links.Setup(r => r.CreateAsync(It.IsAny<ShareLink>())).ReturnsAsync((ShareLink l) => _created = l);
+        _links.Setup(r => r.CreateAsync(It.IsAny<ShareLink>())).ReturnsAsync((ShareLink l) => _created = l);
         var config = new Mock<IConfigRepository> { DefaultValueProvider = DefaultValueProvider.Empty };
         config.Setup(c => c.GetAsync(It.IsAny<string>(), It.IsAny<ServerDomainSettings>())).ReturnsAsync(ServerDomainSettings.Default());
         config.Setup(c => c.GetAsync(ShareLinkSettings.ConfigKey, It.IsAny<ShareLinkSettings>()))
@@ -69,7 +69,7 @@ public sealed class ShareLinkDialogTests : IDisposable
         _ctx.Services.AddSingleton(new AssetProvider(env.Object));
         _ctx.Services.AddSingleton(new ToastService());
         _ctx.Services.AddSingleton(new DateFormatService(config.Object));
-        _ctx.Services.AddSingleton(new ShareLinkService(links.Object, config.Object, Mock.Of<IPasswordService>(),
+        _ctx.Services.AddSingleton(new ShareLinkService(_links.Object, config.Object, Mock.Of<IPasswordService>(),
             new LoginThrottle(), auth.Object, contexts.Object, state.Object, new PublicDownloadTicketStore(),
             shares: shares.Object, fileServices: fileServices.Object));
     }
@@ -96,6 +96,32 @@ public sealed class ShareLinkDialogTests : IDisposable
         await dialog.InvokeAsync(() => dialog.Instance.Open(new FileMetadata { Name = "inbox", IsDirectory = true }));
 
         Assert.Empty(dialog.FindAll("#sharelink-allow-overwrite"));
+    }
+
+    [Theory]
+    [InlineData(ShareLinkKind.Download)]
+    [InlineData(ShareLinkKind.Upload)]
+    public async Task CreatedLink_IsReportedOnce_SoTheBrowserCanShowItsEmblem(ShareLinkKind kind)
+    {
+        Assert.Equal(1, await CreateAndCountReportsAsync(kind));
+    }
+
+    [Fact]
+    public async Task FailedCreation_IsNotReported()
+    {
+        _links.Setup(r => r.CreateAsync(It.IsAny<ShareLink>())).ThrowsAsync(new InvalidOperationException());
+
+        Assert.Equal(0, await CreateAndCountReportsAsync(ShareLinkKind.Upload));
+    }
+
+    private async Task<int> CreateAndCountReportsAsync(ShareLinkKind kind)
+    {
+        var reports = 0;
+        var dialog = _ctx.Render<ShareLinkDialog>(p => p.Add(d => d.VM, _vm.Object).Add(d => d.OnCreated, () => { reports++; }));
+        await dialog.InvokeAsync(() => dialog.Instance.Open(new FileMetadata { Name = "inbox", IsDirectory = true }, kind));
+        dialog.Find("input[type=text]").Input("Inbox");
+        await dialog.Find(".sharelink-actions .btn-primary").ClickAsync(new());
+        return reports;
     }
 
     public void Dispose()
